@@ -19,6 +19,8 @@ typedef struct fo4_pe_exec_stats {
     uint64_t mapped_base;
     uint32_t size_of_image;
     uint32_t entry_rva;
+    uint32_t text_rva;
+    uint32_t text_size;
     uint32_t section_count;
     uint32_t relocs_dir64;
     uint32_t relocs_abs_pad;
@@ -31,11 +33,17 @@ typedef struct fo4_pe_exec_image {
     fo4_pe_exec_stats  stats;
 #if defined(__SWITCH__)
     void*              jit_impl;
+    uint8_t*           jit_rx_base;
+    uint8_t*           jit_rw_base;
+    size_t             jit_size;
 #endif
 } fo4_pe_exec_image;
 
 /* Load, map, and relocate an AArch64 PE32+ image. Returns 0 on success. */
 int   fo4_pe_exec_load(const char* path, fo4_pe_exec_image* out_img);
+
+/* Transition `.text` to W^X executable memory (libnx Jit on Switch, mprotect RX on POSIX). */
+int   fo4_pe_exec_make_executable(fo4_pe_exec_image* img);
 
 /* Translate an RVA inside the mapped image to a live callable/data pointer. */
 void* fo4_pe_exec_rva(const fo4_pe_exec_image* img, uint32_t rva);

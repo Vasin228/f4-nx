@@ -133,11 +133,18 @@ int fo4_pe_exec_load(const char* path, fo4_pe_exec_image* out_img) {
     }
 
     /* Copy sections into mapped image at exact RVAs */
+    uint32_t text_rva = 0u;
+    uint32_t text_vsize = 0u;
     const uint8_t* sec = opt + opt_sz;
     for (uint16_t i = 0u; i < nsec; ++i, sec += 40u) {
+        uint32_t vsize  = rd_u32(sec + 8u);
         uint32_t rva    = rd_u32(sec + 12u);
         uint32_t raw_sz = rd_u32(sec + 16u);
         uint32_t raw_pt = rd_u32(sec + 20u);
+        if (memcmp(sec, ".text\0\0\0", 8) == 0) {
+            text_rva = rva;
+            text_vsize = vsize ? vsize : raw_sz;
+        }
         if (raw_sz == 0u) {
             continue;
         }
@@ -217,16 +224,82 @@ int fo4_pe_exec_load(const char* path, fo4_pe_exec_image* out_img) {
     out_img->stats.mapped_base = mapped_addr;
     out_img->stats.size_of_image = size_of_image;
     out_img->stats.entry_rva = entry_rva;
+    out_img->stats.text_rva = text_rva;
+    out_img->stats.text_size = text_vsize;
     out_img->stats.section_count = nsec;
     out_img->stats.relocs_dir64 = n_dir64;
     out_img->stats.relocs_abs_pad = n_pad;
     return 0;
 }
 
+int fo4_pe_exec_make_executable(fo4_pe_exec_image* img) {
+    if (!img || !img->base || img->stats.text_size == 0u) {
+        return -1;
+    }
+    if (img->is_exec_mapped) {
+        return 0;
+    }
+    uint32_t rva = img->stats.text_rva;
+    size_t sz = ((size_t)img->stats.text_size + 4095u) & ~(size_t)4095u;
+    if ((size_t)rva + sz > img->size) {
+        return -2;
+    }
+
+#if defined(__SWITCH__)
+    Jit* jit = (Jit*)calloc(1u, sizeof(*jit));
+    if (!jit) {
+        return -3;
+    }
+    Result rc = jitCreate(jit, sz);
+    if (R_FAILED(rc)) {
+        free(jit);
+        return -4;
+    }
+    rc = jitTransitionToWritable(jit);
+    if (R_FAILED(rc)) {
+        jitClose(jit);
+        free(jit);
+        return -5;
+    }
+    uint8_t* rw = (uint8_t*)jitGetRwAddr(jit);
+    uint8_t* rx = (uint8_t*)jitGetRxAddr(jit);
+    memcpy(rw, img->base + rva, img->stats.text_size);
+    rc = jitTransitionToExecutable(jit);
+    if (R_FAILED(rc)) {
+        jitClose(jit);
+        free(jit);
+        return -6;
+    }
+    armDCacheFlush(rx, sz);
+    armICacheInvalidate(rx, sz);
+    img->jit_impl = jit;
+    img->jit_rw_base = rw;
+    img->jit_rx_base = rx;
+    img->jit_size = sz;
+    img->is_exec_mapped = 1;
+    return 0;
+#elif defined(__linux__) || defined(__APPLE__)
+    if (mprotect(img->base + rva, sz, PROT_READ | PROT_EXEC) != 0) {
+        return -4;
+    }
+    img->is_exec_mapped = 1;
+    return 0;
+#else
+    return -7;
+#endif
+}
+
 void* fo4_pe_exec_rva(const fo4_pe_exec_image* img, uint32_t rva) {
     if (!img || !img->base || rva >= img->size) {
         return NULL;
     }
+#if defined(__SWITCH__)
+    if (img->is_exec_mapped && img->jit_rx_base &&
+        rva >= img->stats.text_rva &&
+        rva < img->stats.text_rva + img->stats.text_size) {
+        return img->jit_rx_base + (rva - img->stats.text_rva);
+    }
+#endif
     return img->base + rva;
 }
 
@@ -234,6 +307,12 @@ void fo4_pe_exec_free(fo4_pe_exec_image* img) {
     if (!img) {
         return;
     }
+#if defined(__SWITCH__)
+    if (img->jit_impl) {
+        jitClose((Jit*)img->jit_impl);
+        free(img->jit_impl);
+    }
+#endif
     if (img->base) {
 #if defined(__SWITCH__)
         free(img->base);

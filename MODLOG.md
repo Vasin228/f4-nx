@@ -40,6 +40,22 @@
 | Part 32b | `p032b-boot-pe-linked` | Verified & Pushed | Built **first 0-undef AArch64 PE32+ link prototype** of Fallout 4's 6-unit boot chain via `tools/build_boot_pe.py`: **`build/p032/fo4_boot_slice.dll` (`101,376` B, `machine=0xaa64`, `SizeOfImage=118,784` B, `relocs=[DIR64=8]`, `exit 0`, `undef=0`)**; caught & fixed `misaligned ldr/str offset` via `.p2align 4` on ARM64 code/data placeholders -> [BOOT_PE_PROTOTYPE.md](docs/BOOT_PE_PROTOTYPE.md) |
 | Part 31b | `p031b-hw-verified` | **Verified on HW** | Deployed `fo4-nx.nro` (`630,840` B, SHA256 `D2AF96E4...37F8`, 100% remote match) + confirmed `fo4_shaders.pack` (`E6CC893B...0515`) on Switch; **captured live Switch screenshot (`build/p031_hw_screen.jpg`, `71,666` B)** proving real Fallout 4 **VS idx 3642 + PS idx 3647 Maxwell `.dksh`** shaders, `deko3d` descriptor sets, linear sampler, and `32x32` RGBA8 texture upload render cleanly on physical Tegra X1 hardware! |
 | Part 33 | `p033-pe-exec-loader` | Verified & Pushed | Added minimal AArch64 PE32+ image mapper & `DIR64` relocator `platform/pe_loader/fo4_pe_exec.{h,c}` + `test_pe_exec.c`; verified on real `build/p032/fo4_boot_slice.dll`: **`PE_EXEC_VERIFY: OK size=118784 secs=5 dir64=8 pad=0`**, Switch `devkitA64` **`ARM64_SWITCH_PE_EXEC_CC=OK`** (`-Wall -Wextra -Werror`) |
+| Part 34 | `p034-pe-exec-jit-rx` | Verified & Pushed | Added strict W^X `fo4_pe_exec_make_executable()` (`libnx` `jitCreate`/`jitTransitionToWritable`/`jitTransitionToExecutable` + `armDCacheFlush`/`armICacheInvalidate` on Switch, `mprotect(PROT_READ|PROT_EXEC)` on POSIX); verified on real `fo4_boot_slice.dll`: **`text_rva=0x1000 text_sz=25480 rx=1 dir64=8`**, Switch **`ARM64_SWITCH_PE_EXEC_CC=OK`** |
+
+---
+
+## `2026-12-30` — Part 34 (`p034-pe-exec-jit-rx`): W^X `libnx` `jitCreate` RX Execution Path for `fo4_boot_slice.dll`
+
+- **Updated `platform/pe_loader/fo4_pe_exec.{h,c}` & `test_pe_exec.c`**:
+  - Tracks `.text` `text_rva` / `text_size` from section table.
+  - Added `fo4_pe_exec_make_executable()`:
+    - Switch (`__SWITCH__`): `jitCreate` -> `jitTransitionToWritable` -> copy `.text` -> `jitTransitionToExecutable` -> `armDCacheFlush` + `armICacheInvalidate`; `fo4_pe_exec_rva()` returns `jit_rx_base + offset` for `.text` RVAs.
+    - POSIX host: `mprotect(base + text_rva, aligned_sz, PROT_READ | PROT_EXEC)` (strict W^X).
+  - Verified `-Wall -Wextra -Werror`:
+    - Host: **`PE_EXEC_VERIFY: OK base=0x774382d57000 pref=0x180000000 size=118784 text_rva=0x1000 text_sz=25480 rx=1 secs=5 dir64=8 pad=0`**.
+    - Switch `devkitA64`: **`ARM64_SWITCH_PE_EXEC_CC=OK`**.
+- **Important Note for Live Execution (`p035`)**: On Switch `jitCreate` maps `.text` at a separate virtual address (`jit_rx_base`) from `.data` (`base`). Before calling real `WinMain` (`FUN_140d35930`) on Switch, update `DIR64` relocation patching to rebase targets inside `.text` by `jit_rx_base - preferred_base` and targets outside `.text` by `base - preferred_base` (and remember ADRP/BL range across `jit_rx_base` vs `base`!).
+- **Next Step (`p035`)**: Add dual-base `DIR64` rebasing (`.text` -> `jit_rx_base`, data -> `base`) + `fo4_boot_slice.dll` load/reloc test inside `fo4-nx.nro` on Switch, then start replacing `boot_stubs.s` traps with real `fo4_win32_*` / `fo4_crt_abi` / `fo4_dx11_shim` / `fo4_dat_bridge`.
 
 ---
 
