@@ -14,6 +14,23 @@
 | Part 7 | `p007-switch-nro-bringup` | **Verified on HW** | Built & deployed **`fo4_nx_bringup.nro`** (`254,008` B, SHA-256 `FC2B6D1D...7D90AD`, `100%` remote hash match); **REAL SWITCH GREEN SCREEN CONFIRMED** (live `deko3d` frame + `Fallout4.exe` `1.10.163.0` loaded & `DIR64` relocs patched on hardware!) |
 | Part 8 | `p008-crt-and-data-bridge` | Verified & Pushed | Audited all **`324,183`** non-code data symbol refs (`tools/gen_data_sym_table.py`, `1.28 s`): **`323,154` (`99.68%`)** live inside `fo4_pe_loader`'s `59.13 MiB` sections (`38,327` `.rdata` + `50,512` `.data` unique VAs; `outside` = only `2` unique VAs like `__ImageBase` `0x140000000`!); built portable `MSVCR110` CRT bridge (`platform/crt_compat/fo4_crt_bridge.{h,c}`, `-Wall -Wextra -Werror` host **PASS** + Switch `libnx` **`ARM64_SWITCH_CRT_CC=OK`**) |
 | Part 9 | `p009-full-builder` | Verified & Pushed | Fixed `newlib` `<sys/cdefs.h>:252` `#undef __alignof` inside `fo4_nx_compat.h` (eliminated **all** `shared_ptr_base.h:327` `4x` + `hkPlanarPrelude.h:7020` `2x` errors!); added incremental parallel COFF builder `tools/build_all_f4_obj.py` (WSL ext4 cache `/home/vasin/.cache/fo4-nx-obj`); 501-unit stratified build: **`441/501` (`88.0%`) in `102.5 s`** |
+| Part 10 | `p010-compat-fixes` | Verified & Pushed | Fixed `DirectXMath.h`/`DirectXPackedVector.h` NTFS/drvfs self-include + added `sal.h` (NEON `f4g_1402058d0.cpp` **PASS**!), `dxgiformat.h`, `LLP64` `long`/`unsigned long` `DWORD`/`LONG`/`ULONG` under `_MSC_VER`, `LONG64`, `ERROR_NOT_SUPPORTED`, `HRESULT_FROM_WIN32`, `GetCurrentDirectoryA/W`, `strtok_s`, `InterlockedExchangeAdd`, `std::_Xbad_alloc`, and namespace placement `operator new/delete` filter; 501-unit stratified build: **`453/501` (`90.4%`) in `86.7 s`** (`-12` fails!) |
+
+---
+
+## `2026-12-30` — Part 10 (`p010-compat-fixes`): `DirectXMath` NEON Self-Include Fix & `90.4%` (`453/501`)
+
+- **Root-Cause Fixes**:
+  - `platform/include/directxmath.h` & `directxpackedvector.h`: changed `#include "DirectXMath.h"` -> `../../vendor/DirectXMath/Inc/DirectXMath.h` (stopped case-insensitive NTFS/drvfs self-include hitting `#pragma once`) and added minimal `platform/include/sal.h` (`f4g_1402058d0.cpp` with ARM64 NEON `DirectXMath` now **PASS**!).
+  - `platform/include/windows.h`: switched `DWORD`/`LONG`/`ULONG` to `unsigned long`/`long` under `_MSC_VER` (`LLP64`), added `LONG64`, `ERROR_NOT_SUPPORTED`, `HRESULT_FROM_WIN32`, `GetCurrentDirectoryA/W`.
+  - `platform/include/dxgiformat.h`: added standard `DXGI_FORMAT` enum header (`0..115`, `FORCE_UINT`).
+  - `platform/include/fo4_nx_compat.h`: added `strtok_s` (-> `strtok_r`), `InterlockedExchangeAdd` (-> `_InterlockedExchangeAdd`), `std::_Xbad_alloc`.
+  - `tools/prepare_f4_src.py` & `tools/build_all_f4_obj.py`: commented out illegal inline placement `operator new/delete` inside `f4m_*` namespaces + added `--reprepare`.
+- **501-Unit Stratified Build (`--every 54 --jobs 10 --reprepare`)**:
+  - **`ok=453 fail=48 skipped=0 (90.4% pass rate)` in `86.7 s`** (up from `441/501`, `88.0%`).
+  - Eliminated: namespace `operator new` (`4x`), `hkPlanarPrelude.h:3106` `TlsAlloc` (`3x`), `DirectX` undeclared (`2x`), `InterlockTPtr` (`2x`), `dxgiformat.h`, `InterlockedExchangeAdd`, `strtok_s`, `std::_Xbad_alloc`.
+  - Top remaining: `template specialization requires 'template<>'` (`8x`), `no template named 'FixedSizeHash'` (`6x` — Scaleform forward-referenced default template args), `E_POINTER` (`1x`), `std::map::_Mybase` (`1x`).
+- **Next Step (`p011`)**: Investigate the `8x` missing `template<>` and `6x` Scaleform `FixedSizeHash` buckets + add `E_POINTER` (`0x80004003u`), then scale to full `27,045`-unit build.
 
 ---
 

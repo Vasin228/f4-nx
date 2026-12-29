@@ -260,6 +260,16 @@ def normalize_win_includes(text: str) -> str:
     )
 
 
+def rewrite_namespace_placement_new(text: str) -> str:
+    """Comment out illegal inline placement operator new/delete inside f4m_* namespaces."""
+    return re.sub(
+        r'^([ \t]*inline\s+void\s*\*?\s*operator\s+(?:new|delete)\s*\([^;\n]*\)\s*\{[^}\n]*\}[ \t]*)$',
+        r'/* fo4-nx: moved-out-of-ns */ // \1',
+        text,
+        flags=re.MULTILINE,
+    )
+
+
 def prepare_file(
     src: pathlib.Path,
     dst: pathlib.Path,
@@ -274,6 +284,7 @@ def prepare_file(
         text = rewrite_m128_fields(text)
         if is_staging:
             text = rewrite_extern_c_f4_syms(text)
+            text = rewrite_namespace_placement_new(text)
     else:
         if not msvc_abi:
             text = normalize_long_and_ops(text)

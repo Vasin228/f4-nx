@@ -51,10 +51,17 @@
 typedef int32_t BOOL;
 typedef uint8_t BYTE;
 typedef uint16_t WORD;
+#if defined(_MSC_VER)
+typedef unsigned long DWORD;
+typedef long LONG;
+typedef unsigned long ULONG;
+#else
 typedef uint32_t DWORD;
 typedef int32_t LONG;
 typedef uint32_t ULONG;
+#endif
 typedef int64_t LONGLONG;
+typedef int64_t LONG64;
 typedef uint64_t ULONGLONG;
 typedef uint64_t DWORD64;
 typedef uint64_t DWORDLONG;
@@ -116,8 +123,12 @@ typedef uint32_t LANGID;
 #define E_INVALIDARG ((HRESULT)0x80070057u)
 #define E_OUTOFMEMORY ((HRESULT)0x8007000Eu)
 #define E_NOTIMPL ((HRESULT)0x80004001u)
+#define ERROR_NOT_SUPPORTED 50u
 #define SUCCEEDED(hr) (((HRESULT)(hr)) >= 0)
 #define FAILED(hr) (((HRESULT)(hr)) < 0)
+#ifndef HRESULT_FROM_WIN32
+#define HRESULT_FROM_WIN32(x) ((HRESULT)(x) <= 0 ? ((HRESULT)(x)) : ((HRESULT)(((x) & 0x0000FFFFu) | (7u << 16) | 0x80000000u)))
+#endif
 #define WAIT_OBJECT_0 0x00000000u
 #define WAIT_TIMEOUT 0x00000102u
 #define WAIT_FAILED 0xFFFFFFFFu
@@ -399,6 +410,8 @@ WINBASEAPI BOOL WINAPI RemoveDirectoryA(LPCSTR);
 WINBASEAPI BOOL WINAPI DeleteFileA(LPCSTR);
 WINBASEAPI BOOL WINAPI MoveFileA(LPCSTR, LPCSTR);
 WINBASEAPI DWORD WINAPI GetFullPathNameA(LPCSTR, DWORD, LPSTR, LPSTR*);
+WINBASEAPI DWORD WINAPI GetCurrentDirectoryA(DWORD, LPSTR);
+WINBASEAPI DWORD WINAPI GetCurrentDirectoryW(DWORD, LPWSTR);
 WINBASEAPI void WINAPI OutputDebugStringA(LPCSTR);
 WINBASEAPI HMODULE WINAPI GetModuleHandleA(LPCSTR);
 WINBASEAPI HMODULE WINAPI LoadLibraryA(LPCSTR);

@@ -54,6 +54,7 @@ def main() -> int:
     ap.add_argument("--every", type=int, default=1, help="Sample every K-th unit")
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--resume", action="store_true", help="Skip units whose .obj already exists")
+    ap.add_argument("--reprepare", action="store_true", help="Re-run prepare_f4_src even if build/src_nx file exists")
     ap.add_argument("--cache-dir", default="/home/vasin/.cache/fo4-nx-obj", help="WSL ext4 object cache")
     args = ap.parse_args()
 
@@ -117,7 +118,7 @@ def main() -> int:
         if args.resume and obj_name in existing:
             return rel, "skip", ""
         dst = PREP_DIR / rel
-        if not dst.is_file():
+        if args.reprepare or not dst.is_file():
             prepare_f4_src.prepare_file(F4_DIR / rel, dst, is_staging=("f4staging" in rel), msvc_abi=True)
         src_wsl = to_wsl(dst)
         obj_wsl = f"{args.cache_dir}/{obj_name}"

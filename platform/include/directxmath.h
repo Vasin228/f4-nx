@@ -6,4 +6,4 @@
 #ifndef _XM_NO_INTRINSICS_
 /* NEON enabled */
 #endif
-#include "DirectXMath.h"
+#include "../../vendor/DirectXMath/Inc/DirectXMath.h"

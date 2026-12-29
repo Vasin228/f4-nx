@@ -170,6 +170,13 @@ typedef int64_t __time64_t;
 static inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, b); }
 static inline int _strnicmp(const char* a, const char* b, size_t n) { return strncasecmp(a, b, n); }
 static inline int _strcmpi(const char* a, const char* b) { return strcasecmp(a, b); }
+static inline char* strtok_s(char* str, const char* delim, char** ctx) { return strtok_r(str, delim, ctx); }
+
+#if defined(_MSC_VER) && defined(__clang__) && !defined(InterlockedExchangeAdd)
+static inline long InterlockedExchangeAdd(volatile long* addend, long value) {
+    return _InterlockedExchangeAdd(addend, value);
+}
+#endif
 
 /* MSVC CRT assertion entry point (implemented in platform/win32_compat in P2). */
 void _wassert(const wchar_t* message, const wchar_t* file, unsigned int line);
@@ -185,6 +192,9 @@ struct _Container_base0 {
 struct _Iterator_base0 {
     void _Adopt(const void*) noexcept {}
 };
+inline void _Xbad_alloc() {
+    __builtin_trap();
+}
 }
 template <size_t N>
 static inline int strcpy_s(char (&dest)[N], const char* src) {
