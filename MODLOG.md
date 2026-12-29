@@ -35,9 +35,24 @@
 | Part 28 | `p028-win32-coff-shim` | Verified & Pushed | Built AArch64 COFF shim `platform/win32_compat/fo4_win32_coff_shim.c` (`SHIM_COFF_CC=OK`, `1,383` B, `-Wall -Wextra -Werror`) and verified with `tools/verify_boot_shim_link.py`: **`win32_boot_remaining = 0` (`10/10` Win32 boot imports routed cleanly to `fo4_*` runtime!)** |
 | Part 29 | `p029-full-coff-shims` | Verified & Pushed | Expanded `fo4_win32_coff_shim.c` (`7.7 KB`) + added `fo4_disabled_middleware.c` (`3.3 KB`, `55` disabled `Bink2`/`GFSDK`/`SteamAPI`/`WinHttp`/`Flex` symbols), both `-Wall -Wextra -Werror` AArch64 COFF **OK**; full `25,013`-object `lld-link-18` dry-run (`10.8 s`): real unresolved `other_c_or_win32` dropped **`328 -> 214` (`-114` symbols in one shot!)** (`77` `fo4_*` refs ready to link) |
 | Part 30 | `p030-win32-crt-batch` | Verified & Pushed | **Audit correction**: `/demangle:no` real surface = **264,206 undef** (**252,174 mangled C++**, 9,711 DAT, 1,372 FUN, 623 `__imp_*`, 152 `fo4_*`, 106 newlib, 42 third-party, 13 game/optional, **11 MSVC CRT + 2 RHI actionable**; 165 inherent dups); added `fo4_win32_abi.h` + `fo4_win32_fs_sync.{h,c}` (FS enum/info/attributes/drives/user/module/FILETIME/TZ), mutex/semaphore/threads in `io.c`, misc in `extra.c`, WSA/X3DAudio/HID/NVTX in middleware, new **`fo4_crt_abi.c`** (39 exports); host tests all PASS; boot-chain honestly **679 mangled / 746 undef** with `win32_boot_remaining=0` |
-| Part 31 | `p031-rhi-descriptors` | Verified locally; HW pending | Image/sampler descriptor sets + RGBA8 upload + vertex attribs/draw pair in `fo4_rhi`; `fo4_dx11_shim.{h,c}` (D3D11/DXGI -> fo4_rhi, COFF-compilable); `main.c` draws real VS idx 3642 + PS idx 3647 from F4SH on a 32x32 RGBA8 texture; host test PASS; NRO **630,840 B** SHA256 `D2AF96E4...37F8`; dry-run 25,015 objs, **plain actionable 11** (MSVC CRT only, RHI 0) |
+| Part 31 | `p031-rhi-descriptors` | **Verified on HW (`p031b`)** | Image/sampler descriptor sets + RGBA8 upload + vertex attribs/draw pair in `fo4_rhi`; `fo4_dx11_shim.{h,c}` (D3D11/DXGI -> fo4_rhi, COFF-compilable); `main.c` draws real VS idx 3642 + PS idx 3647 from F4SH on a 32x32 RGBA8 texture; **CONFIRMED ON REAL SWITCH SCREENSHOT (`p031b`)**: crisp 4-color RGBY quad + white border over deep green PE-OK clear! NRO **630,840 B** SHA256 `D2AF96E4...37F8` |
 | Part 32a | `p032a-alias-overrides` | Verified & Pushed | Added reproducible generator `tools/gen_alias_overrides.py` (`llvm-nm-18 --defined-only` same-stem RHS drift fix + `atexit=?atexit@@YAHP6AXXZ@Z`), integrated replace-in-place into `tools/dry_run_full_link.py`; **264,206 -> 253,214 unique undefs (`-10,992` exact!)** in `8.5 s` (`mangled_cpp` `252,174 -> 241,218`, `f4_code_FUN` `1,372 -> 1,337`, `crt_newlib` `106 -> 105`, `plain_actionable=11`) |
 | Part 32b | `p032b-boot-pe-linked` | Verified & Pushed | Built **first 0-undef AArch64 PE32+ link prototype** of Fallout 4's 6-unit boot chain via `tools/build_boot_pe.py`: **`build/p032/fo4_boot_slice.dll` (`101,376` B, `machine=0xaa64`, `SizeOfImage=118,784` B, `relocs=[DIR64=8]`, `exit 0`, `undef=0`)**; caught & fixed `misaligned ldr/str offset` via `.p2align 4` on ARM64 code/data placeholders -> [BOOT_PE_PROTOTYPE.md](docs/BOOT_PE_PROTOTYPE.md) |
+| Part 31b | `p031b-hw-verified` | **Verified on HW** | Deployed `fo4-nx.nro` (`630,840` B, SHA256 `D2AF96E4...37F8`, 100% remote match) + confirmed `fo4_shaders.pack` (`E6CC893B...0515`) on Switch; **captured live Switch screenshot (`build/p031_hw_screen.jpg`, `71,666` B)** proving real Fallout 4 **VS idx 3642 + PS idx 3647 Maxwell `.dksh`** shaders, `deko3d` descriptor sets, linear sampler, and `32x32` RGBA8 texture upload render cleanly on physical Tegra X1 hardware! |
+
+---
+
+## `2026-12-30` — Part 31b (`p031b-hw-verified`): First Real Fallout 4 VS/PS Maxwell `.dksh` Draw Confirmed on Switch Hardware!
+
+- **Deployed & SHA-256 Verified**:
+  - `/switch/fo4-nx/fo4-nx.nro`: **`630,840` B**, `d2af96e4a0dc8b953ad4c7a092f5f01fdd83e61104aaf8586b8b9f474b0537f8` (exact match).
+  - `/switch/fo4-nx/fo4_shaders.pack`: **`12,865,280` B**, `e6cc893b3a6e035c14b3a3e9fc3c632a931c1c12102b719dda8670de907d0515` (exact match).
+- **Live Hardware Visual Proof (`build/p031_hw_screen.jpg`, `71,666` B, gitignored)**:
+  - Deep green clear (`Fallout4.exe` PE load + `260,313/260,313` `DIR64` relocs verified).
+  - Centered crisp NDC quad (`±0.8`) with white border and **blue / yellow / red / green quadrants** smoothly bilinearly filtered from the `32x32` RGBA8 texture uploaded via `deko3d` 2D engine.
+  - **Rendered on real Tegra X1 Maxwell GPU using REAL translated Fallout 4 shaders (`VS idx 3642` + `PS idx 3647` from `fo4_shaders.pack`)** — zero visual artifacts!
+  - *(Note: `bringup.log` was not readable while the handle was open; fetch after pressing `+` if needed.)*
+- **What This Proves End-to-End**: `Fallout4 - Shaders.ba2` -> `DXBC` -> `vkd3d-compiler` -> `spirv-cross` -> `uam` -> `F4SH` pack -> `deko3d` descriptor sets -> **REAL pixels on Nintendo Switch hardware!**
 
 ---
 

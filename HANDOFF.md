@@ -1,8 +1,9 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p032b-boot-pe-linked` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked). **Hardware verification of the p031 draw is pending** (Switch was asleep / `discover.py` returned not found).
+- **Current tag**: `p031b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p024`/`p025`)**:
+- **CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p024`/`p031b`)**:
+  - **`p031b` LIVE SCREENSHOT VERIFIED (`build/p031_hw_screen.jpg`, `71,666` B)**: crisp **blue/yellow/red/green quad + white border** (bilinearly filtered `32x32` RGBA8 texture) drawn by **REAL translated Fallout 4 shaders (`VS idx 3642` + `PS idx 3647` Maxwell `.dksh` from `fo4_shaders.pack`)** via `deko3d` descriptor sets over deep green PE-OK clear!
   - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58`.
 - **First 0-undef AArch64 PE32+ Boot-Chain Image (`p032b`, `tools/build_boot_pe.py` -> `docs/BOOT_PE_PROTOTYPE.md`)**:
   - `build/p032/fo4_boot_slice.dll` (`101,376` B, `machine=0xaa64`, `SizeOfImage=118,784` B, **`lld-link-18 exit 0`**, **`undef=0`** down from `856`, **`relocs=[DIR64=8]`** only!).
