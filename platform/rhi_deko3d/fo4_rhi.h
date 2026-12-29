@@ -36,8 +36,41 @@ typedef struct fo4_rhi_stats {
 
 typedef struct fo4_rhi_context fo4_rhi_context;
 
+typedef enum fo4_rhi_shader_stage {
+    FO4_RHI_STAGE_VERT = 0,
+    FO4_RHI_STAGE_FRAG = 1,
+    FO4_RHI_STAGE_COMP = 2
+} fo4_rhi_shader_stage;
+
+typedef struct fo4_rhi_buffer {
+    uint64_t pool_offset;
+    uint64_t size;
+    uint64_t gpu_addr;
+    void*    cpu_ptr;
+} fo4_rhi_buffer;
+
+typedef struct fo4_rhi_shader {
+    fo4_rhi_shader_stage stage;
+    uint64_t             pool_offset;
+    uint64_t             size;
+#if defined(__SWITCH__)
+    uint64_t             dk_handle[16]; /* opaque DkShader storage */
+#endif
+} fo4_rhi_shader;
+
 /* Initialize deko3d device, queue, command/GPU pools, and swapchain. Returns 0 on success. */
 int  fo4_rhi_init(const fo4_rhi_config* cfg, fo4_rhi_context** out_ctx);
+
+/* Allocate & optionally upload a GPU buffer from the budgeted GPU pool. */
+int  fo4_rhi_create_buffer(fo4_rhi_context* ctx, uint64_t size, const void* init_data, fo4_rhi_buffer* out_buf);
+
+/* Load a precompiled Maxwell .dksh shader module into the GPU code pool. */
+int  fo4_rhi_create_shader_dksh(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, const void* dksh_bytes, uint64_t size, fo4_rhi_shader* out_shader);
+
+/* Bind vertex/fragment shaders, bind vertex buffer slot 0, and issue a draw call. */
+int  fo4_rhi_bind_shaders(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, const fo4_rhi_shader* ps);
+int  fo4_rhi_bind_vertex_buffer(fo4_rhi_context* ctx, const fo4_rhi_buffer* vb, uint32_t offset, uint32_t size);
+int  fo4_rhi_draw(fo4_rhi_context* ctx, uint32_t vertex_count, uint32_t first_vertex);
 
 /* Acquire next swapchain slot, begin command recording, and bind/clear main color target. */
 int  fo4_rhi_begin_frame(fo4_rhi_context* ctx, float r, float g, float b, float a);

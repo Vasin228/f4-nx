@@ -22,6 +22,19 @@
 | Part 15 | `p015-full-link-audit` | Verified & Pushed | **First FULL-GAME `lld-link-18 /machine:arm64` dry-run** (`25,010` `.obj` + `385,017` `/alternatename:` rules) finished in **`9.8 s`**! Only **`60` duplicates**, **`0` mangled C++ undefs**, **`11,481` unique undefs** (`9,711` `DAT_*` -> `fo4_pe_loader`, `1,372` `FUN_*`, `328` `other_c_or_win32`, `70` `crt_or_intrinsic`) -> [FULL_LINK_AUDIT.md](docs/FULL_LINK_AUDIT.md) |
 | Part 16 | `p016-dat-bridge-and-fxp` | Verified & Pushed | Generated & Switch-compiled **`9,711 / 9,711` (`100.0%`)** `DAT_*` link bridge (`tools/gen_dat_link_bridge.py` -> gitignored `build/generated/fo4_dat_bridge.c`, **`ARM64_DAT_BRIDGE_CC=OK`** `-Wall -Wextra -Werror`); extracted & audited `Fallout4 - Shaders.ba2` (`tools/inspect_fxp_shaders.py` -> [SHADERS_AUDIT.md](docs/SHADERS_AUDIT.md)): **`3,932` valid `DXBC` shaders (`12.01 MiB`)** (`PS=2,354, VS=1,335, CS=105, HS=69, DS=69`) |
 | Part 17 | `p017-dat-verified-and-input` | Verified & Pushed | **Verified `9,701 / 9,711` (`99.90%`)** live `DAT_*` pointers against real `Fallout4.exe` (`platform/pe_loader/test_dat_bridge.c`; only `10` outside: `DAT_140000000` `__ImageBase` + `9` `.text`-adjacent consts/thunks); added Switch `libnx` `XINPUT1_3` (3 ordinals) + `WINMM` timers (`platform/win32_compat/fo4_input_time.{h,c}`, host **PASS** + **`ARM64_SWITCH_INPUT_CC=OK`**) |
+| Part 18 | `p018-rhi-draws-and-uam` | Verified & Pushed | Expanded `f4rhi` `deko3d` (`platform/rhi_deko3d/fo4_rhi.{h,c}`) with linear `256 MiB` GPU pool allocator (`DkMemBlockFlags_Code`), buffers, `.dksh` shaders (`_Static_assert` `DkShader`), vertex-buffer bind & `dkCmdBufDraw` (`HOST_RHI_CC=OK` + **`ARM64_DEKO3D_RHI_CC=OK`** `-Wall -Wextra -Werror`); verified `uam` Maxwell `.dksh` output (`pass_vs.dksh`/`pass_ps.dksh`, `512` B each) + confirmed Ubuntu 24.04 apt has `libvkd3d-shader1` & `spirv-cross` for `DXBC -> SPIR-V -> GLSL -> uam` |
+
+---
+
+## `2026-12-30` — Part 18 (`p018-rhi-draws-and-uam`): `deko3d` Draw Pipeline & `uam` Verification
+
+- **`f4rhi` `deko3d` Expansion (`platform/rhi_deko3d/fo4_rhi.{h,c}`)**:
+  - Added linear 256-byte-aligned allocator over the `256 MiB` GPU pool (`DkMemBlockFlags_Code` enabled for shader code), `fo4_rhi_create_buffer`, `fo4_rhi_create_shader_dksh` (compile-time `_Static_assert(sizeof(DkShader) <= sizeof(dk_handle))`), `fo4_rhi_bind_shaders`, `fo4_rhi_bind_vertex_buffer`, and `fo4_rhi_draw`.
+  - Verified `-std=c11 -O2 -Wall -Wextra -Werror` on both host Clang (**`HOST_RHI_CC=OK`**) and Switch `devkitA64` + `libdeko3d` (**`ARM64_DEKO3D_RHI_CC=OK`**).
+- **Shader Toolchain Verification (`P3`)**:
+  - Compiled test VS/PS GLSL 430 pair via `/opt/devkitpro/tools/bin/uam` -> `pass_vs.dksh` (`512` B) + `pass_ps.dksh` (`512` B), **`UAM_DKSH_OK`**.
+  - Confirmed Ubuntu 24.04 apt exposes `libvkd3d-shader1` / `libvkd3d-dev` (`DXBC -> SPIR-V`) and `spirv-cross` (`SPIR-V -> GLSL 430`). Neither is installed yet (`NEED_SPIRV_CROSS`, `NEED_VKD3D`).
+- **Next Step (`p019`)**: Install `libvkd3d-shader1`/`libvkd3d-dev` + `spirv-cross` in WSL, write `tools/dxbc_to_dksh.py`, and run our first real Fallout 4 VS/PS shader conversion from `build/shaders_raw/Shaders011.fxp` (`3,932` DXBC blobs).
 
 ---
 

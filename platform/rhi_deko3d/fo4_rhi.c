@@ -12,6 +12,7 @@ struct fo4_rhi_context {
     fo4_rhi_config cfg;
     fo4_rhi_stats stats;
     int frame_open;
+    uint64_t gpu_pool_cursor;
 #if defined(__SWITCH__)
     DkDevice device;
     DkQueue queue;
@@ -24,6 +25,113 @@ struct fo4_rhi_context {
     int active_slot;
 #endif
 };
+
+static int fo4_rhi_pool_alloc(fo4_rhi_context* ctx, uint64_t size, uint64_t align, uint64_t* out_offset) {
+    if (!ctx || !out_offset || size == 0u || align == 0u) {
+        return -1;
+    }
+    uint64_t aligned = (ctx->gpu_pool_cursor + (align - 1u)) & ~(align - 1u);
+    if (aligned > ctx->cfg.gpu_pool_bytes || size > (uint64_t)ctx->cfg.gpu_pool_bytes - aligned) {
+        return -2;
+    }
+    *out_offset = aligned;
+    ctx->gpu_pool_cursor = aligned + size;
+    ctx->stats.gpu_pool_used = ctx->gpu_pool_cursor;
+    return 0;
+}
+
+int fo4_rhi_create_buffer(fo4_rhi_context* ctx, uint64_t size, const void* init_data, fo4_rhi_buffer* out_buf) {
+    if (!ctx || !out_buf || size == 0u) {
+        return -1;
+    }
+    memset(out_buf, 0, sizeof(*out_buf));
+    uint64_t off = 0u;
+    if (fo4_rhi_pool_alloc(ctx, size, 256u, &off) != 0) {
+        return -2;
+    }
+    out_buf->pool_offset = off;
+    out_buf->size = size;
+#if defined(__SWITCH__)
+    uint8_t* base_cpu = (uint8_t*)dkMemBlockGetCpuAddr(ctx->gpu_mem);
+    uint64_t base_gpu = (uint64_t)dkMemBlockGetGpuAddr(ctx->gpu_mem);
+    out_buf->cpu_ptr = base_cpu + off;
+    out_buf->gpu_addr = base_gpu + off;
+    if (init_data != NULL) {
+        memcpy(out_buf->cpu_ptr, init_data, (size_t)size);
+    }
+#else
+    (void)init_data;
+#endif
+    return 0;
+}
+
+int fo4_rhi_create_shader_dksh(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, const void* dksh_bytes, uint64_t size, fo4_rhi_shader* out_shader) {
+    if (!ctx || !out_shader || !dksh_bytes || size == 0u) {
+        return -1;
+    }
+    memset(out_shader, 0, sizeof(*out_shader));
+    uint64_t off = 0u;
+    if (fo4_rhi_pool_alloc(ctx, size, 256u, &off) != 0) {
+        return -2;
+    }
+    out_shader->stage = stage;
+    out_shader->pool_offset = off;
+    out_shader->size = size;
+#if defined(__SWITCH__)
+    uint8_t* dst = (uint8_t*)dkMemBlockGetCpuAddr(ctx->gpu_mem) + off;
+    memcpy(dst, dksh_bytes, (size_t)size);
+    DkShaderMaker maker;
+    dkShaderMakerDefaults(&maker, ctx->gpu_mem, (uint32_t)off);
+    DkShader* sh = (DkShader*)out_shader->dk_handle;
+    _Static_assert(sizeof(DkShader) <= sizeof(out_shader->dk_handle), "dk_handle too small for DkShader");
+    dkShaderInitialize(sh, &maker);
+#endif
+    return 0;
+}
+
+int fo4_rhi_bind_shaders(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, const fo4_rhi_shader* ps) {
+    if (!ctx || !ctx->frame_open) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    const DkShader* shaders[2];
+    uint32_t count = 0u;
+    uint32_t mask = 0u;
+    if (vs) { shaders[count++] = (const DkShader*)vs->dk_handle; mask |= DkStageFlag_Vertex; }
+    if (ps) { shaders[count++] = (const DkShader*)ps->dk_handle; mask |= DkStageFlag_Fragment; }
+    if (count > 0u) {
+        dkCmdBufBindShaders(ctx->cmd_buf, mask, shaders, count);
+    }
+#else
+    (void)vs; (void)ps;
+#endif
+    return 0;
+}
+
+int fo4_rhi_bind_vertex_buffer(fo4_rhi_context* ctx, const fo4_rhi_buffer* vb, uint32_t offset, uint32_t size) {
+    if (!ctx || !ctx->frame_open || !vb) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    DkBufExtents ext = { vb->gpu_addr + offset, size ? size : (uint32_t)(vb->size - offset) };
+    dkCmdBufBindVtxBuffers(ctx->cmd_buf, 0u, &ext, 1u);
+#else
+    (void)offset; (void)size;
+#endif
+    return 0;
+}
+
+int fo4_rhi_draw(fo4_rhi_context* ctx, uint32_t vertex_count, uint32_t first_vertex) {
+    if (!ctx || !ctx->frame_open || vertex_count == 0u) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    dkCmdBufDraw(ctx->cmd_buf, DkPrimitive_Triangles, vertex_count, 1u, first_vertex, 0u);
+#else
+    (void)first_vertex;
+#endif
+    return 0;
+}
 
 int fo4_rhi_init(const fo4_rhi_config* cfg, fo4_rhi_context** out_ctx) {
     if (!out_ctx) {
@@ -72,7 +180,7 @@ int fo4_rhi_init(const fo4_rhi_config* cfg, fo4_rhi_context** out_ctx) {
     }
 
     dkMemBlockMakerDefaults(&mb_maker, ctx->device, ctx->cfg.gpu_pool_bytes);
-    mb_maker.flags = DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached | DkMemBlockFlags_Image;
+    mb_maker.flags = DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached | DkMemBlockFlags_Image | DkMemBlockFlags_Code;
     ctx->gpu_mem = dkMemBlockCreate(&mb_maker);
     if (!ctx->gpu_mem) {
         fo4_rhi_shutdown(ctx);
