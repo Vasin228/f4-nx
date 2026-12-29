@@ -76,17 +76,21 @@ def main() -> int:
     p_yes = subprocess.run(
         [
             "lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib",
-            "/force:multiple", "/errorlimit:0",
+            "/force:multiple", "/errorlimit:0", "/demangle:no",
             *obj_paths, str(SHIM_OBJ), f"@{ALIAS_TMP}", f"/out:{OUT_DLL}",
         ],
         capture_output=True, text=True, errors="replace",
     )
-    undef = set(re.findall(r"undefined symbol:\s*(\S+)", p_yes.stderr + p_yes.stdout))
+    # /demangle:no is required: lld-link demangles by default and a `(\S+)` regex
+    # would only capture the first demangled word for C++ names (audit fix, p030).
+    undef = set(re.findall(r"undefined symbol: (.+)$", p_yes.stderr + p_yes.stdout, re.M))
     win32_left = sorted(undef & WIN32_BOOT_SYMS)
     fo4_runtime_left = sorted(s for s in undef if s.startswith("fo4_"))
-    other_left = sorted(s for s in undef if not s.startswith(("DAT_", "FUN_", "fo4_", "_")))
+    mangled = sorted(s for s in undef if s.startswith("?"))
+    imp = sorted(s for s in undef if s.startswith("__imp_"))
+    other_left = sorted(s for s in undef if not s.startswith(("DAT_", "FUN_", "fo4_", "_", "?", "__imp_")))
 
-    print(f"Boot-chain + Win32 COFF shim link: total_undef={len(undef)} (win32_boot_remaining={len(win32_left)}, fo4_runtime_needed={len(fo4_runtime_left)})")
+    print(f"Boot-chain + Win32 COFF shim link: total_undef={len(undef)} (mangled_cpp={len(mangled)}, dllimport_imp={len(imp)}, win32_boot_remaining={len(win32_left)}, fo4_runtime_needed={len(fo4_runtime_left)})")
     print(f"  win32_boot_remaining: {win32_left}")
     print(f"  fo4_runtime_needed  : {fo4_runtime_left}")
     print(f"  other_non_dat_fun   : {other_left}")

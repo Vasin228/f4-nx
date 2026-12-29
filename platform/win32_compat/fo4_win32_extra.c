@@ -14,8 +14,6 @@
 #define FO4_INVALID_ATTR     0xFFFFFFFFu
 #define FO4_PTR_COOKIE       ((uintptr_t)0x5A3C96F0A5C3690FULL)
 
-int32_t fo4_init_thread_epoch = 0;
-
 static pthread_mutex_t g_init_mtx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  g_init_cv  = PTHREAD_COND_INITIALIZER;
 static int             g_process_heap_sentinel = 1;
@@ -48,11 +46,11 @@ void fo4_init_thread_header(int32_t* p_once) {
 void fo4_init_thread_footer(int32_t* p_once) {
     if (!p_once) return;
     pthread_mutex_lock(&g_init_mtx);
-    fo4_init_thread_epoch++;
-    if (fo4_init_thread_epoch <= 0) {
-        fo4_init_thread_epoch = 1;
+    _Init_thread_epoch++;
+    if (_Init_thread_epoch <= 0) {
+        _Init_thread_epoch = 1;
     }
-    *p_once = fo4_init_thread_epoch;
+    *p_once = _Init_thread_epoch;
     pthread_cond_broadcast(&g_init_cv);
     pthread_mutex_unlock(&g_init_mtx);
 }
@@ -293,4 +291,122 @@ int32_t fo4_translate_message(const void* msg) {
 int64_t fo4_dispatch_message(const void* msg) {
     (void)msg;
     return 0;
+}
+
+/* ---- Misc Win32 (p030) ---- */
+static uint8_t g_dc_sentinel = 1u;
+
+void fo4_debug_break(void) {
+    fputs("[fo4-nx] DebugBreak()\n", stderr);
+    fflush(stderr);
+    __builtin_trap();
+}
+
+static const char* win32_error_text(uint32_t code) {
+    switch (code) {
+        case 2u:   return "The system cannot find the file specified.";
+        case 3u:   return "The system cannot find the path specified.";
+        case 5u:   return "Access is denied.";
+        case 6u:   return "The handle is invalid.";
+        case 8u:   return "Not enough memory resources are available to process this command.";
+        case 18u:  return "No more files are found.";
+        case 87u:  return "The parameter is incorrect.";
+        case 122u: return "The data area passed to a system call is too small.";
+        case 183u: return "Cannot create a file when that file already exists.";
+        case 234u: return "More data is available.";
+        case 298u: return "Too many posts were made to a semaphore.";
+        default:   return NULL;
+    }
+}
+
+uint32_t fo4_format_message_a(uint32_t flags, const void* source, uint32_t message_id, uint32_t language_id, char* buffer, uint32_t size, void* args) {
+    (void)language_id;
+    (void)args;
+    char tmp[64];
+    const char* msg = NULL;
+    if ((flags & 0x400u) && source) {
+        msg = (const char*)source; /* FORMAT_MESSAGE_FROM_STRING */
+    } else if ((flags & 0x1000u) || !source) {
+        msg = win32_error_text(message_id); /* FORMAT_MESSAGE_FROM_SYSTEM */
+        if (!msg) {
+            snprintf(tmp, sizeof(tmp), "Error %u", message_id);
+            msg = tmp;
+        }
+    } else {
+        msg = (const char*)source;
+    }
+    size_t len = strlen(msg);
+    if (flags & 0x100u) { /* FORMAT_MESSAGE_ALLOCATE_BUFFER */
+        char* heap = (char*)malloc(len + 1u);
+        if (!heap) { fo4_set_last_error(8u); return 0u; }
+        memcpy(heap, msg, len + 1u);
+        if (buffer) *(char**)buffer = heap;
+        return (uint32_t)len;
+    }
+    if (!buffer || size == 0u) { fo4_set_last_error(122u); return 0u; }
+    if (len + 1u > (size_t)size) len = (size_t)size - 1u;
+    memcpy(buffer, msg, len);
+    buffer[len] = '\0';
+    return (uint32_t)len;
+}
+
+int32_t fo4_lstrlen_w(const uint16_t* str) {
+    if (!str) return 0;
+    int32_t n = 0;
+    while (str[n] != 0u) ++n;
+    return n;
+}
+
+void* fo4_load_library_a(const char* file_name) {
+    (void)file_name;
+    /* Static Switch executable: no PE/DLL loading. Callers take the unavailable path. */
+    fo4_set_last_error(126u); /* ERROR_MOD_NOT_FOUND */
+    return NULL;
+}
+
+void* fo4_get_proc_address(void* module, const char* proc_name) {
+    (void)module; (void)proc_name;
+    fo4_set_last_error(127u); /* ERROR_PROC_NOT_FOUND */
+    return NULL;
+}
+
+int32_t fo4_free_library(void* module) {
+    (void)module;
+    return 1;
+}
+
+void* fo4_get_dc(void* hwnd) {
+    (void)hwnd;
+    return &g_dc_sentinel;
+}
+
+int32_t fo4_get_device_caps(void* hdc, int32_t index) {
+    (void)hdc;
+    switch (index) {
+        case 8:   return 1280; /* HORZRES */
+        case 10:  return 720;  /* VERTRES */
+        case 12:  return 32;   /* BITSPIXEL */
+        case 14:  return 1;    /* PLANES */
+        case 88:  return 96;   /* LOGPIXELSX */
+        case 90:  return 96;   /* LOGPIXELSY */
+        case 116: return 60;   /* VREFRESH */
+        default:  return 0;
+    }
+}
+
+int16_t fo4_get_async_key_state(int32_t vkey) {
+    (void)vkey;
+    /* No Win32 keyboard queue on Switch; input is delivered via XINPUT1_3 (fo4_input_time.c). */
+    return 0;
+}
+
+int32_t fo4_co_create_instance(const void* clsid, void* outer, uint32_t cls_ctx, const void* riid, void** out_obj) {
+    (void)clsid; (void)outer; (void)cls_ctx; (void)riid;
+    if (out_obj) *out_obj = NULL;
+    return (int32_t)0x80040154u; /* REGDB_E_CLASSNOTREG: no COM/XAudio2 server on Switch */
+}
+
+int32_t fo4_co_set_proxy_blanket(void* proxy, uint32_t authn_svc, uint32_t authz_svc, void* server_princ_name, uint32_t authn_level, uint32_t imp_level, void* auth_info, uint32_t capabilities) {
+    (void)proxy; (void)authn_svc; (void)authz_svc; (void)server_princ_name; (void)authn_level; (void)imp_level; (void)auth_info; (void)capabilities;
+    return (int32_t)0x80004005u; /* E_FAIL: no proxy object exists */
 }

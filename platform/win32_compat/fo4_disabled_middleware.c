@@ -73,3 +73,52 @@ void     flexShutdown(void) {}
 void     flexUpdateSolver(void* s, float dt, int32_t substeps, void* timers) { (void)s; (void)dt; (void)substeps; (void)timers; }
 void     flexUpdateTriangleMesh(void* m, const float* v, const int32_t* idx, int32_t nv, int32_t nt, const float* lo, const float* hi) { (void)m; (void)v; (void)idx; (void)nv; (void)nt; (void)lo; (void)hi; }
 void     flexWaitFence(void) {}
+
+/* WinSock2 (p030): no network stack in the port; WSAStartup succeeds with v2.2 so callers
+   take the offline/disabled path instead of failing at startup. */
+typedef struct fo4_wsadata {
+    uint16_t wVersion;
+    uint16_t wHighVersion;
+    char szDescription[257];
+    char szSystemStatus[129];
+    uint16_t iMaxSockets;
+    uint16_t iMaxUdpDg;
+    uint32_t _pad;
+    char* lpVendorInfo;
+} fo4_wsadata;
+
+int32_t WSAStartup(uint16_t version, void* data) {
+    if (data) {
+        fo4_wsadata* w = (fo4_wsadata*)data;
+        for (size_t i = 0; i < sizeof(*w); ++i) ((uint8_t*)w)[i] = 0;
+        w->wVersion = (version >= 0x0202u) ? 0x0202u : version;
+        w->wHighVersion = 0x0202u;
+        const char* desc = "fo4-nx WinSock2 (networking disabled)";
+        size_t n = 0;
+        while (desc[n] && n < 255u) { w->szDescription[n] = desc[n]; ++n; }
+    }
+    return 0;
+}
+int32_t WSACleanup(void) { return 0; }
+
+/* X3DAudio (p030): XAudio2 3D audio helper; audio backend not implemented yet, so the
+   handle is a zeroed 20-byte token and DSP output is zeroed (silent). */
+int32_t X3DAudioInitialize(uint32_t speaker_channel_mask, float speed_of_sound, uint8_t* instance) {
+    (void)speaker_channel_mask; (void)speed_of_sound;
+    if (instance) { for (size_t i = 0; i < 20u; ++i) instance[i] = 0; }
+    return 0; /* S_OK */
+}
+void X3DAudioCalculate(const void* instance, const void* listener, const void* emitter, uint32_t flags, void* dsp_settings) {
+    (void)instance; (void)listener; (void)emitter; (void)flags;
+    if (dsp_settings) { for (size_t i = 0; i < 64u; ++i) ((uint8_t*)dsp_settings)[i] = 0; }
+}
+
+/* HID API (p030): gamepad input is delivered through XINPUT1_3 (fo4_input_time.c). */
+int32_t HidD_GetPreparsedData(void* device, void** out_data) { (void)device; if (out_data) *out_data = NULL; return 0; }
+int32_t HidD_FreePreparsedData(void* data) { (void)data; return 1; }
+int32_t HidD_GetFeature(void* device, void* buf, uint32_t len) { (void)device; (void)buf; (void)len; return 0; }
+int32_t HidP_GetCaps(void* preparsed, void* caps) { (void)preparsed; (void)caps; return 0x110000; /* HIDP_STATUS_INVALID_PREPARSED_DATA */ }
+
+/* NVIDIA NVTX profiling markers (p030): disabled. */
+int32_t nvtxRangePushA(const char* name) { (void)name; return 0; }
+int32_t nvtxRangePop(void) { return 0; }

@@ -1,14 +1,17 @@
 /*
- * AArch64 COFF Win32/Input/CRT import shim for fo4-nx (p029).
+ * AArch64 COFF Win32/Input/CRT import shim for fo4-nx (p030).
  *
  * Compiled with `clang -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18`
- * so `lld-link-18 /machine:arm64` resolves all implemented Win32/XInput/WINMM/CRT
- * symbols directly to our portable `fo4_*` runtime implementations.
+ * (and with devkitA64 for the real Switch ELF link) so `lld-link-18 /machine:arm64`
+ * resolves all implemented Win32/XInput/WINMM symbols directly to our portable
+ * `fo4_*` runtime implementations.
  */
 #include <stdint.h>
 
+#include "fo4_win32_abi.h"
 #include "fo4_win32_core.h"
 #include "fo4_win32_extra.h"
+#include "fo4_win32_fs_sync.h"
 #include "fo4_win32_io.h"
 #include "fo4_input_time.h"
 
@@ -102,3 +105,71 @@ uint32_t timeBeginPeriod(uint32_t ms) { return fo4_time_begin_period(ms); }
 uint32_t timeEndPeriod(uint32_t ms) { return fo4_time_end_period(ms); }
 uint32_t timeGetTime(void) { return fo4_time_get_time(); }
 uint32_t timeGetDevCaps(fo4_timecaps* caps, uint32_t sz) { return fo4_time_get_dev_caps(caps, sz); }
+
+/* ---- p030: directory enumeration / file info / attributes ---- */
+void*    FindFirstFileA(const char* pattern, fo4_win32_find_data_a* out_data) { return fo4_find_first_file_a(pattern, out_data); }
+void*    FindFirstFileW(const uint16_t* pattern, fo4_win32_find_data_w* out_data) { return fo4_find_first_file_w(pattern, out_data); }
+int32_t  FindNextFileA(void* find_handle, fo4_win32_find_data_a* out_data) { return fo4_find_next_file_a(find_handle, out_data); }
+int32_t  FindNextFileW(void* find_handle, fo4_win32_find_data_w* out_data) { return fo4_find_next_file_w(find_handle, out_data); }
+int32_t  FindClose(void* find_handle) { return fo4_find_close(find_handle); }
+uint32_t GetFileAttributesW(const uint16_t* path) { return fo4_get_file_attributes_w(path); }
+int32_t  SetFileAttributesA(const char* path, uint32_t attrs) { return fo4_set_file_attributes_a(path, attrs); }
+void*    CreateFileW(const uint16_t* path, uint32_t access, uint32_t share, void* sa, uint32_t disp, uint32_t flags, void* tmpl) { (void)share; (void)sa; (void)flags; (void)tmpl; return fo4_create_file_w(path, access, disp); }
+uint32_t GetCurrentDirectoryW(uint32_t buf_len, uint16_t* out_buf) { return fo4_get_current_directory_w(buf_len, out_buf); }
+uint32_t GetModuleFileNameA(void* module, char* out_buf, uint32_t buf_len) { return fo4_get_module_file_name_a(module, out_buf, buf_len); }
+uint32_t GetModuleFileNameW(void* module, uint16_t* out_buf, uint32_t buf_len) { return fo4_get_module_file_name_w(module, out_buf, buf_len); }
+int32_t  GetFileInformationByHandle(void* handle, fo4_by_handle_file_information* out_info) { return fo4_get_file_information_by_handle(handle, out_info); }
+int32_t  GetFileInformationByHandleEx(void* handle, uint32_t info_class, void* out_info, uint32_t buf_len, uint32_t* out_return_len) { return fo4_get_file_information_by_handle_ex(handle, info_class, out_info, buf_len, out_return_len); }
+uint32_t GetDriveTypeA(const char* root_path) { return fo4_get_drive_type_a(root_path); }
+uint32_t GetLogicalDriveStringsA(uint32_t buf_len, char* out_buf) { return fo4_get_logical_drive_strings_a(buf_len, out_buf); }
+int32_t  GetUserNameA(char* out_buf, uint32_t* inout_size) { return fo4_get_user_name_a(out_buf, inout_size); }
+
+/* ---- p030: FILETIME / SYSTEMTIME / time zone ---- */
+void     GetSystemTime(fo4_systemtime* out_st) { fo4_get_system_time(out_st); }
+void     GetLocalTime(fo4_systemtime* out_st) { fo4_get_local_time(out_st); }
+int32_t  SystemTimeToFileTime(const fo4_systemtime* st, fo4_filetime* out_ft) { return fo4_system_time_to_file_time(st, out_ft); }
+int32_t  FileTimeToSystemTime(const fo4_filetime* ft, fo4_systemtime* out_st) { return fo4_file_time_to_system_time(ft, out_st); }
+int32_t  FileTimeToLocalFileTime(const fo4_filetime* ft, fo4_filetime* out_local_ft) { return fo4_file_time_to_local_file_time(ft, out_local_ft); }
+int32_t  LocalFileTimeToFileTime(const fo4_filetime* local_ft, fo4_filetime* out_ft) { return fo4_local_file_time_to_file_time(local_ft, out_ft); }
+uint32_t GetTimeZoneInformation(fo4_time_zone_information* out_tz) { return fo4_get_time_zone_information(out_tz); }
+int32_t  SystemTimeToTzSpecificLocalTime(const fo4_time_zone_information* tz, const fo4_systemtime* utc_st, fo4_systemtime* out_local_st) { return fo4_system_time_to_tz_specific_local_time(tz, utc_st, out_local_st); }
+
+/* ---- p030: mutexes / semaphores / alertable wait ---- */
+void*    CreateMutexA(void* sa, int32_t initial_owner, const char* name) { (void)sa; return fo4_create_mutex(name, initial_owner); }
+int32_t  ReleaseMutex(void* h) { return fo4_release_mutex(h); }
+void*    CreateSemaphoreA(void* sa, int32_t initial, int32_t max_count, const char* name) { (void)sa; return fo4_create_semaphore(initial, max_count, name); }
+void*    CreateSemaphoreW(void* sa, int32_t initial, int32_t max_count, const uint16_t* name) {
+    (void)sa;
+    if (!name) return fo4_create_semaphore(initial, max_count, NULL);
+    char utf8[256];
+    if (fo4_wide_to_utf8(name, -1, utf8, (int32_t)sizeof(utf8)) <= 0) utf8[0] = '\0';
+    return fo4_create_semaphore(initial, max_count, utf8);
+}
+int32_t  ReleaseSemaphore(void* h, int32_t release, int32_t* out_prev) { return fo4_release_semaphore(h, release, out_prev); }
+uint32_t WaitForSingleObjectEx(void* h, uint32_t timeout_ms, int32_t alertable) { return fo4_wait_for_single_object_ex(h, timeout_ms, alertable); }
+
+/* ---- p030: thread lifecycle extras ---- */
+void     ExitThread(uint32_t exit_code) { fo4_exit_thread(exit_code); }
+int32_t  GetExitCodeThread(void* h, uint32_t* out_code) { return fo4_get_exit_code_thread(h, out_code); }
+int32_t  SetThreadPriority(void* h, int32_t priority) { return fo4_set_thread_priority(h, priority); }
+uint32_t ResumeThread(void* h) { return fo4_resume_thread(h); }
+int32_t  TerminateThread(void* h, uint32_t exit_code) { return fo4_terminate_thread(h, exit_code); }
+
+/* ---- p030: misc Win32 (diagnostics, modules, GDI info, COM) ---- */
+void     DebugBreak(void) { fo4_debug_break(); }
+uint32_t FormatMessageA(uint32_t flags, const void* src, uint32_t message_id, uint32_t language_id, char* buf, uint32_t size, void* args) { return fo4_format_message_a(flags, src, message_id, language_id, buf, size, args); }
+int32_t  lstrlenW(const uint16_t* str) { return fo4_lstrlen_w(str); }
+void*    LoadLibraryA(const char* file_name) { return fo4_load_library_a(file_name); }
+void*    LoadLibraryW(const uint16_t* file_name) {
+    if (!file_name) return fo4_load_library_a(NULL);
+    char utf8[256];
+    if (fo4_wide_to_utf8(file_name, -1, utf8, (int32_t)sizeof(utf8)) <= 0) utf8[0] = '\0';
+    return fo4_load_library_a(utf8);
+}
+void*    GetProcAddress(void* module, const char* proc_name) { return fo4_get_proc_address(module, proc_name); }
+int32_t  FreeLibrary(void* module) { return fo4_free_library(module); }
+void*    GetDC(void* hwnd) { return fo4_get_dc(hwnd); }
+int32_t  GetDeviceCaps(void* hdc, int32_t index) { return fo4_get_device_caps(hdc, index); }
+int16_t  GetAsyncKeyState(int32_t vkey) { return fo4_get_async_key_state(vkey); }
+int32_t  CoCreateInstance(const void* clsid, void* outer, uint32_t cls_ctx, const void* riid, void** out_obj) { return fo4_co_create_instance(clsid, outer, cls_ctx, riid, out_obj); }
+int32_t  CoSetProxyBlanket(void* proxy, uint32_t authn_svc, uint32_t authz_svc, void* server_princ_name, uint32_t authn_level, uint32_t imp_level, void* auth_info, uint32_t capabilities) { return fo4_co_set_proxy_blanket(proxy, authn_svc, authz_svc, server_princ_name, authn_level, imp_level, auth_info, capabilities); }

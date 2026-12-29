@@ -25,8 +25,9 @@ typedef struct fo4_win32_sysinfo {
     uint16_t processor_revision;
 } fo4_win32_sysinfo;
 
-/* MSVC thread-safe magic-static initialization */
-extern int32_t fo4_init_thread_epoch;
+/* MSVC thread-safe magic-static initialization (epoch lives in fo4_crt_abi.c) */
+extern int32_t _Init_thread_epoch;
+#define fo4_init_thread_epoch _Init_thread_epoch
 void fo4_init_thread_header(int32_t* p_once);
 void fo4_init_thread_footer(int32_t* p_once);
 void fo4_init_thread_abort(int32_t* p_once);
@@ -62,6 +63,19 @@ int32_t  fo4_compare_filetime(uint64_t a, uint64_t b);
 
 /* UTF-16 -> UTF-8 helper (ASCII + BMP safe, no external iconv dependency) */
 int32_t  fo4_wide_to_utf8(const uint16_t* src, int32_t src_len, char* dst, int32_t dst_len);
+
+/* Misc Win32 (p030): diagnostics, dynamic modules, GDI info, COM, WinSock-facing helpers */
+void     fo4_debug_break(void);
+uint32_t fo4_format_message_a(uint32_t flags, const void* source, uint32_t message_id, uint32_t language_id, char* buffer, uint32_t size, void* args);
+int32_t  fo4_lstrlen_w(const uint16_t* str);
+void*    fo4_load_library_a(const char* file_name);
+void*    fo4_get_proc_address(void* module, const char* proc_name);
+int32_t  fo4_free_library(void* module);
+void*    fo4_get_dc(void* hwnd);
+int32_t  fo4_get_device_caps(void* hdc, int32_t index);
+int16_t  fo4_get_async_key_state(int32_t vkey);
+int32_t  fo4_co_create_instance(const void* clsid, void* outer, uint32_t cls_ctx, const void* riid, void** out_obj);
+int32_t  fo4_co_set_proxy_blanket(void* proxy, uint32_t authn_svc, uint32_t authz_svc, void* server_princ_name, uint32_t authn_level, uint32_t imp_level, void* auth_info, uint32_t capabilities);
 
 /* WinMain boot-chain window / COM / message-pump helpers */
 int32_t  fo4_co_initialize(void* reserved);

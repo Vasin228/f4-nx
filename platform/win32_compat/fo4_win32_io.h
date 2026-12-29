@@ -41,14 +41,29 @@ fo4_bool_t   fo4_write_file(fo4_handle_t h, const void* buf, fo4_dword_t bytes_t
 fo4_bool_t   fo4_set_file_pointer_ex(fo4_handle_t h, fo4_i64_t distance, fo4_i64_t* out_pos, fo4_dword_t method);
 fo4_bool_t   fo4_get_file_size_ex(fo4_handle_t h, fo4_i64_t* out_size);
 
+/* Raw file descriptor behind a file HANDLE (-1 when not a file handle) */
+int32_t      fo4_file_fileno(fo4_handle_t h);
+
 /* Events (manual-reset and auto-reset) */
 fo4_handle_t fo4_create_event(fo4_bool_t manual_reset, fo4_bool_t initial_state);
 fo4_bool_t   fo4_set_event(fo4_handle_t h);
 fo4_bool_t   fo4_reset_event(fo4_handle_t h);
 
+/* Mutexes (recursive-owner semantics, optional process-wide name) and semaphores */
+fo4_handle_t fo4_create_mutex(const char* name, fo4_bool_t initial_owner);
+fo4_bool_t   fo4_release_mutex(fo4_handle_t h);
+fo4_handle_t fo4_create_semaphore(int32_t initial_count, int32_t max_count, const char* name);
+fo4_bool_t   fo4_release_semaphore(fo4_handle_t h, int32_t release_count, int32_t* out_previous);
+
 /* Threads and unified wait/close */
 fo4_handle_t fo4_create_thread(fo4_thread_entry_fn entry, void* param, fo4_dword_t* out_tid);
 fo4_dword_t  fo4_wait_for_single_object(fo4_handle_t h, fo4_dword_t timeout_ms);
+fo4_dword_t  fo4_wait_for_single_object_ex(fo4_handle_t h, fo4_dword_t timeout_ms, fo4_bool_t alertable);
+void         fo4_exit_thread(fo4_dword_t exit_code);
+fo4_bool_t   fo4_get_exit_code_thread(fo4_handle_t h, fo4_dword_t* out_code);
+fo4_bool_t   fo4_set_thread_priority(fo4_handle_t h, int32_t priority);
+fo4_dword_t  fo4_resume_thread(fo4_handle_t h);
+fo4_bool_t   fo4_terminate_thread(fo4_handle_t h, fo4_dword_t exit_code);
 fo4_bool_t   fo4_close_handle(fo4_handle_t h);
 
 #ifdef __cplusplus

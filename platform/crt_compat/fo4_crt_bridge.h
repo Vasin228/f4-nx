@@ -29,6 +29,28 @@ int   fo4_vsnprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, v
 int   fo4_snprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, ...);
 int64_t fo4_time64(int64_t* out_time);
 
+/* p030: additional MSVC CRT ABI helpers (see fo4_crt_abi.c) */
+uint64_t fo4_strtoui64(const char* str, char** endptr, int base);
+int      fo4_wcsicoll(const uint16_t* a, const uint16_t* b);
+int      fo4_wcsnicmp(const uint16_t* a, const uint16_t* b, size_t n);
+int      fo4_wstat64(const uint16_t* path, void* out_stat); /* 56-byte MSVC struct _stat64 */
+int      fo4_access(const char* path, int mode);
+int      fo4_configthreadlocale(int mode);
+void*    fo4_calloc_crt(size_t count, size_t size);
+int*     fo4_errno(void);
+void     fo4_crt_lock(int index);
+void     fo4_crt_unlock(int index);
+uint64_t fo4_xtime_get_ticks(void);
+int      fo4_finite(double x);
+int      fo4_isnan(double x);
+int      fo4_strerror_s(char* buf, size_t buf_sz, int errnum);
+int      fo4_vsprintf_s(char* buf, size_t buf_sz, const char* fmt, va_list ap);
+void     fo4_wassert(const uint16_t* expr, const uint16_t* file, uint32_t line);
+void     fo4_purecall(void);
+void     fo4_throw_exception(void* obj, void* info);
+void     fo4_ftime64(void* out_timeb);
+void*    fo4_gmtime64(const int64_t* timer);
+
 #ifdef __cplusplus
 }
 #endif

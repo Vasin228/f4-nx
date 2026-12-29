@@ -46,22 +46,26 @@ def main() -> int:
 
     # 1. Without aliases
     p_no = subprocess.run(
-        ["lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib", "/force:multiple", "/errorlimit:0", *obj_paths, f"/out:{OUT_DLL}"],
+        ["lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib", "/force:multiple", "/errorlimit:0", "/demangle:no", *obj_paths, f"/out:{OUT_DLL}"],
         capture_output=True, text=True, errors="replace",
     )
-    u_no = set(re.findall(r"undefined symbol:\s*(\S+)", p_no.stderr + p_no.stdout))
+    # /demangle:no keeps full MSVC-mangled names; the old (\S+) regex on demangled
+    # output collapsed 679 mangled boot-chain undefs into 15 first-word tokens (p030 fix).
+    u_no = set(re.findall(r"undefined symbol: (.+)$", p_no.stderr + p_no.stdout, re.M))
 
     # 2. With aliases
     p_yes = subprocess.run(
-        ["lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib", "/force:multiple", "/errorlimit:0", *obj_paths, f"@{ALIAS_TMP}", f"/out:{OUT_DLL}"],
+        ["lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib", "/force:multiple", "/errorlimit:0", "/demangle:no", *obj_paths, f"@{ALIAS_TMP}", f"/out:{OUT_DLL}"],
         capture_output=True, text=True, errors="replace",
     )
-    u_yes = set(re.findall(r"undefined symbol:\s*(\S+)", p_yes.stderr + p_yes.stdout))
+    u_yes = set(re.findall(r"undefined symbol: (.+)$", p_yes.stderr + p_yes.stdout, re.M))
 
     b = collections.Counter()
     win32 = []
     for s in sorted(u_yes):
-        if s.startswith("DAT_"):
+        if s.startswith("__imp_"):
+            b["dllimport_imp"] += 1
+        elif s.startswith("DAT_"):
             b["pe_data_DAT"] += 1
         elif s.startswith("FUN_"):
             b["f4_code_FUN"] += 1
