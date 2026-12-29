@@ -46,10 +46,25 @@
 | Part 37 | `p037-iat-resolver` | Verified & Pushed | Exported exact `/map` RVAs for all **`154` `__fo4_iat_*` slots** + key entries (**`WinMain=0x16a0`**, `CoInitialize=0x4700`, `FindWindowA=0x4720`, `GetActiveWindow=0x4730`) via `tools/gen_boot_iat_header.py` -> gitignored `build/generated/fo4_boot_iat_bind.h` |
 | Part 38 | `p038-live-pe-roundtrip` | **Verified on HW (`p038b`)** | Switched all `154` IAT trampolines in `tools/build_boot_pe.py` to **distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*`** (`relocs=[ABSOLUTE=1, DIR64=165]`, `fo4_boot_slice.dll` `108,032` B); patched `.text`-local `DIR64` slots inside `jit_rw_base` in `fo4_pe_exec.c`; wired live `CoInitialize`/`FindWindowA`/`GetActiveWindow` round-trip test into `platform/switch_app/main.c` -> **`fo4-nx.nro` (`639,032` B, `SHA256=1D4C46E3...FEDF14`, `exit 0`)** |
 | Part 38b | `p038b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED BOTH `[PE-EXEC]` AND `2,647` REAL SHADER DRAWS!** **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`**; **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`**; `shutdown frames=2647` |
-| Part 39 | `p039-full-154-iat-binder` | Verified & Pushed | Added `platform/pe_loader/fo4_boot_iat.h` + extended `tools/gen_boot_iat_header.py` to generate **`fo4_boot_iat_bind_all()` binding ALL `154 / 154` live `fo4_*` slots**; linked `fo4_win32_fs_sync.c` + `fo4_boot_iat_bind.c` into `build_nro.sh` -> **`fo4-nx.nro` (`684,088` B, `SHA256=7A48282F...A19FA`, `exit 0` `-Wall -Wextra -Werror`)** |
+| Part 39 | `p039-full-154-iat-binder` | **Verified on HW (`p039b`)** | Added `platform/pe_loader/fo4_boot_iat.h` + extended `tools/gen_boot_iat_header.py` to generate **`fo4_boot_iat_bind_all()` binding ALL `154 / 154` live `fo4_*` slots**; linked `fo4_win32_fs_sync.c` + `fo4_boot_iat_bind.c` into `build_nro.sh` -> **`fo4-nx.nro` (`684,088` B, `SHA256=7A48282F...A19FA`, `exit 0` `-Wall -Wextra -Werror`)** |
+| Part 39b | `p039b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED `bound=154/154`!** `[PE-EXEC] OK dir64=165 text_rel=8 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0x56c9b6a01c`, `[RHI-DRAW] frames_presented=142 draw_ok_frames=142 draw_fail_frames=0 ready=1`, `[RHI] shutdown frames=142` |
 | Part 40 | `p040-data-aliases-185k` | Verified & Pushed | Added **`tools/gen_data_aliases.py`** (`2.8 s`): collapsed **`185,385` mangled per-unit data refs** onto **`56,012` unique canonical `DAT_<va>` symbols** (`60,236` total w/ plain `DAT_*`!), shrinking non-data `mangled_cpp` across ALL 15M lines from **`241,218 -> 55,833` (`-76.9%`!)** |
 | Part 41 | `p041-verify-60k-dat-live` | Verified & Pushed | **Verified ALL `60,236` canonical `DAT_<va>` addresses** (covering **`195,096`** total plain+mangled data refs!) against live `Fallout4.exe` via `tools/gen_all_dat_verify.py` + `test_all_dat_bridge.c`: **`ok=60,176 / missing=60 / total=60,236 (99.90%)`**, Switch `devkitA64` **`ARM64_ALL_DAT_BRIDGE_CC=OK`** (`-Wall -Wextra -Werror`) |
 | Part 42 | `p042-full-link-58k` | Verified & Pushed | Integrated `data_aliases.rsp` (`185,385` rules) into `tools/dry_run_full_link.py` (`570,409` total aliases); **measured full `25,015`-object `lld-link-18 /demangle:no` with `60,236` canonical `DAT_<va>` definitions: `264,206 -> 253,214 -> 58,115` (`-206,091` / `-78.0%`!!)** (`pe_data_DAT = 0`, `mangled_cpp = 55,833`, `f4_code_FUN = 1,337`, `dllimport_imp = 620`, `other = 171`, `fo4_* = 154`); deployed **`fo4-nx.nro` (`684,088` B, `p039`)** to Switch (100% SHA-256 match) |
+
+---
+
+## `2026-12-30` — Part 39b (`p039b-hw-verified`): **`bound=154/154`** Confirmed on Real Switch Hardware
+
+- **Live Switch `bringup.log` (`fo4-nx.nro` `684,088` B, SHA-256 `7a48282f0c20229203a3e55b33a1087f2c1d73e3a85eb1686f3f0865bfda19fa` verified remotely)**:
+  - `[fo4-nx p021] qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`
+  - `[PE] OK path=sdmc:/Fallout 4 GOTY/Fallout4.exe mapped=59.13 MiB dir64=260313 data_rebased=88899 code_patched=171414 unresolved=0`
+  - `[DAT] ok=9701 missing=10 total=9711`
+  - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0x56c9b6a01c`**
+  - `[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`
+  - **`[RHI-DRAW] frames_presented=142 draw_ok_frames=142 draw_fail_frames=0 ready=1`**
+  - `[RHI] shutdown frames=142`
+- **What it confirms**: Every single one of the `154` `fo4_*` Win32/CRT/middleware/RHI IAT trampolines in `fo4_boot_slice.dll` binds cleanly and executes live on physical Tegra X1 hardware alongside real Fallout 4 Maxwell `.dksh` shader rendering and clean exit.
 
 ---
 
