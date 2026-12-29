@@ -49,6 +49,24 @@
 | Part 39 | `p039-full-154-iat-binder` | Verified & Pushed | Added `platform/pe_loader/fo4_boot_iat.h` + extended `tools/gen_boot_iat_header.py` to generate **`fo4_boot_iat_bind_all()` binding ALL `154 / 154` live `fo4_*` slots**; linked `fo4_win32_fs_sync.c` + `fo4_boot_iat_bind.c` into `build_nro.sh` -> **`fo4-nx.nro` (`684,088` B, `SHA256=7A48282F...A19FA`, `exit 0` `-Wall -Wextra -Werror`)** |
 | Part 40 | `p040-data-aliases-185k` | Verified & Pushed | Added **`tools/gen_data_aliases.py`** (`2.8 s`): collapsed **`185,385` mangled per-unit data refs** onto **`56,012` unique canonical `DAT_<va>` symbols** (`60,236` total w/ plain `DAT_*`!), shrinking non-data `mangled_cpp` across ALL 15M lines from **`241,218 -> 55,833` (`-76.9%`!)** |
 | Part 41 | `p041-verify-60k-dat-live` | Verified & Pushed | **Verified ALL `60,236` canonical `DAT_<va>` addresses** (covering **`195,096`** total plain+mangled data refs!) against live `Fallout4.exe` via `tools/gen_all_dat_verify.py` + `test_all_dat_bridge.c`: **`ok=60,176 / missing=60 / total=60,236 (99.90%)`**, Switch `devkitA64` **`ARM64_ALL_DAT_BRIDGE_CC=OK`** (`-Wall -Wextra -Werror`) |
+| Part 42 | `p042-full-link-58k` | Verified & Pushed | Integrated `data_aliases.rsp` (`185,385` rules) into `tools/dry_run_full_link.py` (`570,409` total aliases); **measured full `25,015`-object `lld-link-18 /demangle:no` with `60,236` canonical `DAT_<va>` definitions: `264,206 -> 253,214 -> 58,115` (`-206,091` / `-78.0%`!!)** (`pe_data_DAT = 0`, `mangled_cpp = 55,833`, `f4_code_FUN = 1,337`, `dllimport_imp = 620`, `other = 171`, `fo4_* = 154`); deployed **`fo4-nx.nro` (`684,088` B, `p039`)** to Switch (100% SHA-256 match) |
+
+---
+
+## `2026-12-30` — Part 42 (`p042-full-link-58k`): Full-Game Undefs Collapsed **`264,206 -> 58,115` (`-78.0%`!)**
+
+- **Integrated `build/link/data_aliases.rsp` into `tools/dry_run_full_link.py`**:
+  - `570,409` deduplicated `/alternatename:` rules (`385,017` base + `890` overrides + `185,385` canonical data aliases + `6` builtin aliases).
+- **Verified `lld-link-18 /demangle:no` With `60,236` Canonical `DAT_<va>` Definitions (`build/tmp_p042_proof.sh`)**:
+  - **`WITH_DAT_BRIDGE_UNDEF_TOTAL = 58,115`** (down from `264,206` in `p030` = **`-206,091` / `-78.0%`**!):
+    - `mangled_cpp`: **`55,833`** (down from `252,174`)
+    - `f4_code_FUN`: **`1,337`**
+    - `dllimport_imp`: **`620`**
+    - `other_c_win32_crt`: **`171`**
+    - `fo4_runtime_refs`: **`154`**
+    - `pe_data_DAT`: **`0`**!
+- **Switch Deploy (`p039` `fo4-nx.nro`, `684,088` B)**: uploaded & SHA-256 matched (`7a48282f0c20229203a3e55b33a1087f2c1d73e3a85eb1686f3f0865bfda19fa`); awaiting user run to confirm `bound=154/154`.
+- **Next Step (`p043`)**: Build the real Switch-side `DAT_<va>` bridge (`fo4_pe_loader` mapping the `60,176` live PE data addresses), and start shrinking the remaining **`55,833`** non-data mangled C++ + **`1,337`** `FUN_*` (most live in the `2,034` uncompiled units)!
 
 ---
 

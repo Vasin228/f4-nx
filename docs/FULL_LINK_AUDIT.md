@@ -1,9 +1,9 @@
-# Full-Game AArch64 COFF Link Dry-Run Audit (p032a, /demangle:no)
+# Full-Game AArch64 COFF Link Dry-Run Audit (p042, /demangle:no)
 
 - Objects linked: **25,015** (25,011 cached game .obj + 4 COFF shims: Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry)
-- Alias file: build/link/aliases_all.rsp (385,018 /alternatename: rules) + 889 RHS overrides + 1 new overrides (atexit) + 6 builtin aliases
-- lld-link-18 /machine:arm64 /demangle:no time: **8.5 s** (exit 1)
-- Unique undefined symbols: **253,214**
+- Alias file: build/link/aliases_all.rsp (385,018) + 889 RHS overrides + 1 new overrides (atexit) + 185,385 canonical data aliases + 6 builtin aliases
+- lld-link-18 /machine:arm64 /demangle:no time: **3.0 s** (exit 1)
+- Unique undefined symbols: **253,125**
 - Unique duplicate symbols (/force:multiple): **165**
 
 > **Audit correction (p030)**: lld-link-18 demangles decorated symbols by default. The old
@@ -20,7 +20,7 @@
 |---|---:|---|
 | `pe_data_DAT` | **9,711** | PE data symbols bound by fo4_dat_bridge.c (9,701/9,711 live on Switch HW) |
 | `f4_code_FUN` | **1,337** | game functions in the 2,034 units not yet compiled |
-| `mangled_cpp` | **241,218** | MSVC-mangled C++ symbols (templates, inline members, data) - the real full-link gap |
+| `mangled_cpp` | **241,129** | MSVC-mangled C++ symbols (templates, inline members, data) - the real full-link gap |
 | `dllimport_imp` | **623** | __imp_* IAT-style imports (538 of them mangled __imp_?) |
 | `crt_newlib` | **105** | standard C/POSIX/libm provided by newlib + libm at the real Switch ELF link |
 | `third_party_static` | **42** | zlib/libpng/PCRE/Rijndael symbols in not-yet-compiled units |
@@ -43,7 +43,7 @@
 ### `third_party_static` (42)
 - `_pcre_OP_lengths`, `_pcre_utf8_table4`, `auto_callout`, `check_auto_possessive`, `check_escape`, `check_posix_name`, `complete_callout`, `crc32`, `deflate`, `deflateEnd`, `deflateReset`, `doContent`, `expand_workspace`, `getAttributeId`, `inflate`, `inflateEnd`, `inflateInit_`, `inflateReset`, `is_counted_repeat`, `pcre_free`, `pcre_malloc`, `png_chunk_warning`, `png_create_struct`, `png_error`, `png_flush`, `png_get_rowbytes`, `png_get_valid`, `png_handle_pHYs`, `png_handle_sBIT`, `png_handle_tIME`, `png_set_error_fn`, `png_set_iCCP`, `png_set_longjmp_fn`, `png_set_read_fn`, `png_set_scale_16`, `png_set_strip_16`, `png_set_strip_alpha`, `png_set_write_fn`, `png_warning`, `png_write_IEND`, `poolCopyString`, `rijndael_ecb_decrypt`
 
-## Mangled C++ Samples (first 25 of 241,218)
+## Mangled C++ Samples (first 25 of 241,129)
 - `??$?0VArray@fl@Instances@AS3@GFx@Scaleform@f4m_1420995d0@@@Value@AS3@GFx@Scaleform@f4m_1420995d0@@QEAA@V?$Pickable@VArray@fl@Instances@AS3@GFx@Scaleform@f4m_1420995d0@@@34@@Z`
 - `??$?0VValue@AS3@GFx@Scaleform@@UHashFunctor@0123@@Value@AS3@GFx@Scaleform@@QEAA@AEBU?$HashNode@VValue@AS3@GFx@Scaleform@@V1234@UHashFunctor@1234@@3@@Z`
 - `??$?RW4Status@EntitlementsType@bnet@f4m_1426cb910@@@ConvertEnumT@ConversionUtil@bnet@f4m_1426cb910@@QEBA_NPEBDP6A?AV?$Optional@W4Status@EntitlementsType@bnet@f4m_1426cb910@@$00@23@0@ZAEAW4Status@EntitlementsType@23@_N@Z`

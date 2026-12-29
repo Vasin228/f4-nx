@@ -32,6 +32,7 @@ ROOT = pathlib.Path("/mnt/d/Anti/fo4-nx")
 CACHE_DIR = pathlib.Path("/home/vasin/.cache/fo4-nx-obj")
 ALIAS_RSP = ROOT / "build" / "link" / "aliases_all.rsp"
 OVERRIDE_RSP = ROOT / "build" / "link" / "aliases_overrides.rsp"
+DATA_ALIAS_RSP = ROOT / "build" / "link" / "data_aliases.rsp"
 OBJ_RSP = pathlib.Path("/tmp/fo4_full_objs.rsp")
 ALIAS_TMP = pathlib.Path("/tmp/fo4_aliases.rsp")
 OUT_DLL = pathlib.Path("/tmp/fo4_full_dry.dll")
@@ -166,6 +167,15 @@ def main() -> int:
             seen_lhs.add(lhs)
             kept.append(f"/alternatename:{lhs}={rhs}")
             added_overrides += 1
+    data_aliases_added = 0
+    if DATA_ALIAS_RSP.is_file():
+        for line in DATA_ALIAS_RSP.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("/alternatename:") and "=" in line:
+                lhs = line[len("/alternatename:"):].split("=", 1)[0]
+                if lhs not in seen_lhs:
+                    seen_lhs.add(lhs)
+                    kept.append(line)
+                    data_aliases_added += 1
     for line in EXTRA_ALIASES:
         lhs = line[len("/alternatename:"):].split("=", 1)[0]
         if lhs not in seen_lhs:
@@ -174,7 +184,7 @@ def main() -> int:
     ALIAS_TMP.write_text("\n".join(kept) + "\n", encoding="utf-8")
     print(
         f"Aliases prepared: kept={len(kept):,} skipped_lhs_conflicts={skipped_conflicts:,} "
-        f"overridden={overridden_count:,} added_overrides={added_overrides:,}",
+        f"overridden={overridden_count:,} added_overrides={added_overrides:,} data_aliases={data_aliases_added:,}",
         flush=True,
     )
 
@@ -246,10 +256,10 @@ def main() -> int:
     imp_total = buckets.get("dllimport_imp", 0)
     imp_mangled = sum(1 for s in by_bucket.get("dllimport_imp", []) if s.startswith("__imp_?"))
     md = [
-        "# Full-Game AArch64 COFF Link Dry-Run Audit (p032a, /demangle:no)",
+        "# Full-Game AArch64 COFF Link Dry-Run Audit (p042, /demangle:no)",
         "",
         f"- Objects linked: **{len(objs):,}** (25,011 cached game .obj + {len(shims)} COFF shims: Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry)",
-        f"- Alias file: build/link/aliases_all.rsp (385,018 /alternatename: rules) + {overridden_count:,} RHS overrides + {added_overrides:,} new overrides (atexit) + 6 builtin aliases",
+        f"- Alias file: build/link/aliases_all.rsp (385,018) + {overridden_count:,} RHS overrides + {added_overrides:,} new overrides (atexit) + {data_aliases_added:,} canonical data aliases + 6 builtin aliases",
         f"- lld-link-18 /machine:arm64 /demangle:no time: **{link_sec} s** (exit {proc.returncode})",
         f"- Unique undefined symbols: **{len(undef_set):,}**",
         f"- Unique duplicate symbols (/force:multiple): **{len(dup_set):,}**",
