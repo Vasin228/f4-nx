@@ -2,7 +2,7 @@
 
 Experimental native ARM64 (`aarch64`) Nintendo Switch port scaffold built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction of **Fallout 4 PC `1.10.163.0`**.
 
-> **Status: `p000-recon` (Scaffold & Portability Audit)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, build/audit scripts, and architecture docs.
+> **Status: `p001-msvc-arm64` (ABI Locked, `180/200` Compile & `30/30` Symbol Match)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, build/audit scripts, and architecture docs.
 
 ## Legal & Hygiene Rules
 
@@ -16,7 +16,8 @@ Experimental native ARM64 (`aarch64`) Nintendo Switch port scaffold built around
 - **Data sections** (loaded from user's own `Fallout4.exe` at boot): `.rdata` `10.70 MiB`, `.data` `48.42 MiB` virtual (`2.01 MiB` raw initialized), `.tls` `13 KiB`, `260,313` `DIR64` relocations (`other=0`).
 - **Import surface**: `692` imports across `26` DLLs — `d3d11.dll` has **1** import, `dxgi.dll` has **1** import (see [docs/PE_IMPORTS.md](docs/PE_IMPORTS.md)).
 - **`f4_decomp` audit** (`27,169` files, `15,085,532` lines, `435.5 MiB`, `19` `build/units/*.json`): **0** inline asm, **0** AVX `_mm256_*`, **0** `__declspec(naked)`, only **11** `__try` (5 files), **51** D3D11/DXGI header includes — see [docs/F4_DECOMP_AUDIT.md](docs/F4_DECOMP_AUDIT.md).
-- **First AArch64 slice**: **18/30** spread files compile cleanly with `clang++ -target aarch64-none-elf` + `platform/include/` + `sse2neon`; **7/12** remaining failures are the single `LLP64` vs `LP64` `operator new(unsigned __int64)` mismatch.
+- **First AArch64 slice**: **`28/30` (`93.3%`)** on `aarch64-none-elf`; **`180/200` (`90.0%`)** on **`aarch64-pc-windows-msvc` + `lld-link-18`** (exact MSVC struct layout, `0` `static_assert` fails, **`30/30`** exact 1:1 MSVC symbol match vs `build/units/003.json`).
+- **Build index** ([docs/F4_UNITS_INDEX.md](docs/F4_UNITS_INDEX.md)): `27,045` units, `269,826` unique functions (`0` dups), `168` unresolved code VAs (`99.80%` closed).
 
 ## Layout
 

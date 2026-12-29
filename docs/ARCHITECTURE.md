@@ -14,15 +14,16 @@ Do **not** statically recompile `Fallout4.exe` AMD64 machine code (proven non-vi
    - Pointers into `.text` (`0x140001000..0x142c17000`, e.g., vtable slots and function pointers) rewrite to native AArch64 function addresses via the generated `0x14xxxxxxx -> &fn` dispatch table (built from `build/units/*.json`).
    - Direct calls resolve at **native AArch64 link time** (zero runtime dispatch cost).
 
-## LLP64 vs LP64 (Critical Decision for P1)
+## ABI & Toolchain Decision (`LOCKED` in `p001-msvc-arm64`)
 
-`f4_decomp` assumes Windows x64 `LLP64` (`sizeof(long) == 4`, `size_t == unsigned __int64`), whereas `aarch64-none-elf` is `LP64` (`sizeof(long) == 8`, `size_t == unsigned long`). The audit found **`76,567` bare `long` tokens** and **`1,320` `operator new(unsigned __int64)` declarations**.
+A 200-file stress test proved that `aarch64-none-elf` (Itanium C++ ABI / `LP64`) **silently breaks struct layouts** against `Fallout4.exe`'s `.data` sections because Itanium reuses tail padding on inherited classes (`sizeof(ReferenceEffect) = 0x40` instead of `0x48`; `NavMeshSearchClosePoint::bAllowWater` shifted off `+0x1C8`).
 
-Two options to evaluate in `P1`:
-- **Option A (`aarch64-none-elf` + AST/source normalization)**: Rewrites bare `long` -> `int32_t` and `operator new(unsigned __int64)` -> `operator new(size_t)` into an untracked build cache; maps `build/units/*.json` MSVC mangled symbols to Itanium ABI symbols via Clang/Python linker-script generator. Native `libnx` + `deko3d` + `libstdc++` linking works seamlessly.
-- **Option B (`clang -target aarch64-pc-windows-msvc`)**: Native `LLP64` (`sizeof(long) == 4`) and exact MSVC mangling matching `build/units/*.json` out of the box, **but** requires a clean COFF-to-ELF or dual-module boundary against `libnx`/`deko3d` (which are ELF).
-
-Default recommendation: benchmark a 200-file unit-link slice under **Option A** first (cleanest native Switch ELF linking, zero ABI bridging risk across `libnx`/`deko3d`), while verifying struct offsets against `Fallout4.exe` globals and `.fos` saves.
+**Chosen architecture: `clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**:
+- **100% exact MSVC C++ record layout** (`0` `static_assert` mismatches across 200 files).
+- **100% exact `LLP64`** (`sizeof(long) == 4`, `size_t == unsigned __int64` — eliminates all `76,567` `long` and `1,320` `operator new` hazards without rewriting).
+- **100% exact MSVC symbol mangling** matching `vendor/f4_decomp/build/units/*.json` 1-to-1 -> `lld-link-18` resolves all `269,826` functions and `88,842` `.rdata`/`.data` globals automatically via generated `/alternatename:` alias directives.
+- **Built-in AArch64 `_Interlocked*` atomics** + `sse2neon` (`fo4_sse2neon.h`) NEON intrinsics.
+- **Host boundary (Switch `libnx` + `deko3d`)**: `lld-link-18 /machine:arm64` links the game code into a flat, fixed-base native AArch64 PE image embedded directly inside the Switch `.nro` (no runtime JIT or dynamic RWX needed). Non-variadic AAPCS64 register conventions (`x0..x7`, `v0..v7`, callee-saved `x19..x28`, `x29`/`x30`, `sp`) match between Windows ARM64 and Horizon OS; `-ffixed-x18` keeps `x18` untouched, and thin variadic thunks bridge `printf`/`sprintf`/`sscanf`.
 
 ## Subsystem Plan
 

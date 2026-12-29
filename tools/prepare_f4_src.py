@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""
+Non-destructive source normalizer for vendor/f4_decomp -> build/src_nx/.
+
+Never modifies vendor/f4_decomp. Transformations are generic and lexer-safe
+(strings, char literals, line comments, and block comments are preserved intact):
+  1. LLP64 `long` normalization on aarch64-none-elf (LP64):
+     - `unsigned long` / `long unsigned` -> `uint32_t`
+     - `signed long` / `long signed`     -> `int32_t`
+     - bare `long` (not `long long` / `long double`) -> `int32_t`
+  2. `operator new` / `operator new[]` / `operator delete` first/sized param:
+     - `unsigned __int64` / `uint64_t` / `unsigned long long` / `hk_size_t` -> `size_t`
+  3. Staging `extern "C"` declarations of `FUN_*`/`DAT_*`:
+     - Strips `extern "C"` wrapper and attaches `__asm__("SYM")` so separate
+       `f4m_<addr>` namespaces can declare different local C++ stand-in types
+       without colliding while still linking to the exact same ELF symbol.
+"""
+
+from __future__ import annotations
+
+import argparse
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+F4_DIR = ROOT / "vendor" / "f4_decomp"
+OUT_DIR = ROOT / "build" / "src_nx"
+
+# Single-pass C++ tokenizer preserving comments and literals verbatim.
+TOK_RE = re.compile(
+    r"(?P<comment>//[^\n]*|/\*[\s\S]*?\*/)"
+    r"|(?P<str>\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')"
+    r"|(?P<word>[A-Za-z_][A-Za-z0-9_]*)"
+    r"|(?P<ws>\s+)"
+    r"|(?P<punct>.)",
+)
+
+OP_NEW_RE = re.compile(
+    r"\b(operator\s+new(?:\s*\[\s*\])?\s*\(\s*)"
+    r"(?:unsigned\s+__int64|unsigned\s+long\s+long|uint64_t|hk_size_t)"
+    r"(?=\s*[,)A-Za-z_])"
+)
+OP_DEL_RE = re.compile(
+    r"\b(operator\s+delete(?:\s*\[\s*\])?\s*\(\s*void\s*\*\s*(?:[A-Za-z_][A-Za-z0-9_]*)?\s*,\s*)"
+    r"(?:unsigned\s+__int64|unsigned\s+long\s+long|uint64_t|hk_size_t)"
+    r"(?=\s*[,)A-Za-z_])"
+)
+
+# `extern "C" <ret/type> FUN_14xxxxxxx(...);` or `extern "C" <type> DAT_14xxxxxxx[...];` or scalar `DAT_14xxxxxxx;`
+EXTERN_C_DECL_RE = re.compile(
+    r'^([ \t]*)extern\s+"C"\s+([^;{}]+?\b((?:FUN|DAT)_[0-9A-Fa-f]{7,})\b)(\s*(?:\[[^\]]*\]|\([^;{}]*\))?\s*)(;)',
+    re.MULTILINE,
+)
+
+# `extern "C" __declspec(dllimport) <ret> [__cdecl|__stdcall] <sym>(...);` inside staging namespaces
+EXTERN_C_IMP_RE = re.compile(
+    r'^([ \t]*)extern\s+"C"\s+__declspec\s*\(\s*dllimport\s*\)\s+([^;{}]+?\b([A-Za-z_][A-Za-z0-9_]*)\b)(\s*\([^;{}]*\)\s*)(;)',
+    re.MULTILINE,
+)
+
+M128_FIELD_TYPES = {
+    "m128_f32": "float",
+    "m128_i8": "int8_t",
+    "m128_i16": "int16_t",
+    "m128_i32": "int32_t",
+    "m128_i64": "int64_t",
+    "m128_u8": "uint8_t",
+    "m128_u16": "uint16_t",
+    "m128_u32": "uint32_t",
+    "m128_u64": "uint64_t",
+    "m128d_f64": "double",
+    "m128i_i8": "int8_t",
+    "m128i_i16": "int16_t",
+    "m128i_i32": "int32_t",
+    "m128i_i64": "int64_t",
+    "m128i_u8": "uint8_t",
+    "m128i_u16": "uint16_t",
+    "m128i_u32": "uint32_t",
+    "m128i_u64": "uint64_t",
+}
+M128_FIELD_RE = re.compile(
+    r"((?:this\s*->\s*|[A-Za-z_][A-Za-z0-9_]*\s*(?:->|\.)\s*)*[A-Za-z_][A-Za-z0-9_]*)\s*\.\s*(m128(?:d|i)?_[fiu](?:8|16|32|64))\b"
+)
+
+
+def rewrite_m128_fields(text: str) -> str:
+    if ".m128" not in text:
+        return text
+    return M128_FIELD_RE.sub(
+        lambda m: f"fo4_m128_ptr<{M128_FIELD_TYPES[m.group(2)]}>({m.group(1)})",
+        text,
+    )
+
+# `extern "C" { ... }` single-block lines inside namespaces
+EXTERN_C_BLOCK_LINE_RE = re.compile(
+    r'^([ \t]*(?:extern\s+)?[^;{}]+?\b((?:FUN|DAT)_[0-9A-Fa-f]{7,})\b)(\s*(?:\[[^\]]*\]|\([^;{}]*\))?\s*)(;)',
+)
+
+# Note: also handle `unsigned long` inside `std`? No, Windows `DWORD` = `unsigned long` = 32-bit!
+def normalize_long_and_ops(text: str) -> str:
+    tokens = [(m.lastgroup, m.group(0)) for m in TOK_RE.finditer(text)]
+    n = len(tokens)
+    out: list[str] = []
+
+    def next_sig(idx: int) -> int:
+        j = idx + 1
+        while j < n and tokens[j][0] in ("ws", "comment"):
+            j += 1
+        return j
+
+    def prev_sig(idx: int) -> int:
+        j = idx - 1
+        while j >= 0 and tokens[j][0] in ("ws", "comment"):
+            j -= 1
+        return j
+
+    i = 0
+    while i < n:
+        kind, val = tokens[i]
+        if kind != "word":
+            out.append(val)
+            i += 1
+            continue
+
+        # Handle `unsigned long` / `signed long` (not followed by `long` or `int` -> wait, `unsigned long int` is 32-bit too!)
+        if val in ("unsigned", "signed"):
+            j = next_sig(i)
+            if j < n and tokens[j][0] == "word" and tokens[j][1] == "long":
+                k = next_sig(j)
+                if k < n and tokens[k][0] == "word" and tokens[k][1] == "long":
+                    # `unsigned long long` / `signed long long` -> keep untouched!
+                    out.append(val)
+                    i += 1
+                    continue
+                end_idx = k if (k < n and tokens[k][0] == "word" and tokens[k][1] == "int") else j
+                out.append("uint32_t" if val == "unsigned" else "int32_t")
+                i = end_idx + 1
+                continue
+
+        if val == "long":
+            # Skip `long long` and `long double`
+            j = next_sig(i)
+            if j < n and tokens[j][0] == "word" and tokens[j][1] in ("long", "double"):
+                # Copy through the second keyword so next iteration doesn't rewrite it
+                while i <= j:
+                    out.append(tokens[i][1])
+                    i += 1
+                continue
+            # Also skip if previous sig word is `long` (defensive)
+            p = prev_sig(i)
+            if p >= 0 and tokens[p][0] == "word" and tokens[p][1] == "long":
+                out.append(val)
+                i += 1
+                continue
+            # `long unsigned [int]` / `long signed [int]`
+            if j < n and tokens[j][0] == "word" and tokens[j][1] in ("unsigned", "signed"):
+                k = next_sig(j)
+                end_idx = k if (k < n and tokens[k][0] == "word" and tokens[k][1] == "int") else j
+                out.append("uint32_t" if tokens[j][1] == "unsigned" else "int32_t")
+                i = end_idx + 1
+                continue
+            # `long int` -> `int32_t`
+            if j < n and tokens[j][0] == "word" and tokens[j][1] == "int":
+                out.append("int32_t")
+                i = j + 1
+                continue
+            # Bare `long` -> `int32_t` (avoid `int long` leaving `int int32_t`)
+            if p >= 0 and tokens[p][0] == "word" and tokens[p][1] == "int":
+                out.append("")
+                i += 1
+                continue
+            out.append("int32_t")
+            i += 1
+            continue
+
+        out.append(val)
+        i += 1
+
+    res = "".join(out)
+    res = OP_NEW_RE.sub(r"\1size_t", res)
+    res = OP_DEL_RE.sub(r"\1size_t", res)
+    return res
+
+
+def rewrite_extern_c_f4_syms(text: str) -> str:
+    # Single-line `extern "C" <type> FUN_xxx(...);` / `DAT_xxx[...];`
+    def repl_one(m: re.Match[str]) -> str:
+        indent, decl_head, sym, tail, semi = m.groups()
+        # Only add `extern` if not already present (for data decls without parens)
+        is_func = tail.lstrip().startswith("(")
+        prefix = "" if (is_func or re.search(r"\bextern\b", decl_head)) else "extern "
+        return f'{indent}{prefix}{decl_head}{tail} __asm__("{sym}"){semi}'
+
+    text = EXTERN_C_DECL_RE.sub(repl_one, text)
+    text = EXTERN_C_IMP_RE.sub(
+        lambda m: f'{m.group(1)}{m.group(2)}{m.group(4)} __asm__("{m.group(3)}"){m.group(5)}',
+        text,
+    )
+
+    # Also handle `extern "C" { ... }` blocks inside staging files that only wrap declarations.
+    lines = text.splitlines(keepends=True)
+    out: list[str] = []
+    in_ext_c = False
+    ext_c_depth = 0
+    for line in lines:
+        if not in_ext_c and re.match(r'^\s*extern\s+"C"\s*\{\s*$', line):
+            # Replace opening line with empty comment so line numbers stay aligned
+            out.append("/* extern-c-isolated */\n")
+            in_ext_c = True
+            ext_c_depth = 1
+            continue
+        if in_ext_c:
+            # Track braces naively (ignoring comments/strings for simple decl blocks)
+            stripped = re.sub(r"//.*", "", line)
+            ext_c_depth += stripped.count("{") - stripped.count("}")
+            if ext_c_depth <= 0:
+                out.append("/* end-extern-c-isolated */\n")
+                in_ext_c = False
+                ext_c_depth = 0
+                continue
+            m = EXTERN_C_BLOCK_LINE_RE.match(line.rstrip("\r\n"))
+            if m and "__asm__" not in line and "{" not in line:
+                head, sym, tail, semi = m.groups()
+                is_func = tail.lstrip().startswith("(")
+                prefix = "" if (is_func or re.search(r"\bextern\b", head)) else "extern "
+                eol = "\r\n" if line.endswith("\r\n") else ("\n" if line.endswith("\n") else "")
+                out.append(f'{prefix}{head}{tail} __asm__("{sym}"){semi}{eol}')
+                continue
+            # Preserve C linkage on non-FUN_/DAT_ declarations (e.g., Win32/CRT imports)
+            if (
+                ";" in line
+                and "{" not in line
+                and "}" not in line
+                and not re.match(r"^\s*(?://|/\*|#|typedef|using|struct|class|enum)", line)
+                and not line.lstrip().startswith('extern "C"')
+            ):
+                stripped_l = line.lstrip()
+                indent = line[: len(line) - len(stripped_l)]
+                out.append(f'{indent}extern "C" {stripped_l}')
+                continue
+        out.append(line)
+    return "".join(out)
+
+
+def normalize_win_includes(text: str) -> str:
+    return re.sub(
+        r'^(\s*#\s*include\s*[<"])(Windows|WinBase|WinNT|WinUser|D3D11|D3D11_1|DXGI|XAudio2|X3DAudio|XInput|DirectXMath|DirectXPackedVector)(\.h[>"])',
+        lambda m: f"{m.group(1)}{m.group(2).lower()}{m.group(3)}",
+        text,
+        flags=re.MULTILINE,
+    )
+
+
+def prepare_file(
+    src: pathlib.Path,
+    dst: pathlib.Path,
+    is_staging: bool,
+    msvc_abi: bool = False,
+) -> None:
+    text = src.read_text(encoding="utf-8", errors="replace")
+    text = normalize_win_includes(text)
+    if src.suffix.lower() in (".c", ".cc", ".cpp", ".cxx"):
+        if not msvc_abi:
+            text = normalize_long_and_ops(text)
+        text = rewrite_m128_fields(text)
+        if is_staging:
+            text = rewrite_extern_c_f4_syms(text)
+    else:
+        if not msvc_abi:
+            text = normalize_long_and_ops(text)
+        text = rewrite_m128_fields(text)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(text, encoding="utf-8")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--headers-only", action="store_true")
+    ap.add_argument("--msvc-abi", action="store_true", help="Keep LLP64 long/operator new intact for aarch64-pc-windows-msvc")
+    ap.add_argument("--files", nargs="*", help="Relative paths under vendor/f4_decomp to normalize")
+    args = ap.parse_args()
+
+    inc_src = F4_DIR / "include"
+    nh = 0
+    for hp in inc_src.rglob("*"):
+        if hp.is_file():
+            rel = hp.relative_to(F4_DIR)
+            prepare_file(hp, OUT_DIR / rel, is_staging=False, msvc_abi=args.msvc_abi)
+            nh += 1
+
+    ns = 0
+    if not args.headers_only:
+        targets = args.files or []
+        for rel_s in targets:
+            sp = F4_DIR / rel_s
+            if not sp.is_file():
+                print(f"WARN: missing {sp}", file=sys.stderr)
+                continue
+            prepare_file(sp, OUT_DIR / rel_s, is_staging=("f4staging" in rel_s), msvc_abi=args.msvc_abi)
+            ns += 1
+
+    print(f"Prepared {nh} headers and {ns} sources into {OUT_DIR} (msvc_abi={args.msvc_abi})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

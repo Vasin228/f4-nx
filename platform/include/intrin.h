@@ -21,6 +21,7 @@
 extern "C" {
 #endif
 
+#if !defined(_MSC_VER)
 static inline int32_t _InterlockedExchange(volatile void* target, int32_t value) {
     return __atomic_exchange_n((volatile int32_t*)target, value, __ATOMIC_SEQ_CST);
 }
@@ -86,6 +87,7 @@ static inline uint8_t _BitScanReverse64(uint32_t* index, uint64_t mask) {
     *index = (uint32_t)(63 - __builtin_clzll(mask));
     return 1;
 }
+#endif
 
 static inline uint16_t _byteswap_ushort(uint16_t v) { return __builtin_bswap16(v); }
 static inline uint32_t _byteswap_ulong(uint32_t v) { return __builtin_bswap32(v); }
@@ -156,7 +158,7 @@ static inline void* _ReturnAddress(void) { return __builtin_return_address(0); }
 
 #ifdef __cplusplus
 }
-
+#if !defined(_MSC_VER)
 static inline long _InterlockedCompareExchange(volatile long* d, long e, long c) {
     return (long)_InterlockedCompareExchange((volatile void*)d, (int32_t)e, (int32_t)c);
 }
@@ -181,4 +183,5 @@ static inline long _InterlockedAnd(volatile long* d, long m) {
 static inline long _InterlockedXor(volatile long* d, long m) {
     return (long)_InterlockedXor((volatile void*)d, (int32_t)m);
 }
+#endif
 #endif

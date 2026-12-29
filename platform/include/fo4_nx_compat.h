@@ -8,13 +8,17 @@
 #endif
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
+#include <strings.h>
+#include <wchar.h>
 #include <errno.h>
 
 #ifndef FO4_NX_COMPAT_H
 #define FO4_NX_COMPAT_H
 
-/* Safe Annex-K / MSVCRT bounds-checked copy helpers used by f4_decomp. */
+/* Safe Annex-K / MSVCRT bounds-checked helpers used by f4_decomp. */
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -69,7 +73,130 @@ static inline int strncpy_s(char* dest, size_t destsz, const char* src, size_t c
     return 0;
 }
 
+static inline int strcat_s(char* dest, size_t destsz, const char* src) {
+    if (!dest || destsz == 0) return EINVAL;
+    if (!src) { dest[0] = '\0'; return EINVAL; }
+    size_t dlen = strnlen(dest, destsz);
+    size_t slen = strlen(src);
+    if (dlen + slen + 1 > destsz) { dest[0] = '\0'; return ERANGE; }
+    memcpy(dest + dlen, src, slen + 1);
+    return 0;
+}
+
+static inline int strncat_s(char* dest, size_t destsz, const char* src, size_t count) {
+    if (!dest || destsz == 0) return EINVAL;
+    if (!src) { dest[0] = '\0'; return EINVAL; }
+    size_t dlen = strnlen(dest, destsz);
+    size_t max_copy = (count == (size_t)-1) ? (destsz - dlen - 1) : count;
+    size_t slen = strnlen(src, max_copy);
+    if (dlen + slen + 1 > destsz) {
+        if (count == (size_t)-1 && dlen < destsz) {
+            size_t avail = destsz - dlen - 1;
+            memcpy(dest + dlen, src, avail);
+            dest[dlen + avail] = '\0';
+            return 0;
+        }
+        dest[0] = '\0';
+        return ERANGE;
+    }
+    memcpy(dest + dlen, src, slen);
+    dest[dlen + slen] = '\0';
+    return 0;
+}
+
+static inline int vsprintf_s(char* buf, size_t bufsz, const char* fmt, va_list ap) {
+    if (!buf || bufsz == 0 || !fmt) return -1;
+    int r = vsnprintf(buf, bufsz, fmt, ap);
+    if (r < 0 || (size_t)r >= bufsz) { buf[0] = '\0'; return -1; }
+    return r;
+}
+
+static inline int sprintf_s(char* buf, size_t bufsz, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = vsprintf_s(buf, bufsz, fmt, ap);
+    va_end(ap);
+    return r;
+}
+
+static inline int _snprintf_s(char* buf, size_t bufsz, size_t count, const char* fmt, ...) {
+    if (!buf || bufsz == 0 || !fmt) return -1;
+    size_t lim = (count == (size_t)-1 || count + 1 > bufsz) ? bufsz : (count + 1);
+    va_list ap;
+    va_start(ap, fmt);
+    int r = vsnprintf(buf, lim, fmt, ap);
+    va_end(ap);
+    if (r < 0) { buf[0] = '\0'; return -1; }
+    if ((size_t)r >= bufsz && count != (size_t)-1) { buf[0] = '\0'; return -1; }
+    buf[bufsz - 1] = '\0';
+    return r;
+}
+
+static inline int wcscpy_s(wchar_t* dest, size_t destsz, const wchar_t* src) {
+    if (!dest || destsz == 0) return EINVAL;
+    if (!src) { dest[0] = L'\0'; return EINVAL; }
+    size_t len = wcslen(src);
+    if (len + 1 > destsz) { dest[0] = L'\0'; return ERANGE; }
+    memcpy(dest, src, (len + 1) * sizeof(wchar_t));
+    return 0;
+}
+
+static inline int wcscat_s(wchar_t* dest, size_t destsz, const wchar_t* src) {
+    if (!dest || destsz == 0) return EINVAL;
+    if (!src) { dest[0] = L'\0'; return EINVAL; }
+    size_t dlen = wcsnlen(dest, destsz);
+    size_t slen = wcslen(src);
+    if (dlen + slen + 1 > destsz) { dest[0] = L'\0'; return ERANGE; }
+    memcpy(dest + dlen, src, (slen + 1) * sizeof(wchar_t));
+    return 0;
+}
+
+#ifndef _TRUNCATE
+#define _TRUNCATE ((size_t)-1)
+#endif
+
+static inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, b); }
+static inline int _strnicmp(const char* a, const char* b, size_t n) { return strncasecmp(a, b, n); }
+static inline int _strcmpi(const char* a, const char* b) { return strcasecmp(a, b); }
+
+/* MSVC CRT assertion entry point (implemented in platform/win32_compat in P2). */
+void _wassert(const wchar_t* message, const wchar_t* file, unsigned int line);
+
 #ifdef __cplusplus
+}
+
+namespace std {
+struct _Container_base0 {
+    void _Orphan_all() noexcept {}
+    void _Swap_all(_Container_base0&) noexcept {}
+};
+struct _Iterator_base0 {
+    void _Adopt(const void*) noexcept {}
+};
+}
+template <size_t N>
+static inline int strcpy_s(char (&dest)[N], const char* src) {
+    return strcpy_s(dest, N, src);
+}
+template <size_t N>
+static inline int strcat_s(char (&dest)[N], const char* src) {
+    return strcat_s(dest, N, src);
+}
+template <size_t N>
+static inline int strncpy_s(char (&dest)[N], const char* src, size_t count) {
+    return strncpy_s(dest, N, src, count);
+}
+template <size_t N>
+static inline int strncat_s(char (&dest)[N], const char* src, size_t count) {
+    return strncat_s(dest, N, src, count);
+}
+template <size_t N>
+static inline int wcscpy_s(wchar_t (&dest)[N], const wchar_t* src) {
+    return wcscpy_s(dest, N, src);
+}
+template <size_t N>
+static inline int wcscat_s(wchar_t (&dest)[N], const wchar_t* src) {
+    return wcscat_s(dest, N, src);
 }
 #endif
 

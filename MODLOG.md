@@ -5,6 +5,32 @@
 | Part | Tag | Status | Key Metrics |
 |---|---|---|---|
 | Part 0 | `p000-recon` | Verified Locally | Repo scaffolded, `f4_decomp` (`c02bbe96`) audited (`27,169` files, `15.09M` lines), `Fallout4.exe` `1.10.163.0` `16/16` probes matched, AArch64 slice **18/30** compiling (`7/12` fails = `operator new` `LLP64`/`LP64`) |
+| Part 1 | `p001-msvc-arm64` | Verified Locally | Indexed `27,045` units / `269,826` unique funcs (`0` dups, `168` unresolved code VAs) in `3.85 s`; fixed `hkPlanarPrelude.h` `.m128*`/`operator new`/`register` -> **`28/30` (`93.3%`)** on `aarch64-none-elf`; caught real Itanium tail-padding ABI break (`ReferenceEffect`, `NavMeshSearchClosePoint`); locked **`aarch64-pc-windows-msvc` + `lld-link-18`** -> **`180/200` (`90.0%`)**, **`0` `static_assert` fails**, **`30/30` exact 1:1 MSVC symbol match** |
+
+---
+
+## `2026-12-29` — Part 1 (`p001-msvc-arm64`): Unit Index, ABI Lock (`aarch64-pc-windows-msvc`), `180/200` Compile & `30/30` Symbol Match
+
+- **Full `build/units` Index (`tools/index_f4_units.py` -> `docs/F4_UNITS_INDEX.md`, `private/f4_index.json`, `3.85 s`)**:
+  - `27,045` units (`vs2012`: `26,013`, `vs2008`: `623`, `vs2010`: `397`, `vs2005`: `12`).
+  - `269,826` functions (`269,826` unique VAs, **`0` duplicates**).
+  - `174,259` unique non-import VAs referenced (`85,415` code, `50,512` data, `38,330` rdata, `2` other); only **`168` code VAs** not listed as function starts (`99.80%` closed!).
+  - `1,286` unique `__imp_*` symbol entries (list-valued duplicate float constants like `__real@42c80000` handled cleanly).
+- **Normalizer & Compat Headers (`tools/prepare_f4_src.py`, `tools/compile_sample.py`, `platform/include/`)**:
+  - Added `fo4_m128_ptr<Elem>(v)` in `fo4_sse2neon.h` + fixed `M128_FIELD_RE` for `this->a.b.m128*` (eliminates **all 27** `.m128*` accesses across the 79,696-line `hkPlanarPrelude.h`).
+  - Added `windows.h` (`LLP64`-safe types, sync/file/mem/thread/MSG decls, `FILE_LIST_DIRECTORY`), `xmemory`/`xutility`/`xstring`/`xtree`, `strcat_s`/`strncat_s`/`sprintf_s`/`_snprintf_s`/`wcscpy_s`/`wcscat_s`/`_stricmp`/`_strnicmp`/`_wassert`/`std::_Container_base0`.
+  - Isolated `extern "C"` `FUN_*`/`DAT_*`/`__declspec(dllimport)` declarations inside `f4staging` namespaces via `__asm__("SYM")`.
+  - Switched `aarch64-none-elf` test to `-std=gnu++14` (resolving Havok `register` keyword): **`28/30` (`93.3%`)** in `6.5 s`!
+- **Critical Architecture Catch on 200-File Stress Test**:
+  - `aarch64-none-elf` (Itanium C++ ABI) hit **`164/200` (`82.0%`)**, and **two real `static_assert` failures proved silent struct-layout corruption**: `ReferenceEffect` (`0x40` vs `0x48` — Itanium packs `BSTempEffect::lifetime` into `NiRefObject`'s 4-byte tail padding!) and `NavMeshSearchClosePoint::bAllowWater` (`+0x1C8`).
+  - **Pivoted & Locked `clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`** (already installed in WSL alongside `lld-link-20`, `clang++-20`, `llvm-objcopy-18/20`, `llvm-ar-18/20`):
+    - Guarded manual `_Interlocked*` / `_BitScan*64` definitions with `#if !defined(_MSC_VER)` (Clang emits native AArch64 atomics!).
+    - Pass 1 (`--msvc-abi`, no narrowing flag): `152/200` (`29x` `-Wc++11-narrowing` in `hkPlanarPrelude.h:11759`).
+    - Pass 2 (`+ -Wno-c++11-narrowing -frtti`): **`180/200` (`90.0%`)** in `80.1 s`, **`0` `static_assert` failures**, **`0` `LLP64` `long` / `operator new` failures**, **`0` `extern "C"` clashes**, **`0` `.m128*` errors**!
+    - **COFF Symbol Match Proof (`f4blk_140000000_1_o2.cpp` vs `build/units/003.json`)**: `Aarch64 COFF object file` (`6` sections, `81` symbols), **`30/30` (`100%`) EXACT 1:1 MSVC symbol match!**
+- **Remaining 20/200 Failure Buckets (`p002` targets)**:
+  - `4x` `bits/shared_ptr_base.h:327` (GCC 15.2 libstdc++ under MSVC mode), `2x` `hkPlanarPrelude.h:7020`, `2x` `template<>`, `1x` `directxmath.h`, `1x` `xapo.h`, `1x` `throw` (`-fexceptions`), `1x` `AllocatorGH`, `1x` `FixedSizeHash`, `1x` `std::function`, `1x` `BSPointerHandle` specialization, `1x` `windows.h:357` return-type clash, `1x` `FILE_FLAG_BACKUP_SEMANTICS`, `1x` `FreeFunction` `const_cast`, `1x` `storage class`, `1x` `type specifier`.
+- **Next Step (`P1b` / `p002`)**: Add `DirectXMath` (MIT, NEON), `xapo.h`, fix `shared_ptr_base.h:327` & `hkPlanarPrelude.h:7020`, write `tools/gen_link_aliases.py` (`/alternatename:` from `build/units/*.json`), and run a multi-unit `lld-link-18 /machine:arm64` link proof before scaling to all `27,045` units.
 
 ---
 
