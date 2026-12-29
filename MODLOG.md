@@ -25,6 +25,18 @@
 | Part 18 | `p018-rhi-draws-and-uam` | Verified & Pushed | Expanded `f4rhi` `deko3d` (`platform/rhi_deko3d/fo4_rhi.{h,c}`) with linear `256 MiB` GPU pool allocator (`DkMemBlockFlags_Code`), buffers, `.dksh` shaders (`_Static_assert` `DkShader`), vertex-buffer bind & `dkCmdBufDraw` (`HOST_RHI_CC=OK` + **`ARM64_DEKO3D_RHI_CC=OK`** `-Wall -Wextra -Werror`); verified `uam` Maxwell `.dksh` output (`pass_vs.dksh`/`pass_ps.dksh`, `512` B each) + confirmed Ubuntu 24.04 apt has `libvkd3d-shader1` & `spirv-cross` for `DXBC -> SPIR-V -> GLSL -> uam` |
 | Part 19 | `p019-3601-switch-shaders` | Verified & Pushed | Installed `libvkd3d-dev`/`vkd3d-compiler` + `spirv-cross`; built `tools/dxbc_to_dksh.py` (`DXBC -> SPIR-V -> GLSL 430 -> layout(binding=N) -> uam`); **compiled `3,601 / 3,932` (`91.6%`, `17 MB`) REAL Fallout 4 shaders to Nintendo Switch Maxwell `.dksh` in `28.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `CS=101/105 96.2%`, `PS=2,027/2,354 86.1%`) |
 | Part 20 | `p020-3893-shaders-99pct` | Verified & Pushed | Stripped `GL_ARB_derivative_control` (`dFdxCoarse`/`dFdyCoarse` -> `dFdx`/`dFdy`) in `tools/dxbc_to_dksh.py` -> **`3,893 / 3,932` (`99.01%`, `21 MB`) REAL Fallout 4 shaders compiled to Switch Maxwell `.dksh` in `32.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `PS=2,319/2,354 98.5%`, `CS=101/105 96.2%`); added `RGBA8`/`BC1/3/4/5/7` textures + constant buffers to `platform/rhi_deko3d/fo4_rhi.{h,c}` (**`ARM64_DEKO3D_RHI_CC=OK`**) |
+| Part 21 | `p021-switch-bringup-full-stack` | Verified & Pushed | Linked full Switch runtime stack into **`fo4_nx_bringup.nro`** (`573,496` B, `SHA256=18C2C873...B4438B3`, `-Wall -Wextra -Werror`, `exit 0`): `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_dat_bridge` (`9,711` `DAT_*` live check) + `fo4_win32_core` + `fo4_win32_io` (flushed logs) + `fo4_input_time` (`XINPUT1_3` + `WINMM`) + `fo4_crt_bridge` + `fo4_rhi` (test VB + `256x256` `BC7` texture) |
+
+---
+
+## `2026-12-30` — Part 21 (`p021-switch-bringup-full-stack`): Full Switch Runtime Stack Linked in `fo4_nx_bringup.nro`
+
+- **Updated `platform/switch_app/{main.c,build_nro.sh}`**:
+  - Links all 8 modules cleanly (`-std=gnu11 -O2 -Wall -Wextra -Werror`, `exit 0`): `main`, `fo4_pe_loader`, `fo4_dat_bridge` (`9,711` `DAT_*`), `fo4_win32_core`, `fo4_win32_io` (immediate write flush), `fo4_input_time` (`XINPUT1_3` gamepad exit), `fo4_crt_bridge` (`_aligned_malloc` + `_stricmp` self-test), `fo4_rhi` (allocates test quad VB + `256x256` `BC7` texture).
+- **Build Proof (ready for manual user deploy via autopilot)**:
+  - `build/switch_app/fo4_nx_bringup.elf`: `2026-12-30 02:12`, `4,291,944` B.
+  - `build/switch_app/fo4_nx_bringup.nro`: `2026-12-30 02:12`, **`573,496` B**, `SHA256=18C2C873338BB883951A1CE37B9992D79DB65C3321EEEC827B2940DDBB4438B3`.
+- **Next Step (`p022`)**: Pack all `3,893` compiled Maxwell `.dksh` shaders into a single flat Switch SD pack (`fo4_shaders.pack`, index table for zero-FAT32-seek loading) + build the C loader (`platform/rhi_deko3d/fo4_shader_pack.{h,c}`), then wire the `70` CRT / core Win32 link runtime (`p023`).
 
 ---
 
