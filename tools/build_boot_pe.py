@@ -266,11 +266,13 @@ def main() -> int:
     if pa.returncode != 0:
         raise SystemExit(f"STUBS ASM FAILED:\n{pa.stderr[:1200]}")
 
-    # 5) Pass 2: link 0-undef AArch64 PE32+ image!
+    # 5) Pass 2: link 0-undef AArch64 PE32+ image + emit /map for exact IAT slot RVAs
+    MAP_PATH = WORK / "fo4_boot_slice.map"
     p2 = subprocess.run(
         [
             "lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib",
             "/force:multiple", "/errorlimit:0", "/demangle:no",
+            f"/map:{MAP_PATH}",
             *obj_paths, *shim_objs, str(STUBS_OBJ), f"@{ALIAS_TMP}", f"/out:{OUT_DLL}",
         ],
         capture_output=True, text=True, errors="replace",
@@ -286,6 +288,33 @@ def main() -> int:
         return 2
 
     hdr, sections, relocs = parse_pe_summary(OUT_DLL)
+    img_base_int = int(hdr["image_base"], 16)
+    # Parse exact RVAs for all __fo4_iat_* slots and key entry points from /map
+    iat_rvas: dict[str, int] = {}
+    entry_rvas: dict[str, int] = {}
+    if MAP_PATH.is_file():
+        for mline in MAP_PATH.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = mline.split()
+            if len(parts) >= 3:
+                sym = parts[1]
+                try:
+                    va = int(parts[2], 16)
+                except ValueError:
+                    continue
+                if va < img_base_int:
+                    continue
+                rva = va - img_base_int
+                if sym.startswith("__fo4_iat_fo4_"):
+                    iat_rvas[sym[len("__fo4_iat_"):]] = rva
+                elif sym in ("CoInitialize", "FindWindowA", "GetActiveWindow", "FUN_140d35930") or sym.startswith("?FUN_140d35930@"):
+                    entry_rvas[sym] = rva
+
+    import json as _json
+    (WORK / "fo4_boot_iat.json").write_text(
+        _json.dumps({"image_base": hdr["image_base"], "iat_count": len(iat_rvas), "entries": entry_rvas, "iat_rvas": dict(sorted(iat_rvas.items()))}, indent=2),
+        encoding="utf-8",
+    )
+    print(f"Exported IAT map: {len(iat_rvas)} slots, {len(entry_rvas)} key entries -> {WORK / 'fo4_boot_iat.json'}", flush=True)
     reloc_names = {0: "ABSOLUTE", 3: "HIGHLOW", 10: "DIR64"}
     reloc_str = ", ".join(f"{reloc_names.get(k, f'type_{k}')}={v}" for k, v in sorted(relocs.items()))
     elapsed = round(time.time() - t0, 1)

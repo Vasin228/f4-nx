@@ -43,6 +43,22 @@
 | Part 34 | `p034-pe-exec-jit-rx` | Verified & Pushed | Added strict W^X `fo4_pe_exec_make_executable()` (`libnx` `jitCreate`/`jitTransitionToWritable`/`jitTransitionToExecutable` + `armDCacheFlush`/`armICacheInvalidate` on Switch, `mprotect(PROT_READ|PROT_EXEC)` on POSIX); verified on real `fo4_boot_slice.dll`: **`text_rva=0x1000 text_sz=25480 rx=1 dir64=8`**, Switch **`ARM64_SWITCH_PE_EXEC_CC=OK`** |
 | Part 35 | `p035-dual-base-reloc` | Verified & Pushed | Added dual-base `DIR64` rebasing helper (`apply_dir64_pass`) so Switch `jitCreate` re-targets `.text` `DIR64` slots to live `jit_rx_base` while keeping data slots on `base`; linked `fo4_pe_exec.c` into `build_nro.sh` -> **`fo4-nx.nro` (`630,840` B, `SHA256=CBF67542...9FF2`, `exit 0`)** |
 | Part 36 | `p036-boot-pe-iat-trampolines` | Verified & Pushed | Linked **all 4 real COFF shims** (`win32`, `disabled_middleware`, `crt_abi`, `dx11_shim`) into `fo4_boot_slice.dll` (`105,472` B, `undef=0`, `exit 0`); replaced **`154`** `fo4_*` runtime traps with **real `adrp/ldr/br x16` IAT trampolines** (`code_traps` dropped **`576 -> 453`**!); verified via `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=126976 rx=1 dir64=11 pad=1`** |
+| Part 37 | `p037-iat-resolver` | Verified & Pushed | Exported exact `/map` RVAs for all **`154` `__fo4_iat_*` slots** + key entries (**`WinMain=0x16a0`**, `CoInitialize=0x4700`, `FindWindowA=0x4720`, `GetActiveWindow=0x4730`) via `tools/gen_boot_iat_header.py` -> gitignored `build/generated/fo4_boot_iat_bind.h` |
+
+---
+
+## `2026-12-30` — Part 37 (`p037-iat-resolver`): Exact `154`-Slot IAT RVA Map & `WinMain` Entry (`0x16a0`)
+
+- **Updated `tools/build_boot_pe.py`**:
+  - Passes `/map:build/p032/fo4_boot_slice.map` to `lld-link-18` and exports exact RVAs into gitignored `build/p032/fo4_boot_iat.json`:
+    - **`WinMain` (`?FUN_140d35930@f4m_140d35930@@YAHPEAX00@Z`)**: **`0x16A0`**
+    - `CoInitialize`: **`0x4700`** (`fo4_co_initialize` IAT slot: `0xA090`)
+    - `FindWindowA`: **`0x4720`**
+    - `GetActiveWindow`: **`0x4730`**
+    - **`154 / 154` `__fo4_iat_*` slots** exported cleanly.
+- **Generator (`tools/gen_boot_iat_header.py`)**:
+  - Emits gitignored `build/generated/fo4_boot_iat_bind.h` (`FO4_BOOT_WINMAIN_RVA`, `FO4_BOOT_IAT_SLOT_COUNT=154`, `fo4_boot_iat_slots[]`) ready for Switch `.nro` runtime binding.
+- **Next Step (`p038`)**: Bind the live `fo4_co_initialize`/`fo4_find_window`/`fo4_get_active_window` slots inside `platform/switch_app/main.c`, deploy `fo4_boot_slice.dll` + `fo4-nx.nro` to Switch, and execute the **first live AArch64 round-trip call** (`fo4-nx.nro` -> `fo4_boot_slice.dll` `.text` -> IAT trampoline -> Switch C runtime -> return)!
 
 ---
 
