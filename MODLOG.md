@@ -19,6 +19,25 @@
 | Part 12 | `p012-template-ctor-fix` | Verified & Pushed | Tightened `rewrite_missing_template_spec` (`tools/prepare_f4_src.py`) to handle template constructors and skip members of explicitly specialized classes (`DoCreate` **`2x` gone!**); verified `Fallout4 - Shaders.ba2` (`12 MB`, single `ShadersFX\Shaders011.fxp` entry) + WSL `uam`/`glslangValidator` present; 501-unit stratified build: **`462/501` (`92.2%`) in `86.7 s`** |
 | Part 13 | `p013-full-24787-obj` | Verified & Pushed | Built native-WSL runner `tools/build_f4_obj_wsl.py` (ext4 headers, zero `wsl.exe` spawn overhead, peaked **`9.3 units/s`**); **FULL `27,045`-unit Fallout 4 AArch64 COFF build finished**: **`24,787 / 27,045` (`91.7%`)** cached on WSL ext4 (`/home/vasin/.cache/fo4-nx-obj`), only `2,258` fails left across all 15M lines! |
 | Part 14 | `p014-25010-obj` | Verified & Pushed | Added `std::_Xlength_error`/`_Xout_of_range`/`_Xinvalid_argument` (`49x` gone!), minimal `d3d11.h` (`45x` gone!), multi-line namespace `operator new/delete` (`124x` gone!), `_Interlocked*` builtin filter (`29x` gone!), and `M128_CALL_RE` (`29x` gone!); re-ran `2,258` fails in **`4m 30s`** -> **`+223` ok** = **`25,010 / 27,045` (`92.5%`)** real AArch64 COFF `.obj`! |
+| Part 15 | `p015-full-link-audit` | Verified & Pushed | **First FULL-GAME `lld-link-18 /machine:arm64` dry-run** (`25,010` `.obj` + `385,017` `/alternatename:` rules) finished in **`9.8 s`**! Only **`60` duplicates**, **`0` mangled C++ undefs**, **`11,481` unique undefs** (`9,711` `DAT_*` -> `fo4_pe_loader`, `1,372` `FUN_*`, `328` `other_c_or_win32`, `70` `crt_or_intrinsic`) -> [FULL_LINK_AUDIT.md](docs/FULL_LINK_AUDIT.md) |
+
+---
+
+## `2026-12-30` — Part 15 (`p015-full-link-audit`): First Full-Game AArch64 COFF Link Dry-Run (`9.8 s`)
+
+- **Tool (`tools/dry_run_full_link.py` -> `docs/FULL_LINK_AUDIT.md`, `build/full_link_report.json`)**:
+  - Linked all **`25,010`** compiled AArch64 COFF `.obj` files + **`385,017`** deduplicated `/alternatename:` rules (excluded 1 `.drectve` conflict: `??1BSPathingSolution@@QEAA@XZ`) via `lld-link-18 /machine:arm64 /dll /noentry /nodefaultlib /force:multiple /errorlimit:0`.
+  - **`lld-link-18` wall time: `9.8 s`** (total `11.9 s`!).
+- **Exact Whole-Game Link Surface**:
+  - **`unique_duplicates = 60`** across all `25,010` files!
+  - **`unique_undefined = 11,481`**:
+    - `pe_data_DAT`: **`9,711`** (`84.6%`) — automatically satisfied by `fo4_pe_loader`'s `59.13 MiB` live sections.
+    - `f4_code_FUN`: **`1,372`** (`12.0%`) — mostly in the remaining `2,035` failed `.obj` units.
+    - `other_c_or_win32`: **`328`** (`2.9%`) — Win32/RHI/optional (`Bink*`, `Actor_*_FUN_*`, etc.).
+    - `crt_or_intrinsic`: **`70`** (`0.6%`) — standard libc / compiler-rt / SEH (`__chkstk`, `__assert_func`, `__errno`, `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`).
+    - `cpp_mangled`: **`0`**!
+    - `import_dll`: **`0`**!
+- **Next Step (`p016`)**: Write `tools/gen_dat_link_bridge.py` to auto-emit AArch64 symbol bindings for all `9,711` `DAT_*` symbols against `fo4_pe_loader` (`base + rva`), wire the `70` CRT + core Win32 symbols into `fo4_crt_bridge.c` / `fo4_win32_*.c`, and start `P2` real linked ARM64 binary!
 
 ---
 
