@@ -23,6 +23,23 @@
 | Part 16 | `p016-dat-bridge-and-fxp` | Verified & Pushed | Generated & Switch-compiled **`9,711 / 9,711` (`100.0%`)** `DAT_*` link bridge (`tools/gen_dat_link_bridge.py` -> gitignored `build/generated/fo4_dat_bridge.c`, **`ARM64_DAT_BRIDGE_CC=OK`** `-Wall -Wextra -Werror`); extracted & audited `Fallout4 - Shaders.ba2` (`tools/inspect_fxp_shaders.py` -> [SHADERS_AUDIT.md](docs/SHADERS_AUDIT.md)): **`3,932` valid `DXBC` shaders (`12.01 MiB`)** (`PS=2,354, VS=1,335, CS=105, HS=69, DS=69`) |
 | Part 17 | `p017-dat-verified-and-input` | Verified & Pushed | **Verified `9,701 / 9,711` (`99.90%`)** live `DAT_*` pointers against real `Fallout4.exe` (`platform/pe_loader/test_dat_bridge.c`; only `10` outside: `DAT_140000000` `__ImageBase` + `9` `.text`-adjacent consts/thunks); added Switch `libnx` `XINPUT1_3` (3 ordinals) + `WINMM` timers (`platform/win32_compat/fo4_input_time.{h,c}`, host **PASS** + **`ARM64_SWITCH_INPUT_CC=OK`**) |
 | Part 18 | `p018-rhi-draws-and-uam` | Verified & Pushed | Expanded `f4rhi` `deko3d` (`platform/rhi_deko3d/fo4_rhi.{h,c}`) with linear `256 MiB` GPU pool allocator (`DkMemBlockFlags_Code`), buffers, `.dksh` shaders (`_Static_assert` `DkShader`), vertex-buffer bind & `dkCmdBufDraw` (`HOST_RHI_CC=OK` + **`ARM64_DEKO3D_RHI_CC=OK`** `-Wall -Wextra -Werror`); verified `uam` Maxwell `.dksh` output (`pass_vs.dksh`/`pass_ps.dksh`, `512` B each) + confirmed Ubuntu 24.04 apt has `libvkd3d-shader1` & `spirv-cross` for `DXBC -> SPIR-V -> GLSL -> uam` |
+| Part 19 | `p019-3601-switch-shaders` | Verified & Pushed | Installed `libvkd3d-dev`/`vkd3d-compiler` + `spirv-cross`; built `tools/dxbc_to_dksh.py` (`DXBC -> SPIR-V -> GLSL 430 -> layout(binding=N) -> uam`); **compiled `3,601 / 3,932` (`91.6%`, `17 MB`) REAL Fallout 4 shaders to Nintendo Switch Maxwell `.dksh` in `28.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `CS=101/105 96.2%`, `PS=2,027/2,354 86.1%`) |
+
+---
+
+## `2026-12-30` — Part 19 (`p019-3601-switch-shaders`): **`3,601 / 3,932` (`91.6%`)** Real Fallout 4 Shaders -> Switch Maxwell `.dksh`
+
+- **Pipeline (`tools/dxbc_to_dksh.py`, untracked cache `/home/vasin/.cache/fo4-nx-dksh`, `17 MB`)**:
+  - `Fallout4 - Shaders.ba2` (`Shaders011.fxp`) -> `vkd3d-compiler -x dxbc-tpf -b spirv-binary` -> `spirv-cross --version 430 --no-es` -> explicit `layout(binding = N)` pass on combined sampler uniforms -> `/opt/devkitpro/tools/bin/uam` -> `.dksh`.
+  - Pass 1 (without sampler `layout(binding = N)`): `1,599 / 3,932` (`40.7%`, `2,005x` `fail_uam: Shader failed to link.`).
+  - Pass 2 (with `layout(binding = N)` extracted from `Combinedt<N>`): **`3,601 / 3,932` (`91.6%`) in `28.1 s`** (`link` failures dropped **`2,005x -> 3x`**!):
+    - `VS` (Vertex): **`1,335 / 1,335` (`100.0%`)**
+    - `HS` (Hull): **`69 / 69` (`100.0%`)**
+    - `DS` (Domain): **`69 / 69` (`100.0%`)**
+    - `CS` (Compute): **`101 / 105` (`96.2%`)**
+    - `PS` (Pixel): **`2,027 / 2,354` (`86.1%`)**
+  - Remaining `331`: `328x` `fail_uam: Shader failed to compile.` (`PS=327, CS=4`) + `3x` `fail_uam: Shader failed to link.`.
+- **Next Step (`p020`)**: Diagnose the last `328` `PS` `uam` compile failures (push toward `99%+`!), and expand `platform/rhi_deko3d/` with texture/sampler descriptor pools (`BC1–BC7`, `RGBA8`) + constant-buffer binding toward drawing real Fallout 4 geometry on Switch!
 
 ---
 
