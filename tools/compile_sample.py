@@ -74,6 +74,7 @@ def main() -> int:
 
     compat_wsl = to_wsl(ROOT / "platform" / "include")
     sse_wsl = to_wsl(ROOT / "vendor" / "sse2neon")
+    dxm_wsl = to_wsl(ROOT / "vendor" / "DirectXMath" / "Inc")
     inc_wsl = to_wsl(PREP_DIR / "include")
     out_wsl = "/tmp/fo4_nx_batch"
     subprocess.run(["wsl.exe", "-e", "bash", "-c", f"rm -rf {out_wsl} && mkdir -p {out_wsl}"], check=True)
@@ -84,6 +85,7 @@ def main() -> int:
         "-std=gnu++14",
         "-O2",
         "-mcpu=cortex-a57",
+        "-ffixed-x18",
         "-fno-strict-aliasing",
         "-fno-exceptions",
         "-frtti",
@@ -97,6 +99,7 @@ def main() -> int:
         "-isystem", "/opt/devkitpro/devkitA64/aarch64-none-elf/include",
         f"-I{compat_wsl}",
         f"-I{sse_wsl}",
+        f"-I{dxm_wsl}",
         f"-I{inc_wsl}",
         "-include", f"{compat_wsl}/fo4_nx_compat.h",
     ]

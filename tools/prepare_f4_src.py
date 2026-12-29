@@ -203,21 +203,29 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
     out: list[str] = []
     in_ext_c = False
     ext_c_depth = 0
+    paren_depth = 0
     for line in lines:
         if not in_ext_c and re.match(r'^\s*extern\s+"C"\s*\{\s*$', line):
             # Replace opening line with empty comment so line numbers stay aligned
             out.append("/* extern-c-isolated */\n")
             in_ext_c = True
             ext_c_depth = 1
+            paren_depth = 0
             continue
         if in_ext_c:
-            # Track braces naively (ignoring comments/strings for simple decl blocks)
+            # Track braces/parens naively (ignoring line comments for simple decl blocks)
             stripped = re.sub(r"//.*", "", line)
             ext_c_depth += stripped.count("{") - stripped.count("}")
             if ext_c_depth <= 0:
                 out.append("/* end-extern-c-isolated */\n")
                 in_ext_c = False
                 ext_c_depth = 0
+                paren_depth = 0
+                continue
+            was_top = paren_depth == 0
+            paren_depth = max(0, paren_depth + stripped.count("(") - stripped.count(")"))
+            if not was_top:
+                out.append(line)
                 continue
             m = EXTERN_C_BLOCK_LINE_RE.match(line.rstrip("\r\n"))
             if m and "__asm__" not in line and "{" not in line:
@@ -227,7 +235,7 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
                 eol = "\r\n" if line.endswith("\r\n") else ("\n" if line.endswith("\n") else "")
                 out.append(f'{prefix}{head}{tail} __asm__("{sym}"){semi}{eol}')
                 continue
-            # Preserve C linkage on non-FUN_/DAT_ declarations (e.g., Win32/CRT imports)
+            # Preserve C linkage on non-FUN_/DAT_ top-level declarations (e.g., Win32/CRT imports)
             if (
                 ";" in line
                 and "{" not in line

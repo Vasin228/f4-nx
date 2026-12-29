@@ -155,6 +155,11 @@ static inline int wcscat_s(wchar_t* dest, size_t destsz, const wchar_t* src) {
 #define _TRUNCATE ((size_t)-1)
 #endif
 
+#ifndef _TIME64_T_DEFINED
+#define _TIME64_T_DEFINED
+typedef int64_t __time64_t;
+#endif
+
 static inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, b); }
 static inline int _strnicmp(const char* a, const char* b, size_t n) { return strncasecmp(a, b, n); }
 static inline int _strcmpi(const char* a, const char* b) { return strcasecmp(a, b); }

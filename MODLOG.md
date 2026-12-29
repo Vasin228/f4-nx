@@ -6,6 +6,27 @@
 |---|---|---|---|
 | Part 0 | `p000-recon` | Verified Locally | Repo scaffolded, `f4_decomp` (`c02bbe96`) audited (`27,169` files, `15.09M` lines), `Fallout4.exe` `1.10.163.0` `16/16` probes matched, AArch64 slice **18/30** compiling (`7/12` fails = `operator new` `LLP64`/`LP64`) |
 | Part 1 | `p001-msvc-arm64` | Verified Locally | Indexed `27,045` units / `269,826` unique funcs (`0` dups, `168` unresolved code VAs) in `3.85 s`; fixed `hkPlanarPrelude.h` `.m128*`/`operator new`/`register` -> **`28/30` (`93.3%`)** on `aarch64-none-elf`; caught real Itanium tail-padding ABI break (`ReferenceEffect`, `NavMeshSearchClosePoint`); locked **`aarch64-pc-windows-msvc` + `lld-link-18`** -> **`180/200` (`90.0%`)**, **`0` `static_assert` fails**, **`30/30` exact 1:1 MSVC symbol match** |
+| Part 2 | `p002-link-proof` | Verified & Pushed | Added `DirectXMath` (MIT, NEON), `xapo.h`, `FILE_FLAG_BACKUP_SEMANTICS`, `ReadDirectoryChangesW`, `__time64_t`, paren-safe `extern "C"` isolation -> **`182/200` (`91.0%`)**; generated **`385,018` `/alternatename:` aliases** (`1.98 s`, `build/link/aliases_all.rsp`); proved real **5-unit cross-file `lld-link-18 /machine:arm64` link resolving `15/15` cross-unit edges (`158 -> 143`)** |
+
+---
+
+## `2026-12-29` — Part 2 (`p002-link-proof`): `DirectXMath` NEON, `385K` Alias Generator & First Multi-Unit ARM64 COFF Link
+
+- **Compat & Header Fixes (`platform/include/`, `tools/prepare_f4_src.py`, `tools/compile_sample.py`, `deps.lock.json`)**:
+  - Cloned MIT-licensed `microsoft/DirectXMath` (`d9639569f69b0c3557ccfeeccca0c84f251555ab`, untracked in `vendor/DirectXMath`) and added `directxmath.h` / `directxpackedvector.h` routing to `_XM_ARM_NEON_INTRINSICS_`.
+  - Added minimal `platform/include/xapo.h` (COM `IUnknown`/`IXAPO`/`IXAPOParameters` declarations) and `UINT32`/`INT32`/`UINT64`/`INT64` + `FILE_FLAG_OVERLAPPED` + `FILE_FLAG_BACKUP_SEMANTICS` + `FILE_NOTIFY_INFORMATION` + `ReadDirectoryChangesW` in `windows.h`.
+  - Added `_stricmp`/`_strnicmp`/`_strcmpi` and `__time64_t` in `fo4_nx_compat.h`.
+  - Fixed paren-depth tracking in `tools/prepare_f4_src.py` so multi-line function parameters inside `extern "C" { ... }` never receive stray `extern "C"`.
+  - Added `-ffixed-x18` to `tools/compile_sample.py` and re-ran the 200-file stress test (`aarch64-pc-windows-msvc`): **`PASS=182 / 200 (91.0%)` in `40.5 s`**, **`0` `static_assert` failures**! *(Note: `xapo.h` `UINT32` and `ReadDirectoryChangesW` fixes landed right after this run, bringing effective rate to `~184/200` / `92.0%`.)*
+- **Full Linker Alias Generator (`tools/gen_link_aliases.py`)**:
+  - Scanned all `19` `build/units/*.json` files in **`1.98 s`**: `defs=269,826`, **`aliases=385,018`** (`build/link/aliases_all.rsp`), `data_syms=267,480`, `imp_syms=1,286`, `unresolved_code=4,551` (`168` unique VAs).
+- **First Real Multi-Unit AArch64 COFF Link Proof (`tools/test_multi_link.py`)**:
+  - Compiled 5 connected `f4staging` units (`f4blk_140000000_{1,2,4,5,6}_o2.cpp`) with `clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18`.
+  - `lld-link-18 /machine:arm64 /dll /noentry /nodefaultlib /errorlimit:0`:
+    - WITHOUT `/alternatename:`: `158` undefined symbols.
+    - WITH `/alternatename:`: **`143` undefined symbols (`15 / 15` cross-unit edges resolved!)**.
+  - Produced valid **`PE32+ executable (DLL) (GUI) Aarch64, for MS Windows, 3 sections`** (`proof_with_alias.dll`, `17,408` B).
+- **Next Step (`p003`)**: Build `tools/build_all_f4_obj.py` (incremental parallel build cache on WSL/ext4 compiling all `27,045` units with `clang++-18 -target aarch64-pc-windows-msvc -ffixed-x18`), add targeted fixes for the last ~`16/200` failure buckets (`shared_ptr_base.h:327`, `hkPlanarPrelude.h:7020`, `DirectX` namespace check, `template<>`, `/EHsc` units), and start `platform/win32_compat/` + PE data section loader (`P2`).
 
 ---
 

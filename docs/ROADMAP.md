@@ -7,11 +7,12 @@
 - Full audit completed (`27,169` files, `15.09M` lines): `0` inline asm, `0` AVX, `11` `__try`, `51` D3D11 includes, `260,313` `DIR64` relocs.
 - First AArch64 slice compiled **18/30** (`60%`) immediately; **7/12** failures are the single `LLP64`/`LP64` `operator new(unsigned __int64)` mismatch.
 
-## P1 — Build Graph, ABI Lock & Full Object Compile (`IN PROGRESS`, `p001-msvc-arm64`)
+## P1 — Build Graph, ABI Lock & Full Object Compile (`IN PROGRESS`, `p002-link-proof`)
 - [x] Parsed all `19` `build/units/*.json` files in `3.85 s` (`27,045` units, `269,826` unique functions, `0` dups, `168` unresolved code VAs, `1,286` `__imp_*` symbols).
-- [x] Built lexer-safe `tools/prepare_f4_src.py`, `platform/include/windows.h`, STL shims (`xmemory`/`xutility`/`xstring`/`xtree`), `fo4_sse2neon.h` + `fo4_m128_ptr`.
-- [x] Hit **`28/30` (`93.3%`)** on `aarch64-none-elf`, caught real Itanium tail-padding ABI mismatch on `ReferenceEffect`/`NavMeshSearchClosePoint`, pivoted to **`aarch64-pc-windows-msvc` + `lld-link-18 /machine:arm64`** -> **`180/200` (`90.0%`)**, **`0` `static_assert` failures**, exact MSVC symbol mangling!
-- [ ] Next: close the final 20/200 error classes (`shared_ptr_base.h:327` `4x`, `hkPlanarPrelude.h:7020` `2x`, `DirectXMath` NEON, `xapo.h`, `template<>`, `-fexceptions` on `/EHsc` units), generate `/alternatename:` alias table from `build/units/*.json`, and run full 27,045-unit COFF ARM64 build.
+- [x] Locked **`aarch64-pc-windows-msvc -ffixed-x18` + `lld-link-18 /machine:arm64`** (`0` `static_assert` fails, **`30/30`** exact 1:1 MSVC symbol match).
+- [x] Added `DirectXMath` NEON (`d9639569`, MIT) + `xapo.h` + `windows.h` updates -> **`182/200` (`91.0%`)** compiling (`xapo.h` `UINT32` & `ReadDirectoryChangesW` fixed after run).
+- [x] Built `tools/gen_link_aliases.py` (**`385,018` `/alternatename:` aliases** in `1.98 s`) and proved real **5-unit cross-file `lld-link-18` link (`15/15` edges resolved, `158 -> 143`)**.
+- [ ] Next (`p003`): close remaining ~`16/200` error classes (`shared_ptr_base.h:327`, `hkPlanarPrelude.h:7020`, `DirectX` namespace, `template<>`, `/EHsc`), then run full incremental `27,045`-unit COFF ARM64 build.
 
 ## P2 — Headless Switch Boot & RAM Gate (`<= 2.0 GB`)
 - Build PE data loader + `.reloc` `260,313` `DIR64` patcher + `0x14xxxxxxx -> native` table.
