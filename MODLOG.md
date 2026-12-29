@@ -46,6 +46,19 @@
 | Part 37 | `p037-iat-resolver` | Verified & Pushed | Exported exact `/map` RVAs for all **`154` `__fo4_iat_*` slots** + key entries (**`WinMain=0x16a0`**, `CoInitialize=0x4700`, `FindWindowA=0x4720`, `GetActiveWindow=0x4730`) via `tools/gen_boot_iat_header.py` -> gitignored `build/generated/fo4_boot_iat_bind.h` |
 | Part 38 | `p038-live-pe-roundtrip` | **Verified on HW (`p038b`)** | Switched all `154` IAT trampolines in `tools/build_boot_pe.py` to **distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*`** (`relocs=[ABSOLUTE=1, DIR64=165]`, `fo4_boot_slice.dll` `108,032` B); patched `.text`-local `DIR64` slots inside `jit_rw_base` in `fo4_pe_exec.c`; wired live `CoInitialize`/`FindWindowA`/`GetActiveWindow` round-trip test into `platform/switch_app/main.c` -> **`fo4-nx.nro` (`639,032` B, `SHA256=1D4C46E3...FEDF14`, `exit 0`)** |
 | Part 38b | `p038b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED BOTH `[PE-EXEC]` AND `2,647` REAL SHADER DRAWS!** **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`**; **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`**; `shutdown frames=2647` |
+| Part 39 | `p039-full-154-iat-binder` | Verified & Pushed | Added `platform/pe_loader/fo4_boot_iat.h` + extended `tools/gen_boot_iat_header.py` to generate **`fo4_boot_iat_bind_all()` binding ALL `154 / 154` live `fo4_*` slots**; linked `fo4_win32_fs_sync.c` + `fo4_boot_iat_bind.c` into `build_nro.sh` -> **`fo4-nx.nro` (`684,088` B, `SHA256=7A48282F...A19FA`, `exit 0` `-Wall -Wextra -Werror`)** |
+
+---
+
+## `2026-12-30` — Part 39 (`p039-full-154-iat-binder`): All `154 / 154` Live `fo4_*` IAT Slots Linked & Auto-Bound
+
+- **Generated Binder (`platform/pe_loader/fo4_boot_iat.h`, `tools/gen_boot_iat_header.py` -> gitignored `build/generated/fo4_boot_iat_bind.c`)**:
+  - Replaced the manual 3-slot bind in `platform/switch_app/main.c` with `fo4_boot_iat_bind_all(&boot_img)`, binding **all `154 / 154` live `fo4_*` runtime functions** (`fo4_win32_core`, `io`, `extra`, `fs_sync`, `input_time`, `crt_bridge`, `crt_abi`, `rhi`).
+- **Build Proof (`exit 0`, `-Wall -Wextra -Werror`)**:
+  - `build/switch_app/fo4-nx.elf`: `2026-12-30 04:32`, `4,576,528` B.
+  - `build/switch_app/fo4-nx.nro`: `2026-12-30 04:32`, **`684,088` B**, **`SHA256=7A48282F0C20229203A3E55B33A1087F2C1D73E3A85EB1686F3F0865BFDA19FA`**.
+  - Notice: **zero** unresolved `fo4_*` symbols across the entire 154-slot table on Switch `devkitA64`!
+- **Next Step (`p040`)**: Deploy `fo4-nx.nro` (`684,088` B) to confirm `bound=154/154` on Switch, then start extending `tools/gen_link_aliases.py` to cover data-ref aliases (the dominant remaining block in the `253,214` full-link audit)!
 
 ---
 

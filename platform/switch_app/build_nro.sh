@@ -34,11 +34,13 @@ SRCS=(
   "$ROOT/platform/win32_compat/fo4_win32_io.c"
   "$ROOT/platform/win32_compat/fo4_input_time.c"
   "$ROOT/platform/win32_compat/fo4_win32_extra.c"
+  "$ROOT/platform/win32_compat/fo4_win32_fs_sync.c"
   "$ROOT/platform/crt_compat/fo4_crt_bridge.c"
   "$ROOT/platform/crt_compat/fo4_crt_abi.c"
   "$ROOT/platform/rhi_deko3d/fo4_rhi.c"
   "$ROOT/platform/rhi_deko3d/fo4_shader_pack.c"
   "$ROOT/platform/rhi_deko3d/fo4_dx11_shim.c"
+  "$ROOT/build/generated/fo4_boot_iat_bind.c"
 )
 
 OBJS=()
@@ -54,7 +56,7 @@ done
   -L"$DEVKITPRO/libnx/lib" -ldeko3d -lnx -lm \
   -o "$OUT/fo4-nx.elf"
 
-"$NACPTOOL" --create "fo4-nx" "fo4-nx" "0.2.5" "$OUT/fo4-nx.nacp"
+"$NACPTOOL" --create "fo4-nx" "fo4-nx" "0.3.9" "$OUT/fo4-nx.nacp"
 "$ELF2NRO" "$OUT/fo4-nx.elf" "$OUT/fo4-nx.nro" --nacp="$OUT/fo4-nx.nacp"
 
 ls -la "$OUT/fo4-nx.elf" "$OUT/fo4-nx.nro"
