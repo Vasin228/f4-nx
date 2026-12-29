@@ -32,6 +32,18 @@
 | Part 25 | `p025-diamondnx-recon-and-grid` | Verified & Pushed | Cloned `jose-guilherme93/diamondnx` (`5cd6f379`, `CC0-1.0`, untracked in `vendor/diamondnx`); captured full `WinMain` boot chain in [BOOT_CHAIN_MAP.md](docs/BOOT_CHAIN_MAP.md) (`WinMain=FUN_140d35930`, `GameInit=FUN_140d360a0`, `InitRenderer=FUN_140d42310`, `InitGameData=FUN_140d3eff0`); renamed Switch output to **`fo4-nx.nro`** (`573,496` B, `SHA256=C6CBCAB9...2FA80`) for `hbmenu` main-grid visibility |
 | Part 26 | `p026-winmain-chain-compiled` | Verified & Pushed | Added `_time64` (`fo4_nx_compat.h`), `GetActiveWindow`/`FindWindowA`/`SetForegroundWindow` (`windows.h`), and minimal `excpt.h`; **compiled `f4blk_140d30000_6_o2.cpp` (`GameInit` `FUN_140d360a0` + `MainLoop` `FUN_140d36d50`) -> `RC=0`!** **100% of Fallout 4's real boot chain (`WinMain` -> `GameInit` -> `InitRenderer` -> `InitGameData` -> `InitStartCell` -> `MainLoop` -> `Shutdown`) is now compiled to AArch64 COFF `.obj` with exact MSVC ABI!** |
 | Part 27 | `p027-boot-chain-link` | Verified & Pushed | Verified 6-unit Fallout 4 boot-chain link via `tools/check_boot_link.py` (`lld-link-18 /machine:arm64`): only `24` `DAT_*`, `20` `FUN_*`, `5` CRT, and **`10` real Win32 imports**; implemented all remaining boot-chain Win32 helpers (`CoInitialize`, `CoUninitialize`, `FindWindowA`, `GetActiveWindow`, `SetForegroundWindow`, `SetUnhandledExceptionFilter`, `PeekMessageA`, `TranslateMessage`, `DispatchMessageA`) in `fo4_win32_extra.{h,c}` (**PASS** + **`ARM64_SWITCH_EXTRA_CC=OK`**) |
+| Part 28 | `p028-win32-coff-shim` | Verified & Pushed | Built AArch64 COFF shim `platform/win32_compat/fo4_win32_coff_shim.c` (`SHIM_COFF_CC=OK`, `1,383` B, `-Wall -Wextra -Werror`) and verified with `tools/verify_boot_shim_link.py`: **`win32_boot_remaining = 0` (`10/10` Win32 boot imports routed cleanly to `fo4_*` runtime!)** |
+
+---
+
+## `2026-12-30` — Part 28 (`p028-win32-coff-shim`): `10/10` Boot-Chain Win32 Imports Routed via AArch64 COFF Shim
+
+- **Shim (`platform/win32_compat/fo4_win32_coff_shim.c`)**:
+  - Compiled with `clang -target aarch64-pc-windows-msvc -std=c11 -O2 -mcpu=cortex-a57 -ffixed-x18 -Wall -Wextra -Werror` -> **`SHIM_COFF_CC=OK` (`1,383` B)**.
+  - Routes `CoInitialize`, `CoUninitialize`, `FindWindowA`, `GetActiveWindow`, `SetForegroundWindow`, `SetUnhandledExceptionFilter`, `PeekMessageA`, `TranslateMessage`, `DispatchMessageA`, and `Sleep` to `fo4_*` implementations.
+- **Link Verification (`tools/verify_boot_shim_link.py`)**:
+  - Linked 6-unit boot chain + `fo4_win32_coff_shim.obj` + `aliases_all.rsp` via `lld-link-18 /machine:arm64`: **`win32_boot_remaining = 0`**, `fo4_runtime_needed = 10`.
+- **Next Step (`p029`)**: Build the AArch64 COFF `fo4_disabled_middleware.c` shim (`Bink*`, `GFSDK_*`, `SteamAPI_*`, `WinHttp*`, `nvTools*`, `flex*` — `55` symbols from `p023`) and `fo4_rhi_dx11_shim.c` (`D3D11CreateDeviceAndSwapChain`, `CreateDXGIFactory`), then run a full `lld-link-18` check to drive `other_c_or_win32` down!
 
 ---
 
