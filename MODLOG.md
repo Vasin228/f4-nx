@@ -27,6 +27,23 @@
 | Part 20 | `p020-3893-shaders-99pct` | Verified & Pushed | Stripped `GL_ARB_derivative_control` (`dFdxCoarse`/`dFdyCoarse` -> `dFdx`/`dFdy`) in `tools/dxbc_to_dksh.py` -> **`3,893 / 3,932` (`99.01%`, `21 MB`) REAL Fallout 4 shaders compiled to Switch Maxwell `.dksh` in `32.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `PS=2,319/2,354 98.5%`, `CS=101/105 96.2%`); added `RGBA8`/`BC1/3/4/5/7` textures + constant buffers to `platform/rhi_deko3d/fo4_rhi.{h,c}` (**`ARM64_DEKO3D_RHI_CC=OK`**) |
 | Part 21 | `p021-switch-bringup-full-stack` | Verified & Pushed | Linked full Switch runtime stack into **`fo4_nx_bringup.nro`** (`573,496` B, `SHA256=18C2C873...B4438B3`, `-Wall -Wextra -Werror`, `exit 0`): `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_dat_bridge` (`9,711` `DAT_*` live check) + `fo4_win32_core` + `fo4_win32_io` (flushed logs) + `fo4_input_time` (`XINPUT1_3` + `WINMM`) + `fo4_crt_bridge` + `fo4_rhi` (test VB + `256x256` `BC7` texture) |
 | Part 22 | `p022-shader-pack-12mb` | Verified & Pushed | Packed all **`3,893` Switch Maxwell `.dksh` shaders** into **ONE 256-byte-aligned `F4SH` archive** (`build/generated/fo4_shaders.pack`, **`12.27 MiB`**); added portable C11 loader `platform/rhi_deko3d/fo4_shader_pack.{h,c}` (**`SHADER_PACK_VERIFY: OK`**, **`ARM64_SHADER_PACK_CC=OK`** `-Wall -Wextra -Werror`) |
+| Part 23 | `p023-win32-extra-and-audit` | Verified & Pushed | Audited all `328` `other_c_or_win32` link symbols (`41` already implemented, `55` disabled optional, `2` RHI, `3` `*_FUN_*`, `227` core Win32/MSVC); implemented `platform/win32_compat/fo4_win32_extra.{h,c}` (`_Init_thread_*`, `HeapAlloc`/`Free`, `CoTaskMem*`, `Encode`/`DecodePointer`, `GetSystemInfo`, FS ops, `WideCharToMultiByte`) -> host **PASS** + **`ARM64_SWITCH_EXTRA_CC=OK`** (`-Wall -Wextra -Werror`) |
+
+---
+
+## `2026-12-30` — Part 23 (`p023-win32-extra-and-audit`): `other_c_or_win32` Audit & Extended Win32/MSVC Runtime
+
+- **Full Audit of `328` `other_c_or_win32` Link Symbols (`build/full_link_undefs.json`)**:
+  - `already_implemented`: **`41`** (in `fo4_win32_core.c` / `fo4_win32_io.c` / `fo4_input_time.c` / `fo4_crt_bridge.c`).
+  - `disabled_optional`: **`55`** (`Bink*`, `GFSDK_*`, `SteamAPI_*`, `nvTools*`, `WinHttp*`, `flex*`).
+  - `rhi_deko3d`: **`2`** (`CreateDXGIFactory`, `D3D11CreateDeviceAndSwapChain`).
+  - `f4_named_fun`: **`3`** (`Actor_EquipAmmo_FUN_140dfdf90`, `Actor_GetBodyPartData_FUN_140d6fdc0`, `TESObjectREFR_GetWorldspace_FUN_14040f290`).
+  - `other_or_win32`: **`227`**.
+- **Implemented (`platform/win32_compat/fo4_win32_extra.{h,c}`, `test_win32_extra.c`)**:
+  - MSVC thread-safe magic-static init (`fo4_init_thread_header` / `footer` / `abort` / `epoch`), `HeapAlloc`/`Free`, `CoTaskMemAlloc`/`Free`, `LocalFree`, `EncodePointer`/`DecodePointer`, `IsDebuggerPresent`, `OutputDebugStringA`, `GetCurrentProcess`/`Thread`, `GetSystemInfo`, `GetFileAttributes`, `CreateDirectory`, `DeleteFile`, `CopyFile`, `GetCurrentDirectory`, `CompareFileTime`, `WideCharToMultiByte` (UTF-16 -> UTF-8).
+  - Host Clang (`-std=c11 -O2 -Wall -Wextra -Werror -pthread`): **`ALL WIN32 EXTRA CHECKS PASS (epoch=1, cpus=4, u8=Fo4)`**.
+  - Switch `devkitA64` (`-D__SWITCH__ -Wall -Wextra -Werror`): **`ARM64_SWITCH_EXTRA_CC=OK`**.
+- **Next Step (`p024`)**: Final pre-handoff artifact check & clean summary for Вася (`fo4_nx_bringup.nro` + `fo4_shaders.pack` + `fo4_dat_bridge.c` + `fo4_win32_*` + `fo4_crt_bridge` + `fo4_input_time` + `fo4_rhi` all ready for Switch).
 
 ---
 
