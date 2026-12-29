@@ -2,7 +2,7 @@
 
 Experimental native ARM64 (`aarch64`) Nintendo Switch port scaffold built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction of **Fallout 4 PC `1.10.163.0`**.
 
-> **Status: `p002-link-proof` (`182/200` Compile, `385K` Aliases & First Multi-Unit ARM64 COFF Link)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, build/audit scripts, and architecture docs.
+> **Status: `p003-pe-loader` (`182/200` Compile, `385K` Aliases, 5-Unit Link Proof & 100% `DIR64` PE Data Loader)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, loaders, build/audit scripts, and architecture docs.
 
 ## Legal & Hygiene Rules
 

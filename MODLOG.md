@@ -7,6 +7,23 @@
 | Part 0 | `p000-recon` | Verified Locally | Repo scaffolded, `f4_decomp` (`c02bbe96`) audited (`27,169` files, `15.09M` lines), `Fallout4.exe` `1.10.163.0` `16/16` probes matched, AArch64 slice **18/30** compiling (`7/12` fails = `operator new` `LLP64`/`LP64`) |
 | Part 1 | `p001-msvc-arm64` | Verified Locally | Indexed `27,045` units / `269,826` unique funcs (`0` dups, `168` unresolved code VAs) in `3.85 s`; fixed `hkPlanarPrelude.h` `.m128*`/`operator new`/`register` -> **`28/30` (`93.3%`)** on `aarch64-none-elf`; caught real Itanium tail-padding ABI break (`ReferenceEffect`, `NavMeshSearchClosePoint`); locked **`aarch64-pc-windows-msvc` + `lld-link-18`** -> **`180/200` (`90.0%`)**, **`0` `static_assert` fails**, **`30/30` exact 1:1 MSVC symbol match** |
 | Part 2 | `p002-link-proof` | Verified & Pushed | Added `DirectXMath` (MIT, NEON), `xapo.h`, `FILE_FLAG_BACKUP_SEMANTICS`, `ReadDirectoryChangesW`, `__time64_t`, paren-safe `extern "C"` isolation -> **`182/200` (`91.0%`)**; generated **`385,018` `/alternatename:` aliases** (`1.98 s`, `build/link/aliases_all.rsp`); proved real **5-unit cross-file `lld-link-18 /machine:arm64` link resolving `15/15` cross-unit edges (`158 -> 143`)** |
+| Part 3 | `p003-pe-loader` | Verified & Pushed | Built portable C11 PE32+ data loader + `DIR64` relocation patcher (`platform/pe_loader/fo4_pe_loader.{h,c}`): `-Wall -Wextra -Werror` on host Clang and Switch `devkitA64` `aarch64-none-elf-gcc`; verified on real `Fallout4.exe` (`1.10.163.0`): **`59.13 MiB`** mapped, **`260,313/260,313` `DIR64` relocs (`88,899` data rebased + `171,414` code patched, `0` skipped/`0` other/`0` unsupported)**, `DAT_142c489e8[0]` vtable slot verified |
+
+---
+
+## `2026-12-30` — Part 3 (`p003-pe-loader`): Portable PE32+ Data Section Loader & 100% `DIR64` Relocation Proof
+
+- **PE32+ Data Loader & Relocator (`platform/pe_loader/fo4_pe_loader.{h,c}`, `test_pe_loader.c`)**:
+  - Loads only `.rdata` (`10.70 MiB`), `.data` (`48.42 MiB` virtual zero-filled, `2.01 MiB` raw), and `.tls` (`13,681` B) = **`59.13 MiB` total** from a user-supplied `Fallout4.exe` (`1.10.163.0`); never allocates or executes x64 `.text`.
+  - Walks `.reloc` `DIR64` entries with exact bounds checks: rebases data pointers to live mapped section addresses and rewrites code pointers via caller-supplied `fo4_pe_code_resolver_fn`.
+  - **Host Verification (`clang -std=c11 -O2 -Wall -Wextra -Werror` against real `Fallout4.exe`)**:
+    - `total_dir64=260313`, `in_text_skipped=0`, **`data_rebased=88899`**, **`code_patched=171414`**, `code_unresolved=0`, `other=0`, `unsupported=0`.
+    - `DAT_142c489e8[0]` (`IAIWorldLocation` vtable slot 0) verified translated & patched (`0xaa000000400036b0`).
+  - **Switch Cross-Compile Verification**: `devkitA64` `aarch64-none-elf-gcc -std=c11 -O2 -Wall -Wextra -Werror -march=armv8-a+crc+crypto -mtune=cortex-a57` -> **`ARM64_CC=OK`**.
+- **Root-Cause Check on Remaining `18/200` Compile Failures**:
+  - `shared_ptr_base.h:327` (`4x`) and `hkPlanarPrelude.h:7020` (`2x`) both hit Clang MSVC-mode `__alignof(...)` inside template/constexpr expressions (deferred to `p004` targeted header fix).
+  - `windows.h:371` (`f4blk_141760000_1_o2.cpp`) declares `TlsGetValue` as `void*` after `windows.h` (`LPVOID`) in same TU.
+- **Next Step (`p004`)**: Connect `fo4_pe_loader` data symbols (`267,480` `data_syms`) + `fo4_pe_code_resolver_fn` to a generated Switch/host `build/units/*.json` dispatch table, and fix the `6x` `__alignof(...)` errors (`shared_ptr_base.h:327` + `hkPlanarPrelude.h:7020`) to push the 200-file test toward **`~190/200` (`95%`)**.
 
 ---
 

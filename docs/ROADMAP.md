@@ -14,10 +14,10 @@
 - [x] Built `tools/gen_link_aliases.py` (**`385,018` `/alternatename:` aliases** in `1.98 s`) and proved real **5-unit cross-file `lld-link-18` link (`15/15` edges resolved, `158 -> 143`)**.
 - [ ] Next (`p003`): close remaining ~`16/200` error classes (`shared_ptr_base.h:327`, `hkPlanarPrelude.h:7020`, `DirectX` namespace, `template<>`, `/EHsc`), then run full incremental `27,045`-unit COFF ARM64 build.
 
-## P2 — Headless Switch Boot & RAM Gate (`<= 2.0 GB`)
-- Build PE data loader + `.reloc` `260,313` `DIR64` patcher + `0x14xxxxxxx -> native` table.
-- Wire `libnx` implementations for the `151` `KERNEL32` + `243` `MSVCR110` + `95` `MSVCP110` + `42` `USER32` imports; cleanly disable GameWorks (`45`), Bethesda.net (`46`), and `steam_api64` (`10`).
-- **Hard Gate**: Boot headless to engine init + load `Save1_Vault111Cryo` / `Commonwealth` metadata on Switch. If RAM exceeds `~2.0 GB` before rendering, tighten cell/allocator budgets before starting `P3`.
+## P2 — Headless Switch Boot & RAM Gate (`IN PROGRESS`, `p003-pe-loader`)
+- [x] Built portable C11 PE32+ data loader + `DIR64` relocation patcher (`platform/pe_loader/fo4_pe_loader.{h,c}`): `-Wall -Wextra -Werror` on host Clang & Switch `devkitA64` (`ARM64_CC=OK`). Verified on real `Fallout4.exe`: **`59.13 MiB`** mapped, **`260,313/260,313` `DIR64` relocs (`88,899` data rebased + `171,414` code patched, `0` skipped/`0` other/`0` unsupported)**.
+- [ ] Build `libnx` implementations for the `151` `KERNEL32` + `243` `MSVCR110` + `95` `MSVCP110` + `42` `USER32` imports; cleanly disable GameWorks (`45`), Bethesda.net (`46`), and `steam_api64` (`10`).
+- [ ] **Hard Gate**: Boot headless to engine init + load `Save1_Vault111Cryo` / `Commonwealth` metadata on Switch. If RAM exceeds `~2.0 GB` before rendering, tighten cell/allocator budgets before starting `P3`.
 
 ## P3 — `f4rhi` Minimal D3D11 -> `deko3d` + Offline Shader Pipeline
 - Implement `f4rhi` COM surface covering the core subset used by Fallout 4 (studied alongside `theSchizz92/Fallout4-RT`).
