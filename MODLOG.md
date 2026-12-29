@@ -36,6 +36,24 @@
 | Part 29 | `p029-full-coff-shims` | Verified & Pushed | Expanded `fo4_win32_coff_shim.c` (`7.7 KB`) + added `fo4_disabled_middleware.c` (`3.3 KB`, `55` disabled `Bink2`/`GFSDK`/`SteamAPI`/`WinHttp`/`Flex` symbols), both `-Wall -Wextra -Werror` AArch64 COFF **OK**; full `25,013`-object `lld-link-18` dry-run (`10.8 s`): real unresolved `other_c_or_win32` dropped **`328 -> 214` (`-114` symbols in one shot!)** (`77` `fo4_*` refs ready to link) |
 | Part 30 | `p030-win32-crt-batch` | Verified & Pushed | **Audit correction**: `/demangle:no` real surface = **264,206 undef** (**252,174 mangled C++**, 9,711 DAT, 1,372 FUN, 623 `__imp_*`, 152 `fo4_*`, 106 newlib, 42 third-party, 13 game/optional, **11 MSVC CRT + 2 RHI actionable**; 165 inherent dups); added `fo4_win32_abi.h` + `fo4_win32_fs_sync.{h,c}` (FS enum/info/attributes/drives/user/module/FILETIME/TZ), mutex/semaphore/threads in `io.c`, misc in `extra.c`, WSA/X3DAudio/HID/NVTX in middleware, new **`fo4_crt_abi.c`** (39 exports); host tests all PASS; boot-chain honestly **679 mangled / 746 undef** with `win32_boot_remaining=0` |
 | Part 31 | `p031-rhi-descriptors` | Verified locally; HW pending | Image/sampler descriptor sets + RGBA8 upload + vertex attribs/draw pair in `fo4_rhi`; `fo4_dx11_shim.{h,c}` (D3D11/DXGI -> fo4_rhi, COFF-compilable); `main.c` draws real VS idx 3642 + PS idx 3647 from F4SH on a 32x32 RGBA8 texture; host test PASS; NRO **630,840 B** SHA256 `D2AF96E4...37F8`; dry-run 25,015 objs, **plain actionable 11** (MSVC CRT only, RHI 0) |
+| Part 32a | `p032a-alias-overrides` | Verified & Pushed | Added reproducible generator `tools/gen_alias_overrides.py` (`llvm-nm-18 --defined-only` same-stem RHS drift fix + `atexit=?atexit@@YAHP6AXXZ@Z`), integrated replace-in-place into `tools/dry_run_full_link.py`; **264,206 -> 253,214 unique undefs (`-10,992` exact!)** in `8.5 s` (`mangled_cpp` `252,174 -> 241,218`, `f4_code_FUN` `1,372 -> 1,337`, `crt_newlib` `106 -> 105`, `plain_actionable=11`) |
+
+---
+
+## `2026-12-30` — Part 32a (`p032a-alias-overrides`): Reproducible Alias Override Generator (`-10,992` Undefs)
+
+- **Generator (`tools/gen_alias_overrides.py`)**:
+  - Zero hardcoded drift lists: reads `vendor/f4_decomp/build/units/*.json`, `build/link/aliases_all.rsp`, `build/full_link_undefs.json`, and runs `llvm-nm-18 --defined-only` on cached `.obj` files (`662` unique `.obj` scanned in `17.5 s`).
+  - Outputs gitignored `build/link/aliases_overrides.rsp`: `1` static rule (`atexit=?atexit@@YAHP6AXXZ@Z`) + **`889`** unambiguous same-stem RHS overrides (`855` `mangled_cpp` + `34` `plainFUN`).
+- **Dry-Run Integration (`tools/dry_run_full_link.py` -> `docs/FULL_LINK_AUDIT.md`)**:
+  - Overrides **replace** existing LHS rules in place (never append duplicate LHS) and add `atexit`.
+  - **`25,015` objects, `385,024` aliases, `8.5 s` (`lld-link-18 /demangle:no`)**:
+    - `unique_undefined`: **`264,206 -> 253,214` (`-10,992` exact!)**
+    - `mangled_cpp`: `252,174 -> 241,218` (`-10,956`)
+    - `f4_code_FUN`: `1,372 -> 1,337` (`-35`)
+    - `crt_newlib`: `106 -> 105` (`-1`)
+    - `unique_duplicates`: `165` (unchanged); `plain_actionable_remaining`: `11` (MSVC CRT only, `rhi_dx11_pending = 0`).
+- **Next Step (`p032b`)**: Finish the 6-unit `WinMain` boot-chain PE32+ link prototype in `build/p032/` (stub/data placeholders for the 679 mangled boot undefs -> 0-undef PE32+ ARM64 image + host relocation check), while `p031b` HW verification waits for the Switch to wake up.
 
 ---
 

@@ -31,6 +31,7 @@ import time
 ROOT = pathlib.Path("/mnt/d/Anti/fo4-nx")
 CACHE_DIR = pathlib.Path("/home/vasin/.cache/fo4-nx-obj")
 ALIAS_RSP = ROOT / "build" / "link" / "aliases_all.rsp"
+OVERRIDE_RSP = ROOT / "build" / "link" / "aliases_overrides.rsp"
 OBJ_RSP = pathlib.Path("/tmp/fo4_full_objs.rsp")
 ALIAS_TMP = pathlib.Path("/tmp/fo4_aliases.rsp")
 OUT_DLL = pathlib.Path("/tmp/fo4_full_dry.dll")
@@ -135,10 +136,19 @@ def main() -> int:
     print(f"Found {len(objs)} non-empty .obj files (incl {len(shims)} COFF shims)", flush=True)
     OBJ_RSP.write_text("\n".join(objs) + "\n", encoding="utf-8")
 
+    # Load optional generator overrides (replace existing LHS; never append duplicate LHS)
+    overrides: dict[str, str] = {}
+    if OVERRIDE_RSP.is_file():
+        for line in OVERRIDE_RSP.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("/alternatename:") and "=" in line:
+                lhs, rhs = line[len("/alternatename:"):].split("=", 1)
+                overrides[lhs] = rhs
+
     # Copy & deduplicate alias rsp to /tmp (first rule per LHS wins so lld-link doesn't abort on conflicts)
     seen_lhs: set[str] = {"??1BSPathingSolution@@QEAA@XZ"}  # conflicts with embedded .drectve in .obj
     kept: list[str] = []
     skipped_conflicts = 0
+    overridden_count = 0
     for line in ALIAS_RSP.read_text(encoding="utf-8", errors="replace").splitlines():
         if line.startswith("/alternatename:") and "=" in line:
             lhs = line[len("/alternatename:"):].split("=", 1)[0]
@@ -146,14 +156,27 @@ def main() -> int:
                 skipped_conflicts += 1
                 continue
             seen_lhs.add(lhs)
+            if lhs in overrides:
+                line = f"/alternatename:{lhs}={overrides[lhs]}"
+                overridden_count += 1
         kept.append(line)
+    added_overrides = 0
+    for lhs, rhs in overrides.items():
+        if lhs not in seen_lhs:
+            seen_lhs.add(lhs)
+            kept.append(f"/alternatename:{lhs}={rhs}")
+            added_overrides += 1
     for line in EXTRA_ALIASES:
         lhs = line[len("/alternatename:"):].split("=", 1)[0]
         if lhs not in seen_lhs:
             seen_lhs.add(lhs)
             kept.append(line)
     ALIAS_TMP.write_text("\n".join(kept) + "\n", encoding="utf-8")
-    print(f"Aliases prepared: kept={len(kept):,} skipped_lhs_conflicts={skipped_conflicts:,}", flush=True)
+    print(
+        f"Aliases prepared: kept={len(kept):,} skipped_lhs_conflicts={skipped_conflicts:,} "
+        f"overridden={overridden_count:,} added_overrides={added_overrides:,}",
+        flush=True,
+    )
 
     cmd = [
         "lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib",
@@ -223,10 +246,10 @@ def main() -> int:
     imp_total = buckets.get("dllimport_imp", 0)
     imp_mangled = sum(1 for s in by_bucket.get("dllimport_imp", []) if s.startswith("__imp_?"))
     md = [
-        "# Full-Game AArch64 COFF Link Dry-Run Audit (p030/p031, /demangle:no)",
+        "# Full-Game AArch64 COFF Link Dry-Run Audit (p032a, /demangle:no)",
         "",
         f"- Objects linked: **{len(objs):,}** (25,011 cached game .obj + {len(shims)} COFF shims: Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry)",
-        "- Alias file: build/link/aliases_all.rsp (385,018 /alternatename: rules) + 6 builtin aliases",
+        f"- Alias file: build/link/aliases_all.rsp (385,018 /alternatename: rules) + {overridden_count:,} RHS overrides + {added_overrides:,} new overrides (atexit) + 6 builtin aliases",
         f"- lld-link-18 /machine:arm64 /demangle:no time: **{link_sec} s** (exit {proc.returncode})",
         f"- Unique undefined symbols: **{len(undef_set):,}**",
         f"- Unique duplicate symbols (/force:multiple): **{len(dup_set):,}**",
