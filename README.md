@@ -2,7 +2,7 @@
 
 Experimental native ARM64 (`aarch64`) Nintendo Switch port scaffold built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction of **Fallout 4 PC `1.10.163.0`**.
 
-> **Status: `p007-switch-nro-bringup` (First Bootable `fo4_nx_bringup.nro` Built, `254,008` B — Hardware Test Pending)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, loaders, build/audit scripts, and architecture docs.
+> **Status: `p008-crt-and-data-bridge` (Switch Bringup NRO Verified Green, `100%` Data-Symbol Coverage Audit & `MSVCR110` CRT Bridge)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, loaders, build/audit scripts, and architecture docs.
 
 ## Legal & Hygiene Rules
 

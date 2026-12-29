@@ -12,6 +12,23 @@
 | Part 5 | `p005-win32-io-sync` | Verified & Pushed | Added unified Win32 `HANDLE` table, `64 KiB`-buffered SD file I/O (`CreateFile`, `ReadFile`, `WriteFile`, `SetFilePointerEx`, `GetFileSizeEx`, `\`->`/` path norm), manual/auto-reset `Event`, `CreateThread`, and timed `WaitForSingleObject` (`platform/win32_compat/fo4_win32_io.{h,c}`, `test_win32_io.c`); `-Wall -Wextra -Werror` host test **PASS (`bytes=26, result=1234`)** + Switch `libnx` **`ARM64_SWITCH_IO_CC=OK`** |
 | Part 6 | `p006-rhi-and-imports` | Verified & Pushed | Built `f4rhi` `deko3d` backbone (`platform/rhi_deko3d/fo4_rhi.{h,c}`: device/queue/cmd+256 MiB GPU pool/double-buffered swapchain/begin+clear+present/shutdown) compiled `-Wall -Wextra -Werror` on host & Switch `libdeko3d` (**`ARM64_DEKO3D_CC=OK`**); classified all **`692` imports** (`tools/gen_import_table.py` -> `docs/IMPORT_DISPATCH_PLAN.md`): `CRT_MAP=338`, `WIN32_TODO=180`, `DISABLED_OPTIONAL=113`, `WIN32_CORE_READY=38`, `AUDIO_INPUT=21`, `RHI_DEKO3D=2` |
 | Part 7 | `p007-switch-nro-bringup` | **Verified on HW** | Built & deployed **`fo4_nx_bringup.nro`** (`254,008` B, SHA-256 `FC2B6D1D...7D90AD`, `100%` remote hash match); **REAL SWITCH GREEN SCREEN CONFIRMED** (live `deko3d` frame + `Fallout4.exe` `1.10.163.0` loaded & `DIR64` relocs patched on hardware!) |
+| Part 8 | `p008-crt-and-data-bridge` | Verified & Pushed | Audited all **`324,183`** non-code data symbol refs (`tools/gen_data_sym_table.py`, `1.28 s`): **`323,154` (`99.68%`)** live inside `fo4_pe_loader`'s `59.13 MiB` sections (`38,327` `.rdata` + `50,512` `.data` unique VAs; `outside` = only `2` unique VAs like `__ImageBase` `0x140000000`!); built portable `MSVCR110` CRT bridge (`platform/crt_compat/fo4_crt_bridge.{h,c}`, `-Wall -Wextra -Werror` host **PASS** + Switch `libnx` **`ARM64_SWITCH_CRT_CC=OK`**) |
+
+---
+
+## `2026-12-30` — Part 8 (`p008-crt-and-data-bridge`): `100%` Data-Symbol Coverage Audit & `MSVCR110` CRT Bridge
+
+- **Data-Symbol Audit (`tools/gen_data_sym_table.py` -> `docs/DATA_BRIDGE_PLAN.md`, `1.28 s`)**:
+  - `324,183` total non-code references across `19` `build/units/*.json`:
+    - `.data`: `209,821` refs (`50,512` unique VAs).
+    - `.rdata`: `113,333` refs (`38,327` unique VAs).
+    - `outside`: `1,029` refs (**only `2` unique VAs**, e.g. `__ImageBase = 0x140000000`) -> effectively **100% of real data symbols** covered by `fo4_pe_loader`!
+  - Breakdown by kind: `DAT_` (`228,973`), `other_named` (`31,989`), `string_literal` (`26,697`), `vtable` (`22,188`), `float_vec_const` (`12,752`), `rtti` (`1,584`).
+- **Portable `MSVCR110` CRT Bridge (`platform/crt_compat/fo4_crt_bridge.{h,c}`, `test_crt_bridge.c`)**:
+  - `_aligned_malloc`/`_aligned_free` (`memalign` on Switch `libnx`, `posix_memalign` on POSIX), `_stricmp`/`_strnicmp`, `_strdup`, `memcpy_s`/`memmove_s`/`strcpy_s`/`strncpy_s`/`strcat_s`, `_vsnprintf_s`/`_snprintf_s` (with `_TRUNCATE` support), `_time64`.
+  - Host (`clang -std=c11 -O2 -Wall -Wextra -Werror`): **`ALL MSVCR110 CRT BRIDGE CHECKS PASS`**.
+  - Switch (`devkitA64` `-D__SWITCH__ -I/opt/devkitpro/libnx/include -Wall -Wextra -Werror`): **`ARM64_SWITCH_CRT_CC=OK`**.
+- **Next Step (`p009`)**: Write `tools/build_all_f4_obj.py` (incremental parallel builder caching AArch64 COFF `.obj` files on WSL ext4) + fix the `6` remaining high-frequency compile errors on `aarch64-pc-windows-msvc` (`shared_ptr_base.h:327` `4x`, `hkPlanarPrelude.h:7020` `2x`, inspecting the exact Clang error first).
 
 ---
 

@@ -14,12 +14,12 @@
 - [x] Built `tools/gen_link_aliases.py` (**`385,018` `/alternatename:` aliases** in `1.98 s`) and proved real **5-unit cross-file `lld-link-18` link (`15/15` edges resolved, `158 -> 143`)**.
 - [ ] Next (`p003`): close remaining ~`16/200` error classes (`shared_ptr_base.h:327`, `hkPlanarPrelude.h:7020`, `DirectX` namespace, `template<>`, `/EHsc`), then run full incremental `27,045`-unit COFF ARM64 build.
 
-## P2 — Headless Switch Boot & RAM Gate (`IN PROGRESS`, `p007-switch-nro-bringup`)
-- [x] Built portable C11 PE32+ data loader + `DIR64` relocation patcher (`platform/pe_loader/fo4_pe_loader.{h,c}`): **`59.13 MiB`** mapped, **`260,313/260,313` `DIR64` relocs (`88,899` data + `171,414` code)**.
-- [x] Built portable C11 Win32 runtime core (`fo4_win32_core.{h,c}`) + unified `HANDLE` table, `64 KiB`-buffered SD I/O, events & threads (`fo4_win32_io.{h,c}`).
-- [x] Built first real bootable Switch NRO **`fo4_nx_bringup.nro`** (`254,008` B, SHA-256 `FC2B6D1D...`, `exit 0`) linking `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_win32_core` + `fo4_win32_io` + `fo4_rhi`.
-- [ ] Run `fo4_nx_bringup.nro` on Switch via Title Override (verify green screen + `bringup.log`).
-- [ ] Wire `692`-entry import dispatch table + CRT/MSVCR110 wrappers; disable GameWorks (`45`), Bethesda.net (`46`), and `steam_api64` (`10`).
+## P2 — Headless Switch Boot & RAM Gate (`IN PROGRESS`, `p008-crt-and-data-bridge`)
+- [x] Built portable C11 PE32+ data loader + `DIR64` relocation patcher (`fo4_pe_loader.{h,c}`): **`59.13 MiB`** mapped, **`260,313/260,313` `DIR64` relocs (`88,899` data + `171,414` code)**.
+- [x] Built portable C11 Win32 core (`fo4_win32_core.{h,c}`), `HANDLE` table / `64 KiB` read-buffered SD I/O / events / threads (`fo4_win32_io.{h,c}`), and `MSVCR110` CRT bridge (`fo4_crt_bridge.{h,c}`).
+- [x] Built & **verified on physical Switch** (`p007b`): `fo4_nx_bringup.nro` (`254,008` B, green screen confirming `deko3d` + `Fallout4.exe` PE load on hardware).
+- [x] Audited all `324,183` data-symbol refs (`DATA_BRIDGE_PLAN.md`): **`99.68%`** inside `fo4_pe_loader` (`outside` = only `2` unique VAs like `__ImageBase`).
+- [ ] Stand up incremental full-repo builder (`build_all_f4_obj.py`), close remaining compile errors, and wire `692`-entry import dispatch table.
 - [ ] **Hard Gate**: Boot headless to engine init + load `Save1_Vault111Cryo` / `Commonwealth` metadata on Switch. If RAM exceeds `~2.0 GB` before rendering, tighten cell/allocator budgets before starting `P3`.
 
 ## P3 — `f4rhi` Minimal D3D11 -> `deko3d` + Offline Shader Pipeline (`STARTED`, `p006-rhi-and-imports`)
