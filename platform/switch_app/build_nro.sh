@@ -47,10 +47,10 @@ done
 "$CC" -specs="$SPECS" -g -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE \
   "${OBJS[@]}" \
   -L"$DEVKITPRO/libnx/lib" -ldeko3d -lnx -lm \
-  -o "$OUT/fo4_nx_bringup.elf"
+  -o "$OUT/fo4-nx.elf"
 
-"$NACPTOOL" --create "fo4-nx bringup" "fo4-nx" "0.2.1" "$OUT/fo4_nx_bringup.nacp"
-"$ELF2NRO" "$OUT/fo4_nx_bringup.elf" "$OUT/fo4_nx_bringup.nro" --nacp="$OUT/fo4_nx_bringup.nacp"
+"$NACPTOOL" --create "fo4-nx" "fo4-nx" "0.2.5" "$OUT/fo4-nx.nacp"
+"$ELF2NRO" "$OUT/fo4-nx.elf" "$OUT/fo4-nx.nro" --nacp="$OUT/fo4-nx.nacp"
 
-ls -la "$OUT/fo4_nx_bringup.elf" "$OUT/fo4_nx_bringup.nro"
-sha256sum "$OUT/fo4_nx_bringup.nro"
+ls -la "$OUT/fo4-nx.elf" "$OUT/fo4-nx.nro"
+sha256sum "$OUT/fo4-nx.nro"

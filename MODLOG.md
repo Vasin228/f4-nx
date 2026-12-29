@@ -29,6 +29,20 @@
 | Part 22 | `p022-shader-pack-12mb` | Verified & Pushed | Packed all **`3,893` Switch Maxwell `.dksh` shaders** into **ONE 256-byte-aligned `F4SH` archive** (`build/generated/fo4_shaders.pack`, **`12.27 MiB`**); added portable C11 loader `platform/rhi_deko3d/fo4_shader_pack.{h,c}` (**`SHADER_PACK_VERIFY: OK`**, **`ARM64_SHADER_PACK_CC=OK`** `-Wall -Wextra -Werror`) |
 | Part 23 | `p023-win32-extra-and-audit` | Verified & Pushed | Audited all `328` `other_c_or_win32` link symbols (`41` already implemented, `55` disabled optional, `2` RHI, `3` `*_FUN_*`, `227` core Win32/MSVC); implemented `platform/win32_compat/fo4_win32_extra.{h,c}` (`_Init_thread_*`, `HeapAlloc`/`Free`, `CoTaskMem*`, `Encode`/`DecodePointer`, `GetSystemInfo`, FS ops, `WideCharToMultiByte`) -> host **PASS** + **`ARM64_SWITCH_EXTRA_CC=OK`** (`-Wall -Wextra -Werror`) |
 | Part 24 | `p024-hw-log-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58` (clean `XINPUT1_3` exit + flushed log!) |
+| Part 25 | `p025-diamondnx-recon-and-grid` | Verified & Pushed | Cloned `jose-guilherme93/diamondnx` (`5cd6f379`, `CC0-1.0`, untracked in `vendor/diamondnx`); captured full `WinMain` boot chain in [BOOT_CHAIN_MAP.md](docs/BOOT_CHAIN_MAP.md) (`WinMain=FUN_140d35930`, `GameInit=FUN_140d360a0`, `InitRenderer=FUN_140d42310`, `InitGameData=FUN_140d3eff0`); renamed Switch output to **`fo4-nx.nro`** (`573,496` B, `SHA256=C6CBCAB9...2FA80`) for `hbmenu` main-grid visibility |
+
+---
+
+## `2026-12-30` — Part 25 (`p025-diamondnx-recon-and-grid`): `diamondnx` (`CC0-1.0`) Boot-Chain Reference & `hbmenu` Grid Fix
+
+- **Reference Repo Cloned (untracked)**: `vendor/diamondnx` (`jose-guilherme93/diamondnx`, commit `5cd6f379b772ff0c95cbdc27f0ab19d88b38dbd8`, `CC0-1.0`).
+- **Documented Boot Chain (`docs/BOOT_CHAIN_MAP.md`)**:
+  - PE Entry `FUN_142937000` -> `__tmainCRTStartup` `FUN_142937014` (`_initterm_e` / `_initterm`) -> `WinMain` `FUN_140d35930` -> `GameInit` `FUN_140d360a0` (`126` calls) -> `Main_InitRenderer` `FUN_140d42310` -> `Main_InitGameData` `FUN_140d3eff0` -> `Main_InitStartCell` `FUN_140d3f5c0` -> `MainLoop` `FUN_140d36d50` -> `Shutdown` `FUN_140d36e50`.
+  - Retained `fo4-nx`'s stronger core: exact MSVC ARM64 ABI (`0` `static_assert` fails) + native `deko3d` + offline `12.27 MiB` `F4SH` pack (`3,893 / 3,932` `.dksh` shaders = `99.01%`).
+- **`hbmenu` Grid Fix (`platform/switch_app/build_nro.sh`)**:
+  - Renamed output from `fo4_nx_bringup.nro` to **`fo4-nx.nro`** (matches `sdmc:/switch/fo4-nx/` folder name so `hbmenu` lists it on the main screen).
+  - Build Proof (`exit 0`, `-Wall -Wextra -Werror`): `fo4-nx.nro` `2026-12-30 02:22`, `573,496` B, `SHA256=C6CBCAB94A5220E1DF53EC8E46260F4C1D419DC886CBE0092431102AA182FA80`.
+- **Next Step (`p026`)**: Begin linking real `WinMain` (`FUN_140d35930`) / `GameInit` (`FUN_140d360a0`) slice using our `25,010` MSVC-ABI `.obj` cache + `fo4_pe_loader` + `fo4_win32_*` + `fo4_rhi` (`deko3d`) + `diamondnx`'s `CC0-1.0` `SHGetFolderPathA`/FS/path notes!
 
 ---
 
