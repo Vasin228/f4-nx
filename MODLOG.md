@@ -51,6 +51,24 @@
 | Part 40 | `p040-data-aliases-185k` | Verified & Pushed | Added **`tools/gen_data_aliases.py`** (`2.8 s`): collapsed **`185,385` mangled per-unit data refs** onto **`56,012` unique canonical `DAT_<va>` symbols** (`60,236` total w/ plain `DAT_*`!), shrinking non-data `mangled_cpp` across ALL 15M lines from **`241,218 -> 55,833` (`-76.9%`!)** |
 | Part 41 | `p041-verify-60k-dat-live` | Verified & Pushed | **Verified ALL `60,236` canonical `DAT_<va>` addresses** (covering **`195,096`** total plain+mangled data refs!) against live `Fallout4.exe` via `tools/gen_all_dat_verify.py` + `test_all_dat_bridge.c`: **`ok=60,176 / missing=60 / total=60,236 (99.90%)`**, Switch `devkitA64` **`ARM64_ALL_DAT_BRIDGE_CC=OK`** (`-Wall -Wextra -Werror`) |
 | Part 42 | `p042-full-link-58k` | Verified & Pushed | Integrated `data_aliases.rsp` (`185,385` rules) into `tools/dry_run_full_link.py` (`570,409` total aliases); **measured full `25,015`-object `lld-link-18 /demangle:no` with `60,236` canonical `DAT_<va>` definitions: `264,206 -> 253,214 -> 58,115` (`-206,091` / `-78.0%`!!)** (`pe_data_DAT = 0`, `mangled_cpp = 55,833`, `f4_code_FUN = 1,337`, `dllimport_imp = 620`, `other = 171`, `fo4_* = 154`); deployed **`fo4-nx.nro` (`684,088` B, `p039`)** to Switch (100% SHA-256 match) |
+| Part 43 | `p043-plus115-obj-25126` | Verified & Pushed | Added `platform/include/new.h` (`-25`), `std::_Xbad_function_call` (`-20`), `__RTDynamicCast` decl (`-19`), and `[...]` indexing in `M128_FIELD_RE` (`-45`); **rebuilt `2,034` failing units in `224.9 s` -> `+115` new `.obj` (`25,126 / 27,045 = 92.9%`!)**; `f4_code_FUN` dropped **`1,337 -> 1,278 (-59)`**; all 4 errors gone from top-10! |
+
+---
+
+## `2026-12-30` — Part 43 (`p043-plus115-obj-25126`): **`+115`** New AArch64 COFF Units (`25,126 / 27,045 = 92.9%`!), `f4_code_FUN` **`-59`**
+
+- **Targeted Top-Error Fixes (`platform/include/new.h`, `platform/include/fo4_nx_compat.h`, `tools/prepare_f4_src.py`)**:
+  - `platform/include/new.h`: forwarding header to `<new>` (cleared **`25x`** `'new.h' file not found`).
+  - `fo4_nx_compat.h`: added `std::_Xbad_function_call()` (cleared **`20x`**) and `extern "C" void* __RTDynamicCast(...)` decl (cleared **`19x`**).
+  - `prepare_f4_src.py`: extended `M128_FIELD_RE` to allow optional `[...]` subscripting so `src.rotation.row[0].m128_f32` rewrites to `fo4_m128_ptr<float>(src.rotation.row[0])` (cleared **`45x`**).
+- **Incremental Rebuild (`build_f4_obj_wsl.py --resume --reprepare --jobs 10`, `224.9 s`)**:
+  - **`ok=115 fail=1919 skipped=25011 total_obj=25,126 / 27,045 (92.9%)`**.
+  - All 4 targeted error buckets disappeared from the top-10 list.
+- **Full-Link Measurement (`build/tmp_p042_proof.sh`, `lld-link-18 /demangle:no` + `60,236` `DAT_<va>`)**:
+  - `f4_code_FUN`: **`1,337 -> 1,278` (`-59` real game functions resolved!)**.
+  - Total: `58,686` (`mangled_cpp=56,403`, `f4_code_FUN=1,278`, `dllimport_imp=643`, `other_c_win32_crt=172`, `fo4_runtime_refs=154`, `pe_data_DAT=36` — new units exposed `+36` `DAT_*` & per-unit `@f4m_*` refs not yet in `data_aliases.rsp`).
+- **Remaining Top Compile Errors**: `template<>` (`155x`), inline undefined `FUN_*` (`103x`), `expected unqualified-id` (`51x`), `asm label after first use` (`42x`), inline undefined `DAT_*` (`40x`), `IAllocatorFunctor` temp lvalue ref (`28+27=55x`).
+- **Next Step (`p044`)**: Fix `template<>` (`155x`) / `IAllocatorFunctor` (`55x`) / `TlsGetValue` (`19x`), re-run `gen_data_aliases.py` for newly exposed `DAT_*`, and replace `boot_stubs.s` data placeholders with live `fo4_pe_loader` bindings.
 
 ---
 

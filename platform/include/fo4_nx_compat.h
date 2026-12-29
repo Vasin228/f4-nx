@@ -179,8 +179,9 @@ static inline long InterlockedExchangeAdd(volatile long* addend, long value) {
 }
 #endif
 
-/* MSVC CRT assertion entry point (implemented in platform/win32_compat in P2). */
+/* MSVC CRT assertion & RTTI entry points (implemented in platform/crt_compat). */
 void _wassert(const wchar_t* message, const wchar_t* file, unsigned int line);
+void* __RTDynamicCast(void* inptr, long vfDelta, void* srcType, void* targetType, int isReference);
 
 #ifdef __cplusplus
 }
@@ -203,6 +204,9 @@ inline void _Xout_of_range(const char*) {
     __builtin_trap();
 }
 inline void _Xinvalid_argument(const char*) {
+    __builtin_trap();
+}
+inline void _Xbad_function_call() {
     __builtin_trap();
 }
 }
