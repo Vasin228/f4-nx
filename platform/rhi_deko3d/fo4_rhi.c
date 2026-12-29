@@ -13,11 +13,18 @@ struct fo4_rhi_context {
     fo4_rhi_stats stats;
     int frame_open;
     uint64_t gpu_pool_cursor;
+    uint32_t image_desc_valid_mask;
+    uint32_t sampler_desc_valid_mask;
 #if defined(__SWITCH__)
     DkDevice device;
     DkQueue queue;
     DkMemBlock cmd_mem;
     DkMemBlock gpu_mem;
+    DkMemBlock desc_mem;
+    DkGpuAddr desc_gpu_addr;
+    uint32_t sampler_desc_offset;
+    DkImageDescriptor image_descs[FO4_RHI_MAX_IMAGE_DESCRIPTORS];
+    DkSamplerDescriptor sampler_descs[FO4_RHI_MAX_SAMPLER_DESCRIPTORS];
     DkCmdBuf cmd_buf;
     DkImage fb_images[FO4_RHI_MAX_SWAP_IMAGES];
     DkMemBlock fb_mem[FO4_RHI_MAX_SWAP_IMAGES];
@@ -101,9 +108,41 @@ static DkImageFormat fo4_rhi_to_dk_fmt(fo4_rhi_tex_format fmt) {
         default:                    return DkImageFormat_RGBA8_Unorm;
     }
 }
+
+static uint32_t fo4_rhi_to_dk_usage(uint32_t usage) {
+    uint32_t flags = 0u;
+    /* deko3d has no dedicated sampled-texture bit; the 2D engine bit makes
+     * the image a legal destination for upload/copy operations. */
+    if ((usage & FO4_RHI_TEX_USAGE_SAMPLED) != 0u) {
+        flags |= DkImageFlags_Usage2DEngine;
+    }
+    if ((usage & FO4_RHI_TEX_USAGE_RENDER) != 0u) {
+        flags |= DkImageFlags_UsageRender;
+    }
+    if ((usage & FO4_RHI_TEX_USAGE_LOAD_STORE) != 0u) {
+        flags |= DkImageFlags_UsageLoadStore;
+    }
+    return flags;
+}
+
+static DkStage fo4_rhi_to_dk_stage(fo4_rhi_shader_stage stage) {
+    return (stage == FO4_RHI_STAGE_FRAG) ? DkStage_Fragment
+         : (stage == FO4_RHI_STAGE_COMP) ? DkStage_Compute
+         : DkStage_Vertex;
+}
+
+static DkWrapMode fo4_rhi_to_dk_wrap(fo4_rhi_wrap_mode wrap) {
+    switch (wrap) {
+        case FO4_RHI_WRAP_MIRROR: return DkWrapMode_MirroredRepeat;
+        case FO4_RHI_WRAP_CLAMP:  return DkWrapMode_ClampToEdge;
+        case FO4_RHI_WRAP_BORDER: return DkWrapMode_ClampToBorder;
+        case FO4_RHI_WRAP_REPEAT:
+        default:                 return DkWrapMode_Repeat;
+    }
+}
 #endif
 
-int fo4_rhi_create_texture_2d(fo4_rhi_context* ctx, uint32_t width, uint32_t height, uint32_t mip_levels, fo4_rhi_tex_format fmt, fo4_rhi_texture* out_tex) {
+int fo4_rhi_create_texture_2d_ex(fo4_rhi_context* ctx, uint32_t width, uint32_t height, uint32_t mip_levels, fo4_rhi_tex_format fmt, uint32_t usage_flags, fo4_rhi_texture* out_tex) {
     if (!ctx || !out_tex || width == 0u || height == 0u) {
         return -1;
     }
@@ -112,10 +151,12 @@ int fo4_rhi_create_texture_2d(fo4_rhi_context* ctx, uint32_t width, uint32_t hei
     out_tex->height = height;
     out_tex->mip_levels = mip_levels ? mip_levels : 1u;
     out_tex->format = fmt;
+    out_tex->usage_flags = usage_flags ? usage_flags : FO4_RHI_TEX_USAGE_DEFAULT;
 #if defined(__SWITCH__)
     DkImageLayoutMaker lm;
     dkImageLayoutMakerDefaults(&lm, ctx->device);
     lm.type = DkImageType_2D;
+    lm.flags = fo4_rhi_to_dk_usage(out_tex->usage_flags);
     lm.format = fo4_rhi_to_dk_fmt(fmt);
     lm.dimensions[0] = width;
     lm.dimensions[1] = height;
@@ -142,6 +183,251 @@ int fo4_rhi_create_texture_2d(fo4_rhi_context* ctx, uint32_t width, uint32_t hei
     out_tex->size = est;
 #endif
     return 0;
+}
+
+int fo4_rhi_create_texture_2d(fo4_rhi_context* ctx, uint32_t width, uint32_t height, uint32_t mip_levels, fo4_rhi_tex_format fmt, fo4_rhi_texture* out_tex) {
+    return fo4_rhi_create_texture_2d_ex(ctx, width, height, mip_levels, fmt, FO4_RHI_TEX_USAGE_DEFAULT, out_tex);
+}
+
+int fo4_rhi_upload_texture_rgba8(fo4_rhi_context* ctx, fo4_rhi_texture* tex, const void* pixels, uint32_t row_pitch_bytes) {
+    if (!ctx || !tex || !pixels || tex->width == 0u || tex->height == 0u || tex->format != FO4_RHI_FMT_RGBA8_UNORM) {
+        return -1;
+    }
+    const uint32_t min_pitch = tex->width * 4u;
+    if (row_pitch_bytes == 0u) {
+        row_pitch_bytes = min_pitch;
+    }
+    if (row_pitch_bytes < min_pitch) {
+        return -2;
+    }
+    if ((tex->usage_flags & FO4_RHI_TEX_USAGE_SAMPLED) == 0u) {
+        return -3;
+    }
+#if defined(__SWITCH__)
+    const uint64_t total = (uint64_t)row_pitch_bytes * (uint64_t)tex->height;
+    fo4_rhi_buffer staging;
+    if (fo4_rhi_create_buffer(ctx, total, NULL, &staging) != 0) {
+        return -4;
+    }
+    if (row_pitch_bytes == min_pitch) {
+        memcpy(staging.cpu_ptr, pixels, (size_t)total);
+    } else {
+        const uint8_t* src = (const uint8_t*)pixels;
+        uint8_t* dst = (uint8_t*)staging.cpu_ptr;
+        for (uint32_t y = 0u; y < tex->height; ++y) {
+            memcpy(dst + (size_t)y * row_pitch_bytes, src + (size_t)y * row_pitch_bytes, min_pitch);
+        }
+    }
+    DkImageView view;
+    dkImageViewDefaults(&view, (const DkImage*)tex->dk_image);
+    DkCopyBuf copy_src = { staging.gpu_addr, 0u, 0u };
+    DkImageRect copy_dst = { 0u, 0u, 0u, tex->width, tex->height, 1u };
+    const int own_list = !ctx->frame_open;
+    if (own_list) {
+        dkCmdBufClear(ctx->cmd_buf);
+        dkCmdBufAddMemory(ctx->cmd_buf, ctx->cmd_mem, 0, ctx->cfg.cmd_mem_bytes);
+    }
+    dkCmdBufCopyBufferToImage(ctx->cmd_buf, &copy_src, &view, &copy_dst, 0u);
+    dkCmdBufBarrier(ctx->cmd_buf, DkBarrier_Full, DkInvalidateFlags_Image);
+    if (own_list) {
+        DkCmdList list = dkCmdBufFinishList(ctx->cmd_buf);
+        dkQueueSubmitCommands(ctx->queue, list);
+        dkQueueFlush(ctx->queue);
+        dkQueueWaitIdle(ctx->queue);
+        dkCmdBufClear(ctx->cmd_buf);
+        dkCmdBufAddMemory(ctx->cmd_buf, ctx->cmd_mem, 0, ctx->cfg.cmd_mem_bytes);
+    }
+#else
+    (void)row_pitch_bytes;
+#endif
+    return 0;
+}
+
+int fo4_rhi_image_descriptor_initialize(fo4_rhi_context* ctx, uint32_t slot, const fo4_rhi_texture* tex) {
+    if (!ctx || !tex || slot >= FO4_RHI_MAX_IMAGE_DESCRIPTORS || tex->width == 0u || tex->height == 0u) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    DkImageView view;
+    dkImageViewDefaults(&view, (const DkImage*)tex->dk_image);
+    dkImageDescriptorInitialize(&ctx->image_descs[slot], &view, false, false);
+#else
+    (void)slot;
+#endif
+    ctx->image_desc_valid_mask |= (1u << slot);
+    return 0;
+}
+
+void fo4_rhi_sampler_desc_defaults(fo4_rhi_sampler_desc* desc) {
+    if (!desc) {
+        return;
+    }
+    desc->min_filter = FO4_RHI_FILTER_NEAREST;
+    desc->mag_filter = FO4_RHI_FILTER_NEAREST;
+    desc->mip_filter = FO4_RHI_MIP_NONE;
+    desc->wrap_u = FO4_RHI_WRAP_CLAMP;
+    desc->wrap_v = FO4_RHI_WRAP_CLAMP;
+    desc->wrap_w = FO4_RHI_WRAP_CLAMP;
+}
+
+int fo4_rhi_sampler_descriptor_initialize(fo4_rhi_context* ctx, uint32_t slot, const fo4_rhi_sampler_desc* desc) {
+    if (!ctx || !desc || slot >= FO4_RHI_MAX_SAMPLER_DESCRIPTORS) {
+        return -1;
+    }
+    if ((uint32_t)desc->min_filter > (uint32_t)FO4_RHI_FILTER_LINEAR ||
+        (uint32_t)desc->mag_filter > (uint32_t)FO4_RHI_FILTER_LINEAR ||
+        (uint32_t)desc->mip_filter > (uint32_t)FO4_RHI_MIP_LINEAR ||
+        (uint32_t)desc->wrap_u > (uint32_t)FO4_RHI_WRAP_BORDER ||
+        (uint32_t)desc->wrap_v > (uint32_t)FO4_RHI_WRAP_BORDER ||
+        (uint32_t)desc->wrap_w > (uint32_t)FO4_RHI_WRAP_BORDER) {
+        return -2;
+    }
+#if defined(__SWITCH__)
+    DkSampler sampler;
+    dkSamplerDefaults(&sampler);
+    sampler.minFilter = (desc->min_filter == FO4_RHI_FILTER_LINEAR) ? DkFilter_Linear : DkFilter_Nearest;
+    sampler.magFilter = (desc->mag_filter == FO4_RHI_FILTER_LINEAR) ? DkFilter_Linear : DkFilter_Nearest;
+    sampler.mipFilter = (desc->mip_filter == FO4_RHI_MIP_LINEAR) ? DkMipFilter_Linear
+                      : (desc->mip_filter == FO4_RHI_MIP_NEAREST) ? DkMipFilter_Nearest
+                      : DkMipFilter_None;
+    sampler.wrapMode[0] = fo4_rhi_to_dk_wrap(desc->wrap_u);
+    sampler.wrapMode[1] = fo4_rhi_to_dk_wrap(desc->wrap_v);
+    sampler.wrapMode[2] = fo4_rhi_to_dk_wrap(desc->wrap_w);
+    dkSamplerDescriptorInitialize(&ctx->sampler_descs[slot], &sampler);
+#else
+    (void)slot;
+#endif
+    ctx->sampler_desc_valid_mask |= (1u << slot);
+    return 0;
+}
+
+int fo4_rhi_bind_descriptor_sets(fo4_rhi_context* ctx, uint32_t image_count, uint32_t sampler_count) {
+    if (!ctx || !ctx->frame_open) {
+        return -1;
+    }
+    if (image_count > FO4_RHI_MAX_IMAGE_DESCRIPTORS || sampler_count > FO4_RHI_MAX_SAMPLER_DESCRIPTORS ||
+        (image_count == 0u && sampler_count == 0u)) {
+        return -2;
+    }
+    if (image_count > 0u) {
+        const uint32_t need = (1u << image_count) - 1u;
+        if ((ctx->image_desc_valid_mask & need) != need) {
+            return -3;
+        }
+    }
+    if (sampler_count > 0u) {
+        const uint32_t need = (1u << sampler_count) - 1u;
+        if ((ctx->sampler_desc_valid_mask & need) != need) {
+            return -4;
+        }
+    }
+#if defined(__SWITCH__)
+    if (image_count > 0u) {
+        dkCmdBufPushData(ctx->cmd_buf, ctx->desc_gpu_addr, ctx->image_descs, image_count * (uint32_t)sizeof(DkImageDescriptor));
+    }
+    if (sampler_count > 0u) {
+        dkCmdBufPushData(ctx->cmd_buf, ctx->desc_gpu_addr + ctx->sampler_desc_offset, ctx->sampler_descs, sampler_count * (uint32_t)sizeof(DkSamplerDescriptor));
+    }
+    dkCmdBufBarrier(ctx->cmd_buf, DkBarrier_None, DkInvalidateFlags_Descriptors);
+    if (image_count > 0u) {
+        dkCmdBufBindImageDescriptorSet(ctx->cmd_buf, ctx->desc_gpu_addr, image_count);
+    }
+    if (sampler_count > 0u) {
+        dkCmdBufBindSamplerDescriptorSet(ctx->cmd_buf, ctx->desc_gpu_addr + ctx->sampler_desc_offset, sampler_count);
+    }
+#endif
+    return 0;
+}
+
+int fo4_rhi_bind_texture_slot(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, uint32_t slot, uint32_t image_slot, uint32_t sampler_slot) {
+    if (!ctx || !ctx->frame_open || slot >= 32u ||
+        image_slot >= FO4_RHI_MAX_IMAGE_DESCRIPTORS || sampler_slot >= FO4_RHI_MAX_SAMPLER_DESCRIPTORS) {
+        return -1;
+    }
+    if ((ctx->image_desc_valid_mask & (1u << image_slot)) == 0u ||
+        (ctx->sampler_desc_valid_mask & (1u << sampler_slot)) == 0u) {
+        return -2;
+    }
+#if defined(__SWITCH__)
+    const DkResHandle handle = dkMakeTextureHandle(image_slot, sampler_slot);
+    dkCmdBufBindTextures(ctx->cmd_buf, fo4_rhi_to_dk_stage(stage), slot, &handle, 1u);
+#else
+    (void)stage;
+#endif
+    return 0;
+}
+
+int fo4_rhi_bind_image_slot(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, uint32_t slot, uint32_t image_slot) {
+    if (!ctx || !ctx->frame_open || slot >= 32u || image_slot >= FO4_RHI_MAX_IMAGE_DESCRIPTORS) {
+        return -1;
+    }
+    if ((ctx->image_desc_valid_mask & (1u << image_slot)) == 0u) {
+        return -2;
+    }
+#if defined(__SWITCH__)
+    const DkResHandle handle = dkMakeImageHandle(image_slot);
+    dkCmdBufBindImages(ctx->cmd_buf, fo4_rhi_to_dk_stage(stage), slot, &handle, 1u);
+#else
+    (void)stage;
+#endif
+    return 0;
+}
+
+int fo4_rhi_bind_vertex_attribs(fo4_rhi_context* ctx, const fo4_rhi_vertex_attrib* attribs, uint32_t attrib_count, const uint32_t* buffer_strides, uint32_t buffer_count) {
+    if (!ctx || !ctx->frame_open || !attribs || !buffer_strides ||
+        attrib_count == 0u || attrib_count > FO4_RHI_MAX_VERTEX_ATTRIBS ||
+        buffer_count == 0u || buffer_count > FO4_RHI_MAX_VERTEX_BUFFERS) {
+        return -1;
+    }
+    for (uint32_t i = 0u; i < attrib_count; ++i) {
+        if (attribs[i].location != i || attribs[i].components < 1u || attribs[i].components > 4u ||
+            attribs[i].buffer_id >= buffer_count || attribs[i].offset > 0x3FFFu) {
+            return -2;
+        }
+    }
+    for (uint32_t i = 0u; i < buffer_count; ++i) {
+        if (buffer_strides[i] == 0u) {
+            return -2;
+        }
+    }
+#if defined(__SWITCH__)
+    DkVtxAttribState states[FO4_RHI_MAX_VERTEX_ATTRIBS];
+    DkVtxBufferState bufs[FO4_RHI_MAX_VERTEX_BUFFERS];
+    memset(states, 0, sizeof(states));
+    memset(bufs, 0, sizeof(bufs));
+    for (uint32_t i = 0u; i < attrib_count; ++i) {
+        DkVtxAttribSize sz = DkVtxAttribSize_4x32;
+        switch (attribs[i].components) {
+            case 1u: sz = DkVtxAttribSize_1x32; break;
+            case 2u: sz = DkVtxAttribSize_2x32; break;
+            case 3u: sz = DkVtxAttribSize_3x32; break;
+            default: sz = DkVtxAttribSize_4x32; break;
+        }
+        states[i].bufferId = attribs[i].buffer_id;
+        states[i].isFixed = 0u;
+        states[i].offset = attribs[i].offset;
+        states[i].size = sz;
+        states[i].type = DkVtxAttribType_Float;
+        states[i].isBgra = 0u;
+    }
+    for (uint32_t i = 0u; i < buffer_count; ++i) {
+        bufs[i].stride = buffer_strides[i];
+        bufs[i].divisor = 0u;
+    }
+    dkCmdBufBindVtxAttribState(ctx->cmd_buf, states, attrib_count);
+    dkCmdBufBindVtxBufferState(ctx->cmd_buf, bufs, buffer_count);
+#endif
+    return 0;
+}
+
+int fo4_rhi_draw_shader_pair(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, const fo4_rhi_shader* ps, uint32_t vertex_count, uint32_t first_vertex) {
+    if (!ctx || !ctx->frame_open || !vs || !ps || vertex_count == 0u) {
+        return -1;
+    }
+    if (fo4_rhi_bind_shaders(ctx, vs, ps) != 0) {
+        return -2;
+    }
+    return fo4_rhi_draw(ctx, vertex_count, first_vertex);
 }
 
 int fo4_rhi_bind_constant_buffer(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, uint32_t slot, const fo4_rhi_buffer* cb) {
@@ -266,6 +552,22 @@ int fo4_rhi_init(const fo4_rhi_config* cfg, fo4_rhi_context** out_ctx) {
     }
     dkCmdBufAddMemory(ctx->cmd_buf, ctx->cmd_mem, 0, ctx->cfg.cmd_mem_bytes);
 
+    /* Image/sampler descriptor sets live in their own GPU-visible memblock. */
+    _Static_assert(sizeof(DkImageDescriptor) == 32u, "unexpected DkImageDescriptor size");
+    _Static_assert(sizeof(DkSamplerDescriptor) == 32u, "unexpected DkSamplerDescriptor size");
+    const uint32_t image_set_bytes = FO4_RHI_MAX_IMAGE_DESCRIPTORS * (uint32_t)sizeof(DkImageDescriptor);
+    ctx->sampler_desc_offset = (image_set_bytes + DK_SAMPLER_DESCRIPTOR_ALIGNMENT - 1u) & ~(uint32_t)(DK_SAMPLER_DESCRIPTOR_ALIGNMENT - 1u);
+    uint32_t desc_total = ctx->sampler_desc_offset + FO4_RHI_MAX_SAMPLER_DESCRIPTORS * (uint32_t)sizeof(DkSamplerDescriptor);
+    desc_total = (desc_total + DK_MEMBLOCK_ALIGNMENT - 1u) & ~(uint32_t)(DK_MEMBLOCK_ALIGNMENT - 1u);
+    dkMemBlockMakerDefaults(&mb_maker, ctx->device, desc_total);
+    mb_maker.flags = DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached;
+    ctx->desc_mem = dkMemBlockCreate(&mb_maker);
+    if (!ctx->desc_mem) {
+        fo4_rhi_shutdown(ctx);
+        return -10;
+    }
+    ctx->desc_gpu_addr = dkMemBlockGetGpuAddr(ctx->desc_mem);
+
     DkImageLayoutMaker lm;
     dkImageLayoutMakerDefaults(&lm, ctx->device);
     lm.flags = DkImageFlags_UsageRender | DkImageFlags_UsagePresent | DkImageFlags_HwCompression;
@@ -323,6 +625,27 @@ int fo4_rhi_begin_frame(fo4_rhi_context* ctx, float r, float g, float b, float a
     const DkImageView* color_views[1] = { &color_view };
     dkCmdBufBindRenderTargets(ctx->cmd_buf, color_views, 1, NULL);
 
+    DkViewport viewport = { 0.0f, 0.0f, (float)ctx->cfg.width, (float)ctx->cfg.height, 0.0f, 1.0f };
+    DkScissor scissor = { 0u, 0u, ctx->cfg.width, ctx->cfg.height };
+    dkCmdBufSetViewports(ctx->cmd_buf, 0u, &viewport, 1u);
+    dkCmdBufSetScissors(ctx->cmd_buf, 0u, &scissor, 1u);
+
+    DkRasterizerState rasterizer;
+    dkRasterizerStateDefaults(&rasterizer);
+    rasterizer.cullMode = DkFace_None; /* bring-up: accept either winding */
+    DkColorState color_state;
+    dkColorStateDefaults(&color_state);
+    DkColorWriteState color_write;
+    dkColorWriteStateDefaults(&color_write);
+    DkDepthStencilState depth_stencil;
+    dkDepthStencilStateDefaults(&depth_stencil);
+    depth_stencil.depthTestEnable = 0u;
+    depth_stencil.depthWriteEnable = 0u;
+    dkCmdBufBindRasterizerState(ctx->cmd_buf, &rasterizer);
+    dkCmdBufBindColorState(ctx->cmd_buf, &color_state);
+    dkCmdBufBindColorWriteState(ctx->cmd_buf, &color_write);
+    dkCmdBufBindDepthStencilState(ctx->cmd_buf, &depth_stencil);
+
     float clear_rgba[4] = { r, g, b, a };
     dkCmdBufClearColor(ctx->cmd_buf, 0, DkColorMask_RGBA, clear_rgba);
 #else
@@ -376,6 +699,9 @@ void fo4_rhi_shutdown(fo4_rhi_context* ctx) {
     }
     if (ctx->cmd_buf) {
         dkCmdBufDestroy(ctx->cmd_buf);
+    }
+    if (ctx->desc_mem) {
+        dkMemBlockDestroy(ctx->desc_mem);
     }
     if (ctx->gpu_mem) {
         dkMemBlockDestroy(ctx->gpu_mem);

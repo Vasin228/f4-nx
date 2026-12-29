@@ -18,6 +18,7 @@
 #include "../crt_compat/fo4_crt_bridge.h"
 #include "../pe_loader/fo4_pe_loader.h"
 #include "../rhi_deko3d/fo4_rhi.h"
+#include "../rhi_deko3d/fo4_shader_pack.h"
 #include "../win32_compat/fo4_input_time.h"
 #include "../win32_compat/fo4_win32_core.h"
 #include "../win32_compat/fo4_win32_io.h"
@@ -38,9 +39,34 @@ static void log_line(fo4_handle_t logh, const char* msg) {
     fo4_write_file(logh, msg, (fo4_dword_t)strlen(msg), &written);
 }
 
+/* p031 draw: real Fallout 4 VS (shader index 3642) + PS (index 3647) from
+ * the F4SH pack. The pair expects: VS inputs location 0 = vec4 position and
+ * location 1 = vec2 uv (stride 24 B), VS output location 1 = uv, and PS
+ * sampling the combined t0s0 handle (image descriptor 0 + sampler 0). */
+#define FO4_DRAW_VS_FXP_OFFSET 0xBBED40u
+#define FO4_DRAW_PS_FXP_OFFSET 0xBC0D44u
+#define FO4_DRAW_TEX_DIM 32u
+
+static const float g_draw_quad[6][6] = {
+    { -0.8f, -0.8f, 0.5f, 1.0f, 0.0f, 0.0f },
+    {  0.8f, -0.8f, 0.5f, 1.0f, 1.0f, 0.0f },
+    {  0.8f,  0.8f, 0.5f, 1.0f, 1.0f, 1.0f },
+    { -0.8f, -0.8f, 0.5f, 1.0f, 0.0f, 0.0f },
+    {  0.8f,  0.8f, 0.5f, 1.0f, 1.0f, 1.0f },
+    { -0.8f,  0.8f, 0.5f, 1.0f, 0.0f, 1.0f },
+};
+
 int main(int argc, char** argv) {
     (void)argc;
     (void)argv;
+
+    fo4_rhi_buffer draw_vb = {0};
+    fo4_rhi_texture draw_tex = {0};
+    fo4_rhi_shader draw_vs = {0};
+    fo4_rhi_shader draw_ps = {0};
+    int draw_ready = 0;
+    uint64_t draw_ok_frames = 0;
+    uint64_t draw_fail_frames = 0;
 
     fo4_i64_t qpf = 0, t_start = 0;
     fo4_qpf(&qpf);
@@ -148,6 +174,95 @@ int main(int argc, char** argv) {
                  (unsigned long long)tex.size,
                  (unsigned long long)st0.gpu_pool_used);
         log_line(logh, line);
+
+        /* ---- p031: F4SH pack -> shaders, RGBA8 texture, descriptors ---- */
+        int vs_rc = -1, ps_rc = -1, vbuf_rc = -1, tex_rc = -1;
+        int upload_rc = -1, imgdesc_rc = -1, sampdesc_rc = -1;
+        int vs_found = 0, ps_found = 0;
+        uint32_t vs_idx = 0u, ps_idx = 0u, pack_count = 0u;
+        long vs_row = -1, ps_row = -1;
+        uint64_t vs_sz = 0u, ps_sz = 0u;
+        fo4_shader_pack pack;
+        memset(&pack, 0, sizeof(pack));
+        int pack_rc = fo4_shader_pack_load("sdmc:/switch/fo4-nx/fo4_shaders.pack", &pack);
+        pack_count = pack.count;
+        if (pack_rc == 0) {
+            const fo4_shader_entry* vs_e = fo4_shader_pack_find_by_offset(&pack, FO4_DRAW_VS_FXP_OFFSET);
+            const fo4_shader_entry* ps_e = fo4_shader_pack_find_by_offset(&pack, FO4_DRAW_PS_FXP_OFFSET);
+            if (vs_e && vs_e->stage == FO4_SHADER_STAGE_VS) {
+                const void* bytes = fo4_shader_pack_get_bytes(&pack, vs_e);
+                vs_found = 1;
+                vs_idx = vs_e->index;
+                vs_row = (long)(vs_e - pack.entries);
+                vs_sz = vs_e->data_size;
+                if (bytes) {
+                    vs_rc = fo4_rhi_create_shader_dksh(rhi, FO4_RHI_STAGE_VERT, bytes, vs_e->data_size, &draw_vs);
+                }
+            }
+            if (ps_e && ps_e->stage == FO4_SHADER_STAGE_PS) {
+                const void* bytes = fo4_shader_pack_get_bytes(&pack, ps_e);
+                ps_found = 1;
+                ps_idx = ps_e->index;
+                ps_row = (long)(ps_e - pack.entries);
+                ps_sz = ps_e->data_size;
+                if (bytes) {
+                    ps_rc = fo4_rhi_create_shader_dksh(rhi, FO4_RHI_STAGE_FRAG, bytes, ps_e->data_size, &draw_ps);
+                }
+            }
+            fo4_shader_pack_free(&pack);
+        }
+        vbuf_rc = fo4_rhi_create_buffer(rhi, sizeof(g_draw_quad), g_draw_quad, &draw_vb);
+        tex_rc = fo4_rhi_create_texture_2d(rhi, FO4_DRAW_TEX_DIM, FO4_DRAW_TEX_DIM, 1u, FO4_RHI_FMT_RGBA8_UNORM, &draw_tex);
+        if (tex_rc == 0) {
+            uint32_t rgba8[FO4_DRAW_TEX_DIM * FO4_DRAW_TEX_DIM];
+            for (uint32_t y = 0u; y < FO4_DRAW_TEX_DIM; ++y) {
+                for (uint32_t x = 0u; x < FO4_DRAW_TEX_DIM; ++x) {
+                    const uint32_t qx = x / (FO4_DRAW_TEX_DIM / 2u);
+                    const uint32_t qy = y / (FO4_DRAW_TEX_DIM / 2u);
+                    uint32_t argb = 0xFF000000u; /* opaque black */
+                    if (x < 2u || y < 2u || x >= FO4_DRAW_TEX_DIM - 2u || y >= FO4_DRAW_TEX_DIM - 2u) {
+                        argb = 0xFFFFFFFFu; /* white border */
+                    } else if (qx == 0u && qy == 0u) {
+                        argb = 0xFF0000FFu; /* red */
+                    } else if (qx == 1u && qy == 0u) {
+                        argb = 0xFF00FF00u; /* green */
+                    } else if (qx == 0u && qy == 1u) {
+                        argb = 0xFFFF0000u; /* blue */
+                    } else {
+                        argb = 0xFF00FFFFu; /* yellow */
+                    }
+                    rgba8[y * FO4_DRAW_TEX_DIM + x] = argb;
+                }
+            }
+            upload_rc = fo4_rhi_upload_texture_rgba8(rhi, &draw_tex, rgba8, FO4_DRAW_TEX_DIM * 4u);
+            imgdesc_rc = fo4_rhi_image_descriptor_initialize(rhi, 0u, &draw_tex);
+            fo4_rhi_sampler_desc sdesc;
+            fo4_rhi_sampler_desc_defaults(&sdesc);
+            sdesc.min_filter = FO4_RHI_FILTER_LINEAR;
+            sdesc.mag_filter = FO4_RHI_FILTER_LINEAR;
+            sdesc.wrap_u = FO4_RHI_WRAP_CLAMP;
+            sdesc.wrap_v = FO4_RHI_WRAP_CLAMP;
+            sdesc.wrap_w = FO4_RHI_WRAP_CLAMP;
+            sampdesc_rc = fo4_rhi_sampler_descriptor_initialize(rhi, 0u, &sdesc);
+        }
+        draw_ready = (pack_rc == 0 && vs_found && ps_found && vs_rc == 0 && ps_rc == 0 &&
+                      vbuf_rc == 0 && tex_rc == 0 && upload_rc == 0 && imgdesc_rc == 0 &&
+                      sampdesc_rc == 0) ? 1 : 0;
+        {
+            char dline[512];
+            snprintf(dline, sizeof(dline),
+                     "[RHI-DRAW] pack_rc=%d count=%u vs{idx=%u,row=%ld,off=%u,stage=%u,sz=%llu,rc=%d} "
+                     "ps{idx=%u,row=%ld,off=%u,stage=%u,sz=%llu,rc=%d} vbuf_rc=%d tex_rc=%d tex_bytes=%llu "
+                     "upload_rc=%d imgdesc_rc=%d sampdesc_rc=%d ready=%d\n",
+                     pack_rc, pack_count,
+                     vs_idx, vs_row, FO4_DRAW_VS_FXP_OFFSET, FO4_SHADER_STAGE_VS,
+                     (unsigned long long)vs_sz, vs_rc,
+                     ps_idx, ps_row, FO4_DRAW_PS_FXP_OFFSET, FO4_SHADER_STAGE_PS,
+                     (unsigned long long)ps_sz, ps_rc,
+                     vbuf_rc, tex_rc, (unsigned long long)draw_tex.size,
+                     upload_rc, imgdesc_rc, sampdesc_rc, draw_ready);
+            log_line(logh, dline);
+        }
     } else {
         snprintf(line, sizeof(line), "[RHI] init rc=%d\n", rhi_rc);
         log_line(logh, line);
@@ -156,14 +271,55 @@ int main(int argc, char** argv) {
 
     if (rhi_rc == 0) {
         fo4_xinput_state xst;
+        int first_draw_logged = 0;
         while (appletMainLoop()) {
             if (fo4_xinput_get_state(0u, &xst) == FO4_ERROR_SUCCESS &&
                 (xst.Gamepad.wButtons & FO4_XINPUT_GAMEPAD_START)) {
                 break;
             }
             if (fo4_rhi_begin_frame(rhi, cr, cg, cb, 1.0f) == 0) {
+                if (draw_ready) {
+                    static const fo4_rhi_vertex_attrib draw_attribs[2] = {
+                        { .location = 0u, .buffer_id = 0u, .offset = 0u,  .components = 4u },
+                        { .location = 1u, .buffer_id = 0u, .offset = 16u, .components = 2u },
+                    };
+                    static const uint32_t draw_strides[1] = { 24u };
+                    int desc_rc = fo4_rhi_bind_descriptor_sets(rhi, 1u, 1u);
+                    int texslot_rc = fo4_rhi_bind_texture_slot(rhi, FO4_RHI_STAGE_FRAG, 0u, 0u, 0u);
+                    int attrib_rc = fo4_rhi_bind_vertex_attribs(rhi, draw_attribs, 2u, draw_strides, 1u);
+                    int vbind_rc = fo4_rhi_bind_vertex_buffer(rhi, &draw_vb, 0u, (uint32_t)sizeof(g_draw_quad));
+                    int draw_rc = -99;
+                    if (desc_rc == 0 && texslot_rc == 0 && attrib_rc == 0 && vbind_rc == 0) {
+                        draw_rc = fo4_rhi_draw_shader_pair(rhi, &draw_vs, &draw_ps, 6u, 0u);
+                    }
+                    if (!first_draw_logged) {
+                        char dline[512];
+                        snprintf(dline, sizeof(dline),
+                                 "[RHI-DRAW] frame bind_desc_rc=%d tex_slot_rc=%d attrib_rc=%d vbuf_bind_rc=%d draw_rc=%d\n",
+                                 desc_rc, texslot_rc, attrib_rc, vbind_rc, draw_rc);
+                        log_line(logh, dline);
+                        first_draw_logged = 1;
+                    }
+                    if (draw_rc == 0) {
+                        draw_ok_frames++;
+                    } else {
+                        draw_fail_frames++;
+                    }
+                }
                 fo4_rhi_end_frame(rhi);
             }
+        }
+        {
+            char dline[512];
+            fo4_rhi_stats dst;
+            fo4_rhi_get_stats(rhi, &dst);
+            snprintf(dline, sizeof(dline),
+                     "[RHI-DRAW] frames_presented=%llu draw_ok_frames=%llu draw_fail_frames=%llu ready=%d\n",
+                     (unsigned long long)dst.frames_presented,
+                     (unsigned long long)draw_ok_frames,
+                     (unsigned long long)draw_fail_frames,
+                     draw_ready);
+            log_line(logh, dline);
         }
         fo4_rhi_stats st;
         fo4_rhi_get_stats(rhi, &st);

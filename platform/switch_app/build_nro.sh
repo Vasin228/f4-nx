@@ -32,10 +32,12 @@ SRCS=(
   "$ROOT/platform/win32_compat/fo4_win32_core.c"
   "$ROOT/platform/win32_compat/fo4_win32_io.c"
   "$ROOT/platform/win32_compat/fo4_input_time.c"
-  "$ROOT/platform/crt_compat/fo4_crt_bridge.c"
   "$ROOT/platform/win32_compat/fo4_win32_extra.c"
+  "$ROOT/platform/crt_compat/fo4_crt_bridge.c"
   "$ROOT/platform/crt_compat/fo4_crt_abi.c"
   "$ROOT/platform/rhi_deko3d/fo4_rhi.c"
+  "$ROOT/platform/rhi_deko3d/fo4_shader_pack.c"
+  "$ROOT/platform/rhi_deko3d/fo4_dx11_shim.c"
 )
 
 OBJS=()

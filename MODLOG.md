@@ -35,8 +35,29 @@
 | Part 28 | `p028-win32-coff-shim` | Verified & Pushed | Built AArch64 COFF shim `platform/win32_compat/fo4_win32_coff_shim.c` (`SHIM_COFF_CC=OK`, `1,383` B, `-Wall -Wextra -Werror`) and verified with `tools/verify_boot_shim_link.py`: **`win32_boot_remaining = 0` (`10/10` Win32 boot imports routed cleanly to `fo4_*` runtime!)** |
 | Part 29 | `p029-full-coff-shims` | Verified & Pushed | Expanded `fo4_win32_coff_shim.c` (`7.7 KB`) + added `fo4_disabled_middleware.c` (`3.3 KB`, `55` disabled `Bink2`/`GFSDK`/`SteamAPI`/`WinHttp`/`Flex` symbols), both `-Wall -Wextra -Werror` AArch64 COFF **OK**; full `25,013`-object `lld-link-18` dry-run (`10.8 s`): real unresolved `other_c_or_win32` dropped **`328 -> 214` (`-114` symbols in one shot!)** (`77` `fo4_*` refs ready to link) |
 | Part 30 | `p030-win32-crt-batch` | Verified & Pushed | **Audit correction**: `/demangle:no` real surface = **264,206 undef** (**252,174 mangled C++**, 9,711 DAT, 1,372 FUN, 623 `__imp_*`, 152 `fo4_*`, 106 newlib, 42 third-party, 13 game/optional, **11 MSVC CRT + 2 RHI actionable**; 165 inherent dups); added `fo4_win32_abi.h` + `fo4_win32_fs_sync.{h,c}` (FS enum/info/attributes/drives/user/module/FILETIME/TZ), mutex/semaphore/threads in `io.c`, misc in `extra.c`, WSA/X3DAudio/HID/NVTX in middleware, new **`fo4_crt_abi.c`** (39 exports); host tests all PASS; boot-chain honestly **679 mangled / 746 undef** with `win32_boot_remaining=0` |
+| Part 31 | `p031-rhi-descriptors` | Verified locally; HW pending | Image/sampler descriptor sets + RGBA8 upload + vertex attribs/draw pair in `fo4_rhi`; `fo4_dx11_shim.{h,c}` (D3D11/DXGI -> fo4_rhi, COFF-compilable); `main.c` draws real VS idx 3642 + PS idx 3647 from F4SH on a 32x32 RGBA8 texture; host test PASS; NRO **630,840 B** SHA256 `D2AF96E4...37F8`; dry-run 25,015 objs, **plain actionable 11** (MSVC CRT only, RHI 0) |
 
 ---
+
+---
+
+## `2026-12-30` — Part 31 (`p031-rhi-descriptors`): Image/Sampler Descriptor Sets, D3D11/DXGI Entry Shim, Real F4SH VS/PS Draw (local + build verified; HW pending)
+
+- **RHI (`platform/rhi_deko3d/fo4_rhi.{h,c}`)**:
+  - 4 KB descriptor `DkMemBlock`: 8 x 32 B `DkImageDescriptor` @0, 8 x 32 B `DkSamplerDescriptor` @256-aligned; `_Static_assert` sizes 32/32.
+  - `fo4_rhi_create_texture_2d_ex` + `FO4_RHI_TEX_USAGE_SAMPLED` (maps to `DkImageFlags_Usage2DEngine`) / `RENDER` / `LOAD_STORE`; `fo4_rhi_upload_texture_rgba8` (GPU-pool staging buffer -> `dkCmdBufCopyBufferToImage` -> barrier, standalone or inside an open frame); `fo4_rhi_image_descriptor_initialize`, `fo4_rhi_sampler_desc_defaults`, `fo4_rhi_sampler_descriptor_initialize`, `fo4_rhi_bind_descriptor_sets` (`dkCmdBufPushData` + `DkInvalidateFlags_Descriptors` + `dkCmdBufBindImageDescriptorSet`/`SamplerDescriptorSet`), `fo4_rhi_bind_texture_slot` (`dkMakeTextureHandle`), `fo4_rhi_bind_image_slot`, `fo4_rhi_bind_vertex_attribs` (float32 1..4 components, per-buffer stride), `fo4_rhi_draw_shader_pair`.
+  - `fo4_rhi_begin_frame` sets default viewport/scissor + rasterizer (cull none) / color state / color write / depth-stencil (depth test+write off).
+- **D3D11/DXGI entry shim (`platform/rhi_deko3d/fo4_dx11_shim.{h,c}`, new)**:
+  - Plain-C `D3D11CreateDeviceAndSwapChain` reads Width/Height from `DXGI_SWAP_CHAIN_DESC`, lazily calls `fo4_rhi_init` (64 MiB GPU pool, 4 MiB cmd mem), returns COM-like device/context/swapchain stubs and feature level `0xB000`.
+  - `CreateDXGIFactory` returns a COM-like factory stub (IUnknown slots real, 125 stub slots return `E_NOTIMPL`). Helpers: `fo4_dx11_shim_get_rhi`, `fo4_dx11_shim_get_swap_size`, `fo4_dx11_shim_shutdown`.
+  - No `<string.h>` (local copy/zero helpers) so it compiles as the 4th AArch64 COFF shim: dry-run now **25,015 objs, 264,206 undef, `rhi_dx11_pending = 0`, `fo4_runtime_refs = 154`, plain actionable remaining = 11 (MSVC CRT only)**.
+- **Switch bring-up (`platform/switch_app/main.c`, `build_nro.sh`)**:
+  - Loads `sdmc:/switch/fo4-nx/fo4_shaders.pack`; real VS index 3642 (row 3608, fxp offset `0xBBED40`, 512 B) + PS index 3647 (row 3613, offset `0xBC0D44`, 512 B); 6-vertex NDC quad (±0.8), stride 24 B (vec4 @0, vec2 @16); 32x32 RGBA8 texture (white border + red/green/blue/yellow quadrants) uploaded; image slot 0 + linear/clamp sampler slot 0; per-frame binding + `fo4_rhi_draw_shader_pair`; logs `[RHI-DRAW] ...`.
+  - Without the pack the app logs `pack_rc=-2 count=0 ... ready=0` and keeps presenting clear-only frames; PE/DAT/BC7 logs and `+` exit unchanged.
+  - `build_nro.sh` SRCS adds `fo4_shader_pack.c`, `fo4_dx11_shim.c` (plus p030 `fo4_win32_extra.c`, `fo4_crt_abi.c`).
+- **Local verification**: host `test_rhi_descriptors.c` PASS (`RHI_CORE_TEST_OK`, `PAIR_OK count=3893 vs{idx=3642,row=3608,off=12315968,sz=512} ps{idx=3647,row=3613,off=12324164,sz=512}`, `DX11_SHIM_TEST_OK`); p030 host tests all PASS; devkitA64 `-Wall -Wextra -Werror` sweep (11 files) clean; `build_nro.sh` exit 0 -> `fo4-nx.nro` **630,840 B**, **`SHA256=D2AF96E4A0DC8B953AD4C7A092F5F01FDD83E61104AAF8586B8B9F474B0537F8`**. SD pack `fo4_shaders.pack` = 12,865,280 B, `SHA256=E6CC893B3A6E035C14B3A3E9FC3C632A931C1C12102B719DDA8670DE907D0515` (must be copied manually to `sdmc:/switch/fo4-nx/fo4_shaders.pack`).
+- **Hardware verification pending**: console TCP 4150 accepted but HTTP returned empty replies; `discover.py --json` reported not found (likely asleep). Planned proof: `[RHI-DRAW] pack_rc=0 ... ready=1`, `frame ... draw_rc=0`, `frames_presented=N draw_ok_frames=N draw_fail_frames=0 ready=1`, `[RHI] shutdown frames=N`, plus screenshot of the 4-color quad.
+- **Next step (`p031b`)**: wake console; deploy NRO (+ pack if hash differs) via `discover.py --json` + REST `curl.exe -T`; launch via Title Override (`POST /process/launch_nro`); read `sdmc:/switch/fo4-nx/bringup.log`; capture screenshot; record results here/HANDOFF.
 
 ---
 

@@ -4,7 +4,7 @@ Full-game AArch64 COFF link dry-run for fo4-nx (runs natively inside WSL).
 
 Links all compiled .obj files in /home/vasin/.cache/fo4-nx-obj with
 build/link/aliases_all.rsp (385K /alternatename: aliases) plus the three COFF
-shims (Win32, disabled middleware, MSVC CRT ABI) using:
+shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry) using:
 
     lld-link-18 /machine:arm64 /dll /noentry /nodefaultlib /force:multiple /errorlimit:0 /demangle:no
 
@@ -42,6 +42,7 @@ SHIM_SRCS = [
     ("platform/win32_compat/fo4_win32_coff_shim.c", "win32_compat", "/tmp/fo4_win32_coff_shim.obj"),
     ("platform/win32_compat/fo4_disabled_middleware.c", "win32_compat", "/tmp/fo4_disabled_middleware.obj"),
     ("platform/crt_compat/fo4_crt_abi.c", "crt_compat", "/tmp/fo4_crt_abi.obj"),
+    ("platform/rhi_deko3d/fo4_dx11_shim.c", "rhi_deko3d", "/tmp/fo4_dx11_shim.obj"),
 ]
 
 # Names that clang/MSVC treat as builtins on the Windows target; the COFF build
@@ -222,9 +223,9 @@ def main() -> int:
     imp_total = buckets.get("dllimport_imp", 0)
     imp_mangled = sum(1 for s in by_bucket.get("dllimport_imp", []) if s.startswith("__imp_?"))
     md = [
-        "# Full-Game AArch64 COFF Link Dry-Run Audit (p030, /demangle:no)",
+        "# Full-Game AArch64 COFF Link Dry-Run Audit (p030/p031, /demangle:no)",
         "",
-        f"- Objects linked: **{len(objs):,}** (25,011 cached game .obj + 3 COFF shims: Win32, disabled middleware, MSVC CRT ABI)",
+        f"- Objects linked: **{len(objs):,}** (25,011 cached game .obj + {len(shims)} COFF shims: Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry)",
         "- Alias file: build/link/aliases_all.rsp (385,018 /alternatename: rules) + 6 builtin aliases",
         f"- lld-link-18 /machine:arm64 /demangle:no time: **{link_sec} s** (exit {proc.returncode})",
         f"- Unique undefined symbols: **{len(undef_set):,}**",
@@ -234,6 +235,9 @@ def main() -> int:
         "> regex captured only the first demangled word (bool, void, class, ...), collapsing 252,174",
         "> distinct mangled C++ symbols into 19 tokens and falsely reporting cpp_mangled = 0.",
         "> This audit runs with /demangle:no and stores the complete symbol name.",
+        ">",
+        "> **p031 update**: the 4th COFF shim (fo4_dx11_shim.c) satisfies D3D11CreateDeviceAndSwapChain and",
+        "> CreateDXGIFactory, so rhi_dx11_pending is 0; its fo4_rhi_* refs are counted under fo4_runtime_refs.",
         "",
         "## Undefined Symbols by Category",
         "",
@@ -246,7 +250,7 @@ def main() -> int:
         f"| {BT}crt_newlib{BT} | **{buckets.get('crt_newlib', 0):,}** | standard C/POSIX/libm provided by newlib + libm at the real Switch ELF link |",
         f"| {BT}third_party_static{BT} | **{buckets.get('third_party_static', 0):,}** | zlib/libpng/PCRE/Rijndael symbols in not-yet-compiled units |",
         f"| {BT}game_or_optional_mw{BT} | **{buckets.get('game_or_optional_mw', 0):,}** | Havok/game helpers + NVTX (disabled middleware) |",
-        f"| {BT}rhi_dx11_pending{BT} | **{buckets.get('rhi_dx11_pending', 0):,}** | D3D11CreateDeviceAndSwapChain, CreateDXGIFactory (p031) |",
+        f"| {BT}rhi_dx11_pending{BT} | **{buckets.get('rhi_dx11_pending', 0):,}** | D3D11CreateDeviceAndSwapChain / CreateDXGIFactory still undefined (0 once fo4_dx11_shim.c is linked) |",
         f"| {BT}msvc_crt_remaining{BT} | **{buckets.get('msvc_crt_remaining', 0):,}** | MSVC CRT/EH/RTTI symbols not yet implemented |",
         f"| {BT}win32_runtime_remaining{BT} | **{buckets.get('win32_runtime_remaining', 0):,}** | remaining plain Win32 APIs |",
         f"| {BT}fo4_runtime_refs{BT} | **{buckets.get('fo4_runtime_refs', 0):,}** | refs from the COFF shims to fo4_* runtime (linked in the Switch ELF) |",

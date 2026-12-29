@@ -1,8 +1,8 @@
-# Full-Game AArch64 COFF Link Dry-Run Audit (p030, /demangle:no)
+# Full-Game AArch64 COFF Link Dry-Run Audit (p030/p031, /demangle:no)
 
-- Objects linked: **25,014** (25,011 cached game .obj + 3 COFF shims: Win32, disabled middleware, MSVC CRT ABI)
+- Objects linked: **25,015** (25,011 cached game .obj + 4 COFF shims: Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry)
 - Alias file: build/link/aliases_all.rsp (385,018 /alternatename: rules) + 6 builtin aliases
-- lld-link-18 /machine:arm64 /demangle:no time: **9.4 s** (exit 1)
+- lld-link-18 /machine:arm64 /demangle:no time: **9.5 s** (exit 1)
 - Unique undefined symbols: **264,206**
 - Unique duplicate symbols (/force:multiple): **165**
 
@@ -10,6 +10,9 @@
 > regex captured only the first demangled word (bool, void, class, ...), collapsing 252,174
 > distinct mangled C++ symbols into 19 tokens and falsely reporting cpp_mangled = 0.
 > This audit runs with /demangle:no and stores the complete symbol name.
+>
+> **p031 update**: the 4th COFF shim (fo4_dx11_shim.c) satisfies D3D11CreateDeviceAndSwapChain and
+> CreateDXGIFactory, so rhi_dx11_pending is 0; its fo4_rhi_* refs are counted under fo4_runtime_refs.
 
 ## Undefined Symbols by Category
 
@@ -22,20 +25,17 @@
 | `crt_newlib` | **106** | standard C/POSIX/libm provided by newlib + libm at the real Switch ELF link |
 | `third_party_static` | **42** | zlib/libpng/PCRE/Rijndael symbols in not-yet-compiled units |
 | `game_or_optional_mw` | **13** | Havok/game helpers + NVTX (disabled middleware) |
-| `rhi_dx11_pending` | **2** | D3D11CreateDeviceAndSwapChain, CreateDXGIFactory (p031) |
+| `rhi_dx11_pending` | **0** | D3D11CreateDeviceAndSwapChain / CreateDXGIFactory still undefined (0 once fo4_dx11_shim.c is linked) |
 | `msvc_crt_remaining` | **11** | MSVC CRT/EH/RTTI symbols not yet implemented |
 | `win32_runtime_remaining` | **0** | remaining plain Win32 APIs |
-| `fo4_runtime_refs` | **152** | refs from the COFF shims to fo4_* runtime (linked in the Switch ELF) |
+| `fo4_runtime_refs` | **154** | refs from the COFF shims to fo4_* runtime (linked in the Switch ELF) |
 
-**Plain actionable remaining (Win32 + MSVC CRT + RHI) = 13**
+**Plain actionable remaining (Win32 + MSVC CRT + RHI) = 11**
 
 ## Remaining Plain Symbols
 
 ### `msvc_crt_remaining` (11)
 - `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`
-
-### `rhi_dx11_pending` (2)
-- `CreateDXGIFactory`, `D3D11CreateDeviceAndSwapChain`
 
 ### `game_or_optional_mw` (13)
 - `Actor_EquipAmmo_FUN_140dfdf90`, `Actor_GetBodyPartData_FUN_140d6fdc0`, `PTR_142c17650`, `TESObjectREFR_GetWorldspace_FUN_14040f290`, `boxShapeTypeID_DAT_145a5cfcc`, `g_1465a34b8`, `g_146a8c830`, `g_146a8c8f0`, `g_146a8c9c0`, `g_146a8cb20`, `hkGetSystemTime`, `hkMatrix3f_setMulMat3Mat3`, `pPlayerRefr_DAT_1459d6fd0`
