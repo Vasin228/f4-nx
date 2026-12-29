@@ -30,6 +30,25 @@
 | Part 23 | `p023-win32-extra-and-audit` | Verified & Pushed | Audited all `328` `other_c_or_win32` link symbols (`41` already implemented, `55` disabled optional, `2` RHI, `3` `*_FUN_*`, `227` core Win32/MSVC); implemented `platform/win32_compat/fo4_win32_extra.{h,c}` (`_Init_thread_*`, `HeapAlloc`/`Free`, `CoTaskMem*`, `Encode`/`DecodePointer`, `GetSystemInfo`, FS ops, `WideCharToMultiByte`) -> host **PASS** + **`ARM64_SWITCH_EXTRA_CC=OK`** (`-Wall -Wextra -Werror`) |
 | Part 24 | `p024-hw-log-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58` (clean `XINPUT1_3` exit + flushed log!) |
 | Part 25 | `p025-diamondnx-recon-and-grid` | Verified & Pushed | Cloned `jose-guilherme93/diamondnx` (`5cd6f379`, `CC0-1.0`, untracked in `vendor/diamondnx`); captured full `WinMain` boot chain in [BOOT_CHAIN_MAP.md](docs/BOOT_CHAIN_MAP.md) (`WinMain=FUN_140d35930`, `GameInit=FUN_140d360a0`, `InitRenderer=FUN_140d42310`, `InitGameData=FUN_140d3eff0`); renamed Switch output to **`fo4-nx.nro`** (`573,496` B, `SHA256=C6CBCAB9...2FA80`) for `hbmenu` main-grid visibility |
+| Part 26 | `p026-winmain-chain-compiled` | Verified & Pushed | Added `_time64` (`fo4_nx_compat.h`), `GetActiveWindow`/`FindWindowA`/`SetForegroundWindow` (`windows.h`), and minimal `excpt.h`; **compiled `f4blk_140d30000_6_o2.cpp` (`GameInit` `FUN_140d360a0` + `MainLoop` `FUN_140d36d50`) -> `RC=0`!** **100% of Fallout 4's real boot chain (`WinMain` -> `GameInit` -> `InitRenderer` -> `InitGameData` -> `InitStartCell` -> `MainLoop` -> `Shutdown`) is now compiled to AArch64 COFF `.obj` with exact MSVC ABI!** |
+
+---
+
+## `2026-12-30` — Part 26 (`p026-winmain-chain-compiled`): **100%** of Fallout 4's Real Boot Chain Compiled (MSVC ARM64 ABI)
+
+- **Fixes (`platform/include/`)**:
+  - `fo4_nx_compat.h`: added `_time64` declaration.
+  - `windows.h`: added `GetActiveWindow`, `FindWindowA`, `SetForegroundWindow`.
+  - `excpt.h`: added minimal `EXCEPTION_*` constants header.
+- **Full Boot Chain Verified in `/home/vasin/.cache/fo4-nx-obj/` (`25,011` `.obj` total)**:
+  - `WinMain` (`FUN_140d35930`): `src_f4staging_f4blk_140d30000_5_o2.cpp.obj` (`8,947` B)
+  - **`GameInit` (`FUN_140d360a0`, all 126 calls) + `MainLoop` (`FUN_140d36d50`)**: `src_f4staging_f4blk_140d30000_6_o2.cpp.obj` (**`RC=0`**!)
+  - `Main::Shutdown` (`FUN_140d36e50`): `src_f4staging_f4blk_140d30000_6_f4_mbstarray.cpp.obj` (`18,656` B)
+  - `Main_InitRenderer` (`FUN_140d42310`): `src_f4staging_f4blk_140d40000_2_o2.cpp.obj` (`15,919` B)
+  - `Main_InitGameData` (`FUN_140d3eff0`): `src_f4staging_f4blk_140d30000_e_o2.cpp.obj` (`12,259` B)
+  - `Main_InitStartCell` (`FUN_140d3f5c0`): `src_f4staging_f4blk_140d30000_f_o2.cpp.obj` (`9,244` B)
+- *Note*: `f4blk_142930000_7_{f5,o2}.cpp` (x64 Windows CRT `__cpuid`/`__readgsqword`/`EXCEPTION_POINTERS`) are intentionally skipped — Switch `main()` invokes `WinMain` directly.
+- **Next Step (`p027`)**: Link the `6`-unit boot chain with `lld-link-18 /machine:arm64`, bind `fo4_win32_core`/`io`/`extra` + `fo4_crt_bridge` + `fo4_rhi` (`D3D11CreateDeviceAndSwapChain` / `CreateDXGIFactory`), and advance toward our first real `WinMain` execution (`P2`)!
 
 ---
 

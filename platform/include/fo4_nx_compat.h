@@ -166,6 +166,7 @@ static inline int wcscat_s(wchar_t* dest, size_t destsz, const wchar_t* src) {
 #define _TIME64_T_DEFINED
 typedef int64_t __time64_t;
 #endif
+__time64_t _time64(__time64_t* timer);
 
 static inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, b); }
 static inline int _strnicmp(const char* a, const char* b, size_t n) { return strncasecmp(a, b, n); }
