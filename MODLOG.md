@@ -31,6 +31,19 @@
 | Part 24 | `p024-hw-log-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58` (clean `XINPUT1_3` exit + flushed log!) |
 | Part 25 | `p025-diamondnx-recon-and-grid` | Verified & Pushed | Cloned `jose-guilherme93/diamondnx` (`5cd6f379`, `CC0-1.0`, untracked in `vendor/diamondnx`); captured full `WinMain` boot chain in [BOOT_CHAIN_MAP.md](docs/BOOT_CHAIN_MAP.md) (`WinMain=FUN_140d35930`, `GameInit=FUN_140d360a0`, `InitRenderer=FUN_140d42310`, `InitGameData=FUN_140d3eff0`); renamed Switch output to **`fo4-nx.nro`** (`573,496` B, `SHA256=C6CBCAB9...2FA80`) for `hbmenu` main-grid visibility |
 | Part 26 | `p026-winmain-chain-compiled` | Verified & Pushed | Added `_time64` (`fo4_nx_compat.h`), `GetActiveWindow`/`FindWindowA`/`SetForegroundWindow` (`windows.h`), and minimal `excpt.h`; **compiled `f4blk_140d30000_6_o2.cpp` (`GameInit` `FUN_140d360a0` + `MainLoop` `FUN_140d36d50`) -> `RC=0`!** **100% of Fallout 4's real boot chain (`WinMain` -> `GameInit` -> `InitRenderer` -> `InitGameData` -> `InitStartCell` -> `MainLoop` -> `Shutdown`) is now compiled to AArch64 COFF `.obj` with exact MSVC ABI!** |
+| Part 27 | `p027-boot-chain-link` | Verified & Pushed | Verified 6-unit Fallout 4 boot-chain link via `tools/check_boot_link.py` (`lld-link-18 /machine:arm64`): only `24` `DAT_*`, `20` `FUN_*`, `5` CRT, and **`10` real Win32 imports**; implemented all remaining boot-chain Win32 helpers (`CoInitialize`, `CoUninitialize`, `FindWindowA`, `GetActiveWindow`, `SetForegroundWindow`, `SetUnhandledExceptionFilter`, `PeekMessageA`, `TranslateMessage`, `DispatchMessageA`) in `fo4_win32_extra.{h,c}` (**PASS** + **`ARM64_SWITCH_EXTRA_CC=OK`**) |
+
+---
+
+## `2026-12-30` — Part 27 (`p027-boot-chain-link`): 6-Unit Boot-Chain Link & All Win32 Boot Imports Closed
+
+- **Boot-Chain Link Verification (`tools/check_boot_link.py`)**:
+  - Linked all 6 real boot-chain `.obj` files (`WinMain`, `GameInit`/`MainLoop`, `Main::Shutdown`, `Main_InitRenderer`, `Main_InitGameData`, `Main_InitStartCell`) with `lld-link-18 /machine:arm64 /errorlimit:0`.
+  - Exact remaining surface: `24` `DAT_*` (inside `fo4_pe_loader`), `20` `FUN_*` (inside `25,011` `.obj` cache), `5` CRT (`atexit`, `memcpy`, `strlen`, `strnlen`, etc.), and **`10` Win32 APIs** (`Sleep` already implemented + 9 added below).
+- **Implemented (`platform/win32_compat/fo4_win32_extra.{h,c}`)**:
+  - `fo4_co_initialize`, `fo4_co_uninitialize`, `fo4_find_window` (returns `NULL` so `GameInit`'s single-instance guard passes), `fo4_get_active_window` (returns valid HWND sentinel), `fo4_set_foreground_window`, `fo4_set_unhandled_exception_filter`, `fo4_peek_message`, `fo4_translate_message`, `fo4_dispatch_message`.
+  - Host Clang & Switch `devkitA64` (`-Wall -Wextra -Werror`): **`ALL WIN32 EXTRA CHECKS PASS`**, **`ARM64_SWITCH_EXTRA_CC=OK`**.
+- **Next Step (`p028`)**: Wire `win32_compat` + `crt_compat` + `fo4_dat_bridge` into an AArch64 COFF shim object (`clang -target aarch64-pc-windows-msvc`) so we can produce the **first genuinely linked Fallout 4 `WinMain` PE32+ ARM64 binary** (`P2`)!
 
 ---
 

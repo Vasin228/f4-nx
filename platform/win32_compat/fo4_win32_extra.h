@@ -63,6 +63,17 @@ int32_t  fo4_compare_filetime(uint64_t a, uint64_t b);
 /* UTF-16 -> UTF-8 helper (ASCII + BMP safe, no external iconv dependency) */
 int32_t  fo4_wide_to_utf8(const uint16_t* src, int32_t src_len, char* dst, int32_t dst_len);
 
+/* WinMain boot-chain window / COM / message-pump helpers */
+int32_t  fo4_co_initialize(void* reserved);
+void     fo4_co_uninitialize(void);
+void*    fo4_find_window(const char* class_name, const char* window_name);
+void*    fo4_get_active_window(void);
+int32_t  fo4_set_foreground_window(void* hwnd);
+void*    fo4_set_unhandled_exception_filter(void* filter);
+int32_t  fo4_peek_message(void* msg, void* hwnd, uint32_t msg_min, uint32_t msg_max, uint32_t remove_msg);
+int32_t  fo4_translate_message(const void* msg);
+int64_t  fo4_dispatch_message(const void* msg);
+
 #ifdef __cplusplus
 }
 #endif

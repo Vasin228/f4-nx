@@ -241,3 +241,56 @@ int32_t fo4_wide_to_utf8(const uint16_t* src, int32_t src_len, char* dst, int32_
     }
     return out;
 }
+
+static void* g_last_exception_filter = NULL;
+static uint8_t g_fo4_hwnd_sentinel = 1u;
+
+int32_t fo4_co_initialize(void* reserved) {
+    (void)reserved;
+    return 0; /* S_OK */
+}
+
+void fo4_co_uninitialize(void) {
+}
+
+void* fo4_find_window(const char* class_name, const char* window_name) {
+    (void)class_name;
+    (void)window_name;
+    /* Single-instance guard in GameInit (FUN_140d360a0) aborts if non-NULL. */
+    return NULL;
+}
+
+void* fo4_get_active_window(void) {
+    return &g_fo4_hwnd_sentinel;
+}
+
+int32_t fo4_set_foreground_window(void* hwnd) {
+    (void)hwnd;
+    return 1;
+}
+
+void* fo4_set_unhandled_exception_filter(void* filter) {
+    void* prev = g_last_exception_filter;
+    g_last_exception_filter = filter;
+    return prev;
+}
+
+int32_t fo4_peek_message(void* msg, void* hwnd, uint32_t msg_min, uint32_t msg_max, uint32_t remove_msg) {
+    (void)msg;
+    (void)hwnd;
+    (void)msg_min;
+    (void)msg_max;
+    (void)remove_msg;
+    /* No Win32 queue on Switch; input flows via XINPUT1_3 (fo4_input_time.c). */
+    return 0;
+}
+
+int32_t fo4_translate_message(const void* msg) {
+    (void)msg;
+    return 0;
+}
+
+int64_t fo4_dispatch_message(const void* msg) {
+    (void)msg;
+    return 0;
+}
