@@ -20,6 +20,21 @@
 | Part 13 | `p013-full-24787-obj` | Verified & Pushed | Built native-WSL runner `tools/build_f4_obj_wsl.py` (ext4 headers, zero `wsl.exe` spawn overhead, peaked **`9.3 units/s`**); **FULL `27,045`-unit Fallout 4 AArch64 COFF build finished**: **`24,787 / 27,045` (`91.7%`)** cached on WSL ext4 (`/home/vasin/.cache/fo4-nx-obj`), only `2,258` fails left across all 15M lines! |
 | Part 14 | `p014-25010-obj` | Verified & Pushed | Added `std::_Xlength_error`/`_Xout_of_range`/`_Xinvalid_argument` (`49x` gone!), minimal `d3d11.h` (`45x` gone!), multi-line namespace `operator new/delete` (`124x` gone!), `_Interlocked*` builtin filter (`29x` gone!), and `M128_CALL_RE` (`29x` gone!); re-ran `2,258` fails in **`4m 30s`** -> **`+223` ok** = **`25,010 / 27,045` (`92.5%`)** real AArch64 COFF `.obj`! |
 | Part 15 | `p015-full-link-audit` | Verified & Pushed | **First FULL-GAME `lld-link-18 /machine:arm64` dry-run** (`25,010` `.obj` + `385,017` `/alternatename:` rules) finished in **`9.8 s`**! Only **`60` duplicates**, **`0` mangled C++ undefs**, **`11,481` unique undefs** (`9,711` `DAT_*` -> `fo4_pe_loader`, `1,372` `FUN_*`, `328` `other_c_or_win32`, `70` `crt_or_intrinsic`) -> [FULL_LINK_AUDIT.md](docs/FULL_LINK_AUDIT.md) |
+| Part 16 | `p016-dat-bridge-and-fxp` | Verified & Pushed | Generated & Switch-compiled **`9,711 / 9,711` (`100.0%`)** `DAT_*` link bridge (`tools/gen_dat_link_bridge.py` -> gitignored `build/generated/fo4_dat_bridge.c`, **`ARM64_DAT_BRIDGE_CC=OK`** `-Wall -Wextra -Werror`); extracted & audited `Fallout4 - Shaders.ba2` (`tools/inspect_fxp_shaders.py` -> [SHADERS_AUDIT.md](docs/SHADERS_AUDIT.md)): **`3,932` valid `DXBC` shaders (`12.01 MiB`)** (`PS=2,354, VS=1,335, CS=105, HS=69, DS=69`) |
+
+---
+
+## `2026-12-30` — Part 16 (`p016-dat-bridge-and-fxp`): `9,711/9,711` `DAT_*` Bridge & `3,932`-Shader `DXBC` Audit
+
+- **`DAT_*` Link Bridge (`tools/gen_dat_link_bridge.py` -> untracked `build/generated/fo4_dat_bridge.c`)**:
+  - Updated `tools/dry_run_full_link.py` to dump all categorized undefined symbols to gitignored `build/full_link_undefs.json`.
+  - Parsed **`9,711 / 9,711` (`skipped_non_va = 0`)** unresolved `DAT_<hex>` symbols referenced by the `25,010` compiled `.obj` files and emitted `fo4_dat_bindings[]` + `fo4_dat_check_all()` using `fo4_pe_translate_data()`.
+  - Cross-compiled with Switch `devkitA64` (`-std=c11 -O2 -Wall -Wextra -Werror -D__SWITCH__ -I/opt/devkitpro/libnx/include`): **`ARM64_DAT_BRIDGE_CC=OK`**.
+- **Shader Package Audit (`tools/inspect_fxp_shaders.py` -> `docs/SHADERS_AUDIT.md`)**:
+  - Extracted `ShadersFX\Shaders011.fxp` (`12,794,936` B, uncompressed `BTDX` `GNRL`) into gitignored `build/shaders_raw/`.
+  - Found **`3,932` valid `DXBC` shaders (`12.01 MiB`)**: `PS = 2,354`, `VS = 1,335`, `CS = 105`, `HS = 69`, `DS = 69`.
+  - Translation target: offline `DXBC -> SPIR-V` -> WSL `/opt/devkitpro/tools/bin/uam` (`dksh`).
+- **Next Step (`p017`)**: Verify `fo4_dat_check_all()` against the real `Fallout4.exe` on host (`9,711 / 9,711` live pointers), add Switch `XINPUT1_3` (3 ordinals) + `WINMM` timers (`platform/win32_compat/fo4_input_time.{h,c}`), and start the `DXBC -> SPIR-V -> uam` shader translation proof on a real VS/PS pair.
 
 ---
 

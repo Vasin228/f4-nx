@@ -25,6 +25,7 @@ ALIAS_RSP = ROOT / "build" / "link" / "aliases_all.rsp"
 OBJ_RSP = pathlib.Path("/tmp/fo4_full_objs.rsp")
 OUT_DLL = pathlib.Path("/tmp/fo4_full_dry.dll")
 REPORT_JSON = ROOT / "build" / "full_link_report.json"
+UNDEFS_JSON = ROOT / "build" / "full_link_undefs.json"
 AUDIT_MD = ROOT / "docs" / "FULL_LINK_AUDIT.md"
 
 UNDEF_RE = re.compile(r"undefined symbol:\s*(\S+)")
@@ -111,11 +112,16 @@ def main() -> int:
 
     buckets: collections.Counter[str] = collections.Counter()
     samples: dict[str, list[str]] = collections.defaultdict(list)
+    by_bucket: dict[str, list[str]] = collections.defaultdict(list)
     for sym in sorted(undef_set):
         b = classify(sym)
         buckets[b] += 1
+        by_bucket[b].append(sym)
         if len(samples[b]) < 15:
             samples[b].append(sym)
+
+    UNDEFS_JSON.parent.mkdir(parents=True, exist_ok=True)
+    UNDEFS_JSON.write_text(json.dumps(dict(by_bucket), indent=2), encoding="utf-8")
 
     total_sec = round(time.time() - t0, 1)
     report = {
