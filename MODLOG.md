@@ -11,7 +11,21 @@
 | Part 4 | `p004-win32-core` | Verified & Pushed | Built portable C11 Win32 runtime core (`platform/win32_compat/fo4_win32_core.{h,c}`, `test_win32_core.c`): recursive `CRITICAL_SECTION`, lazy `SRWLOCK`, 128-slot `TLS`, `QPC`/`QPF` (`armGetSystemTick()` `19.2 MHz` on Switch), `GetTickCount64`, `Sleep`, `VirtualAlloc`/`Free`/`Protect`, `GetLastError`; `-Wall -Wextra -Werror` multithreaded host test **PASS (`counter=4000, tls_ok=4/4`)** + Switch `libnx` cross-compile **`ARM64_CC=OK`** |
 | Part 5 | `p005-win32-io-sync` | Verified & Pushed | Added unified Win32 `HANDLE` table, `64 KiB`-buffered SD file I/O (`CreateFile`, `ReadFile`, `WriteFile`, `SetFilePointerEx`, `GetFileSizeEx`, `\`->`/` path norm), manual/auto-reset `Event`, `CreateThread`, and timed `WaitForSingleObject` (`platform/win32_compat/fo4_win32_io.{h,c}`, `test_win32_io.c`); `-Wall -Wextra -Werror` host test **PASS (`bytes=26, result=1234`)** + Switch `libnx` **`ARM64_SWITCH_IO_CC=OK`** |
 | Part 6 | `p006-rhi-and-imports` | Verified & Pushed | Built `f4rhi` `deko3d` backbone (`platform/rhi_deko3d/fo4_rhi.{h,c}`: device/queue/cmd+256 MiB GPU pool/double-buffered swapchain/begin+clear+present/shutdown) compiled `-Wall -Wextra -Werror` on host & Switch `libdeko3d` (**`ARM64_DEKO3D_CC=OK`**); classified all **`692` imports** (`tools/gen_import_table.py` -> `docs/IMPORT_DISPATCH_PLAN.md`): `CRT_MAP=338`, `WIN32_TODO=180`, `DISABLED_OPTIONAL=113`, `WIN32_CORE_READY=38`, `AUDIO_INPUT=21`, `RHI_DEKO3D=2` |
-| Part 7 | `p007-switch-nro-bringup` | Built & Pushed | Built first real bootable Switch NRO **`fo4_nx_bringup.nro`** (`254,008` B, SHA-256 `FC2B6D1D6A20422FE8338665018C7CA6AF4663D9F6AFC56B06F271445F7D90AD`) linking `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_win32_core` + `fo4_win32_io` + `fo4_rhi` (`-Wall -Wextra -Werror`, `exit 0`); fixed `memalign` for Switch `newlib` and `export DEVKITPRO` |
+| Part 7 | `p007-switch-nro-bringup` | **Verified on HW** | Built & deployed **`fo4_nx_bringup.nro`** (`254,008` B, SHA-256 `FC2B6D1D...7D90AD`, `100%` remote hash match); **REAL SWITCH GREEN SCREEN CONFIRMED** (live `deko3d` frame + `Fallout4.exe` `1.10.163.0` loaded & `DIR64` relocs patched on hardware!) |
+
+---
+
+## `2026-12-30` — Part 7b (`p007b-hw-verified`): First Real Nintendo Switch Hardware Verification
+
+- **Hardware Result (via `sys-autopilot-plus`, `100%` SHA-256 match)**:
+  - Uploaded `fo4_nx_bringup.nro` (`254,008` B, `SHA256=FC2B6D1D6A20422FE8338665018C7CA6AF4663D9F6AFC56B06F271445F7D90AD`) to `sdmc:/switch/fo4-nx/fo4_nx_bringup.nro`.
+  - **User confirmed GREEN screen** (`cr=0.04, cg=0.28, cb=0.10`), proving on real Switch hardware:
+    - `libnx` + `libdeko3d` + `fo4_rhi` initialized and presented live frames on Tegra X1 Maxwell.
+    - `fo4_pe_load("sdmc:/Fallout 4 GOTY/Fallout4.exe", ...)` returned `0` (`59.13 MiB` live data sections + `DIR64` relocations patched on console).
+  - **Two real hardware findings logged**:
+    1. `bringup.log` appeared on SD with `size: 0` while app was still open because `64 KiB` `_IOFBF` buffered write handles. Fixed in `fo4_win32_io.c`: restrict `64 KiB` `_IOFBF` to read-only (`!want_write`) handles so logs flush immediately (rebuild in `p008`).
+    2. 4IFIR `hbmenu` did not list `sdmc:/switch/fo4-nx/fo4_nx_bringup.nro` in the main grid (had to launch via Files browser; add a proper `.nro` icon + flat placement or NSP forwarder later).
+- **Next Step (`p008`)**: Start bridging `CRT`/`MSVCR110` (`338` imports) + `267,480` data symbols toward headless `f4_decomp` startup (`P2` RAM gate `<= 2.0 GB`).
 
 ---
 

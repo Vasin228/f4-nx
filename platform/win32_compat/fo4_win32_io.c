@@ -114,9 +114,13 @@ fo4_handle_t fo4_create_file(const char* path, fo4_dword_t access, fo4_dword_t c
         fo4_set_last_error(8u);
         return FO4_INVALID_HANDLE;
     }
-    char* io_buf = (char*)malloc(FO4_IO_BUF_SIZE);
-    if (io_buf) {
-        setvbuf(fp, io_buf, _IOFBF, FO4_IO_BUF_SIZE);
+    char* io_buf = NULL;
+    if (!want_write) {
+        /* Keep 64 KiB read-ahead buffering for SD reads (BA2/PE); leave writes unbuffered/flushed for crash-safe logs. */
+        io_buf = (char*)malloc(FO4_IO_BUF_SIZE);
+        if (io_buf) {
+            setvbuf(fp, io_buf, _IOFBF, FO4_IO_BUF_SIZE);
+        }
     }
     obj->kind = FO4_OBJ_FILE;
     obj->u.file.fp = fp;
