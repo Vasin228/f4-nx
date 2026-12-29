@@ -13,6 +13,21 @@
 | Part 6 | `p006-rhi-and-imports` | Verified & Pushed | Built `f4rhi` `deko3d` backbone (`platform/rhi_deko3d/fo4_rhi.{h,c}`: device/queue/cmd+256 MiB GPU pool/double-buffered swapchain/begin+clear+present/shutdown) compiled `-Wall -Wextra -Werror` on host & Switch `libdeko3d` (**`ARM64_DEKO3D_CC=OK`**); classified all **`692` imports** (`tools/gen_import_table.py` -> `docs/IMPORT_DISPATCH_PLAN.md`): `CRT_MAP=338`, `WIN32_TODO=180`, `DISABLED_OPTIONAL=113`, `WIN32_CORE_READY=38`, `AUDIO_INPUT=21`, `RHI_DEKO3D=2` |
 | Part 7 | `p007-switch-nro-bringup` | **Verified on HW** | Built & deployed **`fo4_nx_bringup.nro`** (`254,008` B, SHA-256 `FC2B6D1D...7D90AD`, `100%` remote hash match); **REAL SWITCH GREEN SCREEN CONFIRMED** (live `deko3d` frame + `Fallout4.exe` `1.10.163.0` loaded & `DIR64` relocs patched on hardware!) |
 | Part 8 | `p008-crt-and-data-bridge` | Verified & Pushed | Audited all **`324,183`** non-code data symbol refs (`tools/gen_data_sym_table.py`, `1.28 s`): **`323,154` (`99.68%`)** live inside `fo4_pe_loader`'s `59.13 MiB` sections (`38,327` `.rdata` + `50,512` `.data` unique VAs; `outside` = only `2` unique VAs like `__ImageBase` `0x140000000`!); built portable `MSVCR110` CRT bridge (`platform/crt_compat/fo4_crt_bridge.{h,c}`, `-Wall -Wextra -Werror` host **PASS** + Switch `libnx` **`ARM64_SWITCH_CRT_CC=OK`**) |
+| Part 9 | `p009-full-builder` | Verified & Pushed | Fixed `newlib` `<sys/cdefs.h>:252` `#undef __alignof` inside `fo4_nx_compat.h` (eliminated **all** `shared_ptr_base.h:327` `4x` + `hkPlanarPrelude.h:7020` `2x` errors!); added incremental parallel COFF builder `tools/build_all_f4_obj.py` (WSL ext4 cache `/home/vasin/.cache/fo4-nx-obj`); 501-unit stratified build: **`441/501` (`88.0%`) in `102.5 s`** |
+
+---
+
+## `2026-12-30` — Part 9 (`p009-full-builder`): `#undef __alignof` Fix & Incremental Parallel AArch64 COFF Builder
+
+- **Root-Cause Fix (`platform/include/fo4_nx_compat.h`)**:
+  - Newlib `<sys/cdefs.h>:252` redefined `#define __alignof(x) __offsetof(struct { char __a; x __b; }, __b)` *after* CLI `-D__alignof=alignof`, breaking `bits/shared_ptr_base.h:327` (`4x`) and `hkPlanarPrelude.h:7020` (`2x`) under Clang MSVC mode.
+  - Adding `#undef __alignof` right after `#include <errno.h>` eliminated **100%** of those errors.
+- **Incremental Parallel Builder (`tools/build_all_f4_obj.py`)**:
+  - Compiles `f4_decomp` units to AArch64 COFF `.obj` cached on WSL ext4 (`/home/vasin/.cache/fo4-nx-obj`) with `--limit`, `--every`, `--jobs`, and `--resume`.
+  - **501-unit stratified stress build (`--every 54 --jobs 10`)**:
+    - **`ok=441 fail=60 skipped=0 (88.0% pass rate)` in `102.5 s`**.
+    - Top remaining buckets: `template specialization requires 'template<>'` (`8x`), `'operator new' cannot be declared inside a namespace` (`4x`), `no template named 'FixedSizeHash'` (`4x`), `functions that differ only in their return type` (`hkPlanarPrelude.h:3106`, `3x`), `DirectX` undeclared (`2x`), `InterlockTPtr` `int*` vs `volatile long*` (`2x`), `dxgiformat.h` (`1x`), `InterlockedExchangeAdd` (`1x`), `strtok_s` (`1x`), `std::_Xbad_alloc` (`1x`), `std::map::_Mybase` (`1x`).
+- **Next Step (`p010`)**: Inspect & fix the top 6 remaining error buckets generically in `platform/include/` and `tools/prepare_f4_src.py`, targeting `95%+` across the 501-unit stratified test before running the full `27,045`-unit build.
 
 ---
 

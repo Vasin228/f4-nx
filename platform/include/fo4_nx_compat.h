@@ -15,6 +15,13 @@
 #include <wchar.h>
 #include <errno.h>
 
+/* Newlib <sys/cdefs.h> defines __alignof(x) using an unnamed struct inside __offsetof,
+ * which is illegal in C++ constexpr/template arguments under Clang MSVC mode.
+ * Undefine it after system headers load so Clang's built-in __alignof applies. */
+#if defined(__cplusplus) && defined(__clang__) && defined(__alignof)
+#undef __alignof
+#endif
+
 #ifndef FO4_NX_COMPAT_H
 #define FO4_NX_COMPAT_H
 
