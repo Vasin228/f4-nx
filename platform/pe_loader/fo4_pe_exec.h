@@ -21,8 +21,11 @@ typedef struct fo4_pe_exec_stats {
     uint32_t entry_rva;
     uint32_t text_rva;
     uint32_t text_size;
+    uint32_t reloc_rva;
+    uint32_t reloc_size;
     uint32_t section_count;
     uint32_t relocs_dir64;
+    uint32_t relocs_text_rebased;
     uint32_t relocs_abs_pad;
 } fo4_pe_exec_stats;
 

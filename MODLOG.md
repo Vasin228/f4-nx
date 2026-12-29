@@ -41,6 +41,20 @@
 | Part 31b | `p031b-hw-verified` | **Verified on HW** | Deployed `fo4-nx.nro` (`630,840` B, SHA256 `D2AF96E4...37F8`, 100% remote match) + confirmed `fo4_shaders.pack` (`E6CC893B...0515`) on Switch; **captured live Switch screenshot (`build/p031_hw_screen.jpg`, `71,666` B)** proving real Fallout 4 **VS idx 3642 + PS idx 3647 Maxwell `.dksh`** shaders, `deko3d` descriptor sets, linear sampler, and `32x32` RGBA8 texture upload render cleanly on physical Tegra X1 hardware! |
 | Part 33 | `p033-pe-exec-loader` | Verified & Pushed | Added minimal AArch64 PE32+ image mapper & `DIR64` relocator `platform/pe_loader/fo4_pe_exec.{h,c}` + `test_pe_exec.c`; verified on real `build/p032/fo4_boot_slice.dll`: **`PE_EXEC_VERIFY: OK size=118784 secs=5 dir64=8 pad=0`**, Switch `devkitA64` **`ARM64_SWITCH_PE_EXEC_CC=OK`** (`-Wall -Wextra -Werror`) |
 | Part 34 | `p034-pe-exec-jit-rx` | Verified & Pushed | Added strict W^X `fo4_pe_exec_make_executable()` (`libnx` `jitCreate`/`jitTransitionToWritable`/`jitTransitionToExecutable` + `armDCacheFlush`/`armICacheInvalidate` on Switch, `mprotect(PROT_READ|PROT_EXEC)` on POSIX); verified on real `fo4_boot_slice.dll`: **`text_rva=0x1000 text_sz=25480 rx=1 dir64=8`**, Switch **`ARM64_SWITCH_PE_EXEC_CC=OK`** |
+| Part 35 | `p035-dual-base-reloc` | Verified & Pushed | Added dual-base `DIR64` rebasing helper (`apply_dir64_pass`) so Switch `jitCreate` re-targets `.text` `DIR64` slots to live `jit_rx_base` while keeping data slots on `base`; linked `fo4_pe_exec.c` into `build_nro.sh` -> **`fo4-nx.nro` (`630,840` B, `SHA256=CBF67542...9FF2`, `exit 0`)** |
+
+---
+
+## `2026-12-30` — Part 35 (`p035-dual-base-reloc`): Dual-Base `DIR64` Rebasing & Linked into `fo4-nx.nro`
+
+- **Updated `platform/pe_loader/fo4_pe_exec.{h,c}`**:
+  - Extracted `apply_dir64_pass()` supporting separate `new_data_base` and `new_text_base`.
+  - On Switch `fo4_pe_exec_make_executable()`, after `jitCreate()` maps `.text` at `jit_rx_base`, re-patches `.text`-pointing `DIR64` slots to `jit_rx_base + (tgt_rva - text_rva)` and tracks `relocs_text_rebased`.
+- **Integrated into `platform/switch_app/build_nro.sh`** (`-Wall -Wextra -Werror`, `exit 0`):
+  - Host `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=118784 text_rva=0x1000 text_sz=25480 rx=1 secs=5 dir64=8 pad=0`**.
+  - `build/switch_app/fo4-nx.elf`: `4,515,496` B (`2026-12-30 04:22`).
+  - `build/switch_app/fo4-nx.nro`: **`630,840` B**, **`SHA256=CBF6754220B6710D9F4422425D203BA85F5D42736434DE84F3D668951D3E9FF2`**.
+- **Next Step (`p036`)**: Start replacing `boot_stubs.s` trap stubs in `tools/build_boot_pe.py` with real `fo4_win32_*` / `fo4_crt_abi` / `fo4_dx11_shim` / `fo4_dat_bridge` bindings so the first live `WinMain` call runs real platform code!
 
 ---
 

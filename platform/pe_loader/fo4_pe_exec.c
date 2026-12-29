@@ -38,6 +38,73 @@ static void wr_u64(uint8_t* p, uint64_t v) {
     memcpy(p, &v, sizeof(v));
 }
 
+static int apply_dir64_pass(
+    uint8_t* mapped,
+    size_t aligned_sz,
+    uint64_t old_base,
+    uint64_t new_data_base,
+    uint64_t new_text_base,
+    uint32_t text_rva,
+    uint32_t text_size,
+    uint32_t reloc_rva,
+    uint32_t reloc_sz,
+    uint32_t* out_dir64,
+    uint32_t* out_text_rebased,
+    uint32_t* out_pad)
+{
+    uint32_t n_dir64 = 0u, n_text = 0u, n_pad = 0u;
+    if (reloc_rva == 0u || reloc_sz == 0u) {
+        if (out_dir64) *out_dir64 = 0u;
+        if (out_text_rebased) *out_text_rebased = 0u;
+        if (out_pad) *out_pad = 0u;
+        return 0;
+    }
+    if ((uint64_t)reloc_rva + (uint64_t)reloc_sz > (uint64_t)aligned_sz) {
+        return -14;
+    }
+    uint32_t off = reloc_rva;
+    uint32_t end = reloc_rva + reloc_sz;
+    while (off + 8u <= end) {
+        uint32_t page_rva = rd_u32(mapped + off);
+        uint32_t blk_sz   = rd_u32(mapped + off + 4u);
+        if (blk_sz < 8u || off + blk_sz > end) {
+            break;
+        }
+        uint32_t n_ent = (blk_sz - 8u) / 2u;
+        for (uint32_t j = 0u; j < n_ent; ++j) {
+            uint16_t ent  = rd_u16(mapped + off + 8u + j * 2u);
+            uint32_t type = ent >> 12;
+            uint32_t pg_o = ent & 0x0FFFu;
+            if (type == FO4_REL_ABSOLUTE) {
+                ++n_pad;
+            } else if (type == FO4_REL_DIR64) {
+                uint64_t slot_rva = (uint64_t)page_rva + (uint64_t)pg_o;
+                if (slot_rva + 8u > (uint64_t)aligned_sz) {
+                    return -15;
+                }
+                uint64_t val = rd_u64(mapped + slot_rva);
+                uint64_t tgt_rva = val - old_base;
+                if (new_text_base != 0u &&
+                    tgt_rva >= (uint64_t)text_rva &&
+                    tgt_rva < (uint64_t)text_rva + (uint64_t)text_size) {
+                    wr_u64(mapped + slot_rva, new_text_base + (tgt_rva - (uint64_t)text_rva));
+                    ++n_text;
+                } else {
+                    wr_u64(mapped + slot_rva, new_data_base + tgt_rva);
+                }
+                ++n_dir64;
+            } else {
+                return -16; /* unsupported relocation type */
+            }
+        }
+        off += blk_sz;
+    }
+    if (out_dir64) *out_dir64 = n_dir64;
+    if (out_text_rebased) *out_text_rebased = n_text;
+    if (out_pad) *out_pad = n_pad;
+    return 0;
+}
+
 int fo4_pe_exec_load(const char* path, fo4_pe_exec_image* out_img) {
     if (!path || !out_img) {
         return -1;
@@ -160,54 +227,20 @@ int fo4_pe_exec_load(const char* path, fo4_pe_exec_image* out_img) {
     }
     free(file_buf);
 
-    /* Apply IMAGE_REL_BASED_DIR64 base relocations */
+    /* Apply IMAGE_REL_BASED_DIR64 base relocations (single-base pass on load) */
     uint64_t mapped_addr = (uint64_t)(uintptr_t)mapped;
-    uint64_t delta = mapped_addr - image_base;
-    uint32_t n_dir64 = 0u;
-    uint32_t n_pad = 0u;
-
-    if (reloc_rva != 0u && reloc_sz != 0u) {
-        if ((uint64_t)reloc_rva + (uint64_t)reloc_sz > (uint64_t)aligned_sz) {
-            out_img->base = mapped;
-            out_img->size = aligned_sz;
-            fo4_pe_exec_free(out_img);
-            return -14;
-        }
-        uint32_t off = reloc_rva;
-        uint32_t end = reloc_rva + reloc_sz;
-        while (off + 8u <= end) {
-            uint32_t page_rva = rd_u32(mapped + off);
-            uint32_t blk_sz   = rd_u32(mapped + off + 4u);
-            if (blk_sz < 8u || off + blk_sz > end) {
-                break;
-            }
-            uint32_t n_ent = (blk_sz - 8u) / 2u;
-            for (uint32_t j = 0u; j < n_ent; ++j) {
-                uint16_t ent  = rd_u16(mapped + off + 8u + j * 2u);
-                uint32_t type = ent >> 12;
-                uint32_t pg_o = ent & 0x0FFFu;
-                if (type == FO4_REL_ABSOLUTE) {
-                    ++n_pad;
-                } else if (type == FO4_REL_DIR64) {
-                    uint64_t target_rva = (uint64_t)page_rva + (uint64_t)pg_o;
-                    if (target_rva + 8u > (uint64_t)aligned_sz) {
-                        out_img->base = mapped;
-                        out_img->size = aligned_sz;
-                        fo4_pe_exec_free(out_img);
-                        return -15;
-                    }
-                    uint64_t v = rd_u64(mapped + target_rva);
-                    wr_u64(mapped + target_rva, v + delta);
-                    ++n_dir64;
-                } else {
-                    out_img->base = mapped;
-                    out_img->size = aligned_sz;
-                    fo4_pe_exec_free(out_img);
-                    return -16; /* unsupported relocation type */
-                }
-            }
-            off += blk_sz;
-        }
+    uint32_t n_dir64 = 0u, n_text = 0u, n_pad = 0u;
+    int rel_rc = apply_dir64_pass(
+        mapped, aligned_sz,
+        image_base, mapped_addr, 0u,
+        text_rva, text_vsize,
+        reloc_rva, reloc_sz,
+        &n_dir64, &n_text, &n_pad);
+    if (rel_rc != 0) {
+        out_img->base = mapped;
+        out_img->size = aligned_sz;
+        fo4_pe_exec_free(out_img);
+        return rel_rc;
     }
 
 #if defined(__SWITCH__)
@@ -226,8 +259,11 @@ int fo4_pe_exec_load(const char* path, fo4_pe_exec_image* out_img) {
     out_img->stats.entry_rva = entry_rva;
     out_img->stats.text_rva = text_rva;
     out_img->stats.text_size = text_vsize;
+    out_img->stats.reloc_rva = reloc_rva;
+    out_img->stats.reloc_size = reloc_sz;
     out_img->stats.section_count = nsec;
     out_img->stats.relocs_dir64 = n_dir64;
+    out_img->stats.relocs_text_rebased = n_text;
     out_img->stats.relocs_abs_pad = n_pad;
     return 0;
 }
@@ -272,6 +308,21 @@ int fo4_pe_exec_make_executable(fo4_pe_exec_image* img) {
     }
     armDCacheFlush(rx, sz);
     armICacheInvalidate(rx, sz);
+    /* Rebase .text DIR64 targets inside data/rdata to the live jit_rx_base */
+    uint32_t n_d64 = 0u, n_txt = 0u, n_pd = 0u;
+    int rrc = apply_dir64_pass(
+        img->base, img->size,
+        img->stats.mapped_base, img->stats.mapped_base,
+        (uint64_t)(uintptr_t)rx,
+        img->stats.text_rva, img->stats.text_size,
+        img->stats.reloc_rva, img->stats.reloc_size,
+        &n_d64, &n_txt, &n_pd);
+    if (rrc != 0) {
+        jitClose(jit);
+        free(jit);
+        return rrc;
+    }
+    img->stats.relocs_text_rebased = n_txt;
     img->jit_impl = jit;
     img->jit_rw_base = rw;
     img->jit_rx_base = rx;
