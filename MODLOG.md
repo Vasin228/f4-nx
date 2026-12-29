@@ -37,6 +37,18 @@
 | Part 30 | `p030-win32-crt-batch` | Verified & Pushed | **Audit correction**: `/demangle:no` real surface = **264,206 undef** (**252,174 mangled C++**, 9,711 DAT, 1,372 FUN, 623 `__imp_*`, 152 `fo4_*`, 106 newlib, 42 third-party, 13 game/optional, **11 MSVC CRT + 2 RHI actionable**; 165 inherent dups); added `fo4_win32_abi.h` + `fo4_win32_fs_sync.{h,c}` (FS enum/info/attributes/drives/user/module/FILETIME/TZ), mutex/semaphore/threads in `io.c`, misc in `extra.c`, WSA/X3DAudio/HID/NVTX in middleware, new **`fo4_crt_abi.c`** (39 exports); host tests all PASS; boot-chain honestly **679 mangled / 746 undef** with `win32_boot_remaining=0` |
 | Part 31 | `p031-rhi-descriptors` | Verified locally; HW pending | Image/sampler descriptor sets + RGBA8 upload + vertex attribs/draw pair in `fo4_rhi`; `fo4_dx11_shim.{h,c}` (D3D11/DXGI -> fo4_rhi, COFF-compilable); `main.c` draws real VS idx 3642 + PS idx 3647 from F4SH on a 32x32 RGBA8 texture; host test PASS; NRO **630,840 B** SHA256 `D2AF96E4...37F8`; dry-run 25,015 objs, **plain actionable 11** (MSVC CRT only, RHI 0) |
 | Part 32a | `p032a-alias-overrides` | Verified & Pushed | Added reproducible generator `tools/gen_alias_overrides.py` (`llvm-nm-18 --defined-only` same-stem RHS drift fix + `atexit=?atexit@@YAHP6AXXZ@Z`), integrated replace-in-place into `tools/dry_run_full_link.py`; **264,206 -> 253,214 unique undefs (`-10,992` exact!)** in `8.5 s` (`mangled_cpp` `252,174 -> 241,218`, `f4_code_FUN` `1,372 -> 1,337`, `crt_newlib` `106 -> 105`, `plain_actionable=11`) |
+| Part 32b | `p032b-boot-pe-linked` | Verified & Pushed | Built **first 0-undef AArch64 PE32+ link prototype** of Fallout 4's 6-unit boot chain via `tools/build_boot_pe.py`: **`build/p032/fo4_boot_slice.dll` (`101,376` B, `machine=0xaa64`, `SizeOfImage=118,784` B, `relocs=[DIR64=8]`, `exit 0`, `undef=0`)**; caught & fixed `misaligned ldr/str offset` via `.p2align 4` on ARM64 code/data placeholders -> [BOOT_PE_PROTOTYPE.md](docs/BOOT_PE_PROTOTYPE.md) |
+
+---
+
+## `2026-12-30` — Part 32b (`p032b-boot-pe-linked`): First 0-Undef AArch64 PE32+ Boot-Chain Image (`DIR64=8`)
+
+- **Tool (`tools/build_boot_pe.py` -> `docs/BOOT_PE_PROTOTYPE.md`, gitignored `build/p032/fo4_boot_slice.dll`)**:
+  - Links all 6 real boot-chain COFF objects (`WinMain`, `GameInit`+`MainLoop`, `Main::Shutdown`, `Main_InitRenderer`, `Main_InitGameData`, `Main_InitStartCell`) + `fo4_win32_coff_shim.obj` + `385,018` deduplicated aliases (`890` overrides) + generated ARM64 assembly placeholders (`576` `brk #0xF04` code traps + `280` 256-byte zeroed `.data` placeholders; link-proof ONLY).
+  - First run caught a real ARM64 alignment issue (`3x` `misaligned ldr/str offset` in `lld-link-18`); adding `.p2align 4` before every code/data symbol resolved it cleanly.
+  - **Result**: `lld-link-18 /machine:arm64` **`exit 0`, `undef=0`**, **`101,376` B** PE32+ (`machine=0xaa64`, `magic=0x20b`, `ImageBase=0x180000000`, `SizeOfImage=118,784` B):
+    - `.text` `25,480` B, `.rdata` `968` B, `.data` `72,980` B, `.pdata` `624` B, `.reloc` `32` B (**`DIR64=8` only — zero unsupported ARM64 reloc types!**).
+- **Next Step (`p033`)**: Verify `p031` quad draw on Switch hardware once the console wakes up, and build the minimal AArch64 PE32+ code-section mapper (`fo4_pe_loader` + `jitCreate`/I-cache flush plan) to execute real `WinMain` (`FUN_140d35930`) from Switch ELF NRO!
 
 ---
 

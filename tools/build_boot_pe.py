@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""
+Build a 0-undef AArch64 PE32+ link prototype for Fallout 4's 6-unit boot chain (`p032b`).
+
+Combines:
+  - 6 real compiled boot-chain COFF objects (`WinMain`, `GameInit`+`MainLoop`,
+    `Main::Shutdown`, `Main_InitRenderer`, `Main_InitGameData`, `Main_InitStartCell`)
+  - `platform/win32_compat/fo4_win32_coff_shim.c` (compiled to AArch64 COFF)
+  - Deduplicated `/alternatename:` rules (+ `build/link/aliases_overrides.rsp` if present)
+  - Generated link-proof AArch64 assembly placeholders (`build/p032/boot_stubs.s`,
+    gitignored) ONLY for unresolved symbols outside the 6-unit slice:
+      * data placeholders (`.data`, 16-byte aligned zero storage) for `DAT_*` / `?DAT_*` / vtables
+      * `brk #0xF04; ret` trap stubs for unlinked code symbols (clearly audited, NOT silent fakes)
+
+Links with `lld-link-18 /machine:arm64 /dll /noentry /nodefaultlib /force:multiple /demangle:no`,
+verifies `exit 0` and `0` undefined symbols, inspects PE32+ sections & `.reloc` types,
+and writes:
+  - `build/p032/fo4_boot_slice.dll` (gitignored PE32+ ARM64 image)
+  - `build/p032/REPORT.md` (gitignored detailed audit)
+  - `docs/BOOT_PE_PROTOTYPE.md` (tracked concise summary + Switch loader roadmap)
+"""
+
+from __future__ import annotations
+
+import collections
+import pathlib
+import re
+import struct
+import subprocess
+import time
+
+ROOT = pathlib.Path("/mnt/d/Anti/fo4-nx")
+CACHE = pathlib.Path("/home/vasin/.cache/fo4-nx-obj")
+ALIAS_SRC = ROOT / "build" / "link" / "aliases_all.rsp"
+OVERRIDE_SRC = ROOT / "build" / "link" / "aliases_overrides.rsp"
+WORK = ROOT / "build" / "p032"
+SHIM_SRC = ROOT / "platform" / "win32_compat" / "fo4_win32_coff_shim.c"
+SHIM_OBJ = WORK / "fo4_win32_coff_shim.obj"
+STUBS_S = WORK / "boot_stubs.s"
+STUBS_OBJ = WORK / "boot_stubs.obj"
+ALIAS_TMP = WORK / "boot_aliases.rsp"
+OUT_DLL = WORK / "fo4_boot_slice.dll"
+REPORT_MD = WORK / "REPORT.md"
+DOC_MD = ROOT / "docs" / "BOOT_PE_PROTOTYPE.md"
+
+BOOT_OBJS = [
+    "src_f4staging_f4blk_140d30000_5_o2.cpp.obj",           # WinMain (FUN_140d35930)
+    "src_f4staging_f4blk_140d30000_6_o2.cpp.obj",           # GameInit (FUN_140d360a0) + MainLoop (FUN_140d36d50)
+    "src_f4staging_f4blk_140d30000_6_f4_mbstarray.cpp.obj", # Main::Shutdown (FUN_140d36e50)
+    "src_f4staging_f4blk_140d40000_2_o2.cpp.obj",           # Main_InitRenderer (FUN_140d42310)
+    "src_f4staging_f4blk_140d30000_e_o2.cpp.obj",           # Main_InitGameData (FUN_140d3eff0)
+    "src_f4staging_f4blk_140d30000_f_o2.cpp.obj",           # Main_InitStartCell (FUN_140d3f5c0)
+]
+
+DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
+
+
+def is_data_sym(sym: str) -> bool:
+    if DATA_SYM_RE.match(sym):
+        return True
+    if sym.startswith("__imp_"):
+        return True
+    # MSVC decorated data objects typically encode storage class 3/4 after @@
+    if sym.startswith("?") and "@@3" in sym:
+        return True
+    return False
+
+
+def build_aliases() -> tuple[int, int]:
+    overrides: dict[str, str] = {}
+    if OVERRIDE_SRC.is_file():
+        for line in OVERRIDE_SRC.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("/alternatename:") and "=" in line:
+                lhs, rhs = line[len("/alternatename:"):].split("=", 1)
+                overrides[lhs] = rhs
+
+    seen = {"??1BSPathingSolution@@QEAA@XZ"}
+    kept: list[str] = []
+    ov_used = 0
+    for line in ALIAS_SRC.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("/alternatename:") and "=" in line:
+            lhs = line[len("/alternatename:"):].split("=", 1)[0]
+            if lhs in seen:
+                continue
+            seen.add(lhs)
+            if lhs in overrides:
+                line = f"/alternatename:{lhs}={overrides[lhs]}"
+                ov_used += 1
+        kept.append(line)
+    for lhs, rhs in overrides.items():
+        if lhs not in seen:
+            seen.add(lhs)
+            kept.append(f"/alternatename:{lhs}={rhs}")
+            ov_used += 1
+    ALIAS_TMP.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    return len(kept), ov_used
+
+
+def parse_pe_summary(pe_path: pathlib.Path) -> tuple[dict, list[dict], collections.Counter[int]]:
+    data = pe_path.read_bytes()
+    e_lfanew = struct.unpack_from("<I", data, 0x3C)[0]
+    sig = data[e_lfanew : e_lfanew + 4]
+    if sig != b"PE\x00\x00":
+        raise RuntimeError(f"bad PE signature: {sig!r}")
+    coff_off = e_lfanew + 4
+    machine, nsec, _ts, _sym, _nsym, opt_sz, chars = struct.unpack_from("<HHIIIHH", data, coff_off)
+    opt_off = coff_off + 20
+    magic = struct.unpack_from("<H", data, opt_off)[0]
+    image_base = struct.unpack_from("<Q", data, opt_off + 24)[0]
+    size_of_image = struct.unpack_from("<I", data, opt_off + 56)[0]
+    entry_rva = struct.unpack_from("<I", data, opt_off + 16)[0]
+
+    # Data directory 5 = base relocation table (offset 112 in PE32+ opt header)
+    reloc_rva, reloc_sz = struct.unpack_from("<II", data, opt_off + 112 + 5 * 8)
+
+    sec_off = opt_off + opt_sz
+    sections: list[dict] = []
+    for i in range(nsec):
+        s_name = data[sec_off : sec_off + 8].rstrip(b"\x00").decode("ascii", errors="replace")
+        vsize, va, rsize, rptr = struct.unpack_from("<IIII", data, sec_off + 8)
+        s_chars = struct.unpack_from("<I", data, sec_off + 36)[0]
+        sections.append({"name": s_name, "rva": va, "vsize": vsize, "raw_off": rptr, "raw_sz": rsize, "chars": s_chars})
+        sec_off += 40
+
+    reloc_counts: collections.Counter[int] = collections.Counter()
+    if reloc_rva and reloc_sz:
+        # Map RVA -> file offset
+        def rva_to_off(rva: int) -> int | None:
+            for s in sections:
+                if s["rva"] <= rva < s["rva"] + max(s["vsize"], s["raw_sz"]):
+                    return s["raw_off"] + (rva - s["rva"])
+            return None
+
+        off = rva_to_off(reloc_rva)
+        if off is not None:
+            end = off + reloc_sz
+            while off + 8 <= end:
+                page_rva, blk_sz = struct.unpack_from("<II", data, off)
+                if blk_sz < 8:
+                    break
+                n_ent = (blk_sz - 8) // 2
+                for j in range(n_ent):
+                    ent = struct.unpack_from("<H", data, off + 8 + j * 2)[0]
+                    reloc_counts[ent >> 12] += 1
+                off += blk_sz
+
+    hdr = {
+        "machine": hex(machine),
+        "pe_magic": hex(magic),
+        "image_base": hex(image_base),
+        "size_of_image": size_of_image,
+        "entry_rva": hex(entry_rva),
+        "characteristics": hex(chars),
+        "file_size": len(data),
+    }
+    return hdr, sections, reloc_counts
+
+
+def main() -> int:
+    t0 = time.time()
+    WORK.mkdir(parents=True, exist_ok=True)
+
+    # 1) Compile Win32 COFF shim
+    p = subprocess.run(
+        [
+            "clang", "-target", "aarch64-pc-windows-msvc", "-std=c11", "-O2",
+            "-mcpu=cortex-a57", "-ffixed-x18", "-Wall", "-Wextra", "-Werror",
+            f"-I{ROOT / 'platform' / 'win32_compat'}",
+            "-c", str(SHIM_SRC), "-o", str(SHIM_OBJ),
+        ],
+        capture_output=True, text=True, errors="replace",
+    )
+    if p.returncode != 0:
+        raise SystemExit(f"SHIM COMPILE FAILED:\n{p.stderr}")
+
+    alias_lines, ov_used = build_aliases()
+    obj_paths = [str(CACHE / o) for o in BOOT_OBJS]
+    for op in obj_paths:
+        if not pathlib.Path(op).is_file():
+            raise SystemExit(f"MISSING boot obj: {op}")
+
+    # 2) Pass 1: collect exact unresolved symbols (/demangle:no)
+    p1 = subprocess.run(
+        [
+            "lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib",
+            "/force:multiple", "/errorlimit:0", "/demangle:no",
+            *obj_paths, str(SHIM_OBJ), f"@{ALIAS_TMP}", f"/out:{OUT_DLL}",
+        ],
+        capture_output=True, text=True, errors="replace",
+    )
+    undef1 = sorted(set(
+        line.split("undefined symbol: ", 1)[1].strip()
+        for line in (p1.stderr + "\n" + p1.stdout).splitlines()
+        if "undefined symbol: " in line
+    ))
+    print(f"Pass 1: rc={p1.returncode} undef={len(undef1)}", flush=True)
+
+    # 3) Generate AArch64 COFF assembly placeholders (data vs trap code stubs)
+    data_syms: list[str] = []
+    code_syms: list[str] = []
+    for sym in undef1:
+        if is_data_sym(sym):
+            data_syms.append(sym)
+        else:
+            code_syms.append(sym)
+
+    asm: list[str] = [
+        "// Auto-generated by tools/build_boot_pe.py — link-proof ONLY (DO NOT ship traps as real runtime).",
+        ".text",
+        ".p2align 4",
+    ]
+    for sym in code_syms:
+        q = '"' + sym.replace('"', '\\"') + '"'
+        asm.append(".p2align 4")
+        asm.append(f".globl {q}")
+        asm.append(f"{q}:")
+        asm.append("    brk #0xF04")
+        asm.append("    ret")
+    asm.append(".data")
+    asm.append(".p2align 4")
+    for sym in data_syms:
+        q = '"' + sym.replace('"', '\\"') + '"'
+        asm.append(".p2align 4")
+        asm.append(f".globl {q}")
+        asm.append(f"{q}:")
+        asm.append("    .space 256")
+    STUBS_S.write_text("\n".join(asm) + "\n", encoding="utf-8")
+
+    # 4) Assemble placeholder object
+    pa = subprocess.run(
+        [
+            "clang", "-target", "aarch64-pc-windows-msvc", "-mcpu=cortex-a57", "-ffixed-x18",
+            "-c", str(STUBS_S), "-o", str(STUBS_OBJ),
+        ],
+        capture_output=True, text=True, errors="replace",
+    )
+    if pa.returncode != 0:
+        raise SystemExit(f"STUBS ASM FAILED:\n{pa.stderr[:1200]}")
+
+    # 5) Pass 2: link 0-undef AArch64 PE32+ image!
+    p2 = subprocess.run(
+        [
+            "lld-link-18", "/machine:arm64", "/dll", "/noentry", "/nodefaultlib",
+            "/force:multiple", "/errorlimit:0", "/demangle:no",
+            *obj_paths, str(SHIM_OBJ), str(STUBS_OBJ), f"@{ALIAS_TMP}", f"/out:{OUT_DLL}",
+        ],
+        capture_output=True, text=True, errors="replace",
+    )
+    undef2 = [
+        line.split("undefined symbol: ", 1)[1].strip()
+        for line in (p2.stderr + "\n" + p2.stdout).splitlines()
+        if "undefined symbol: " in line
+    ]
+    print(f"Pass 2: rc={p2.returncode} undef={len(undef2)} size={OUT_DLL.stat().st_size if OUT_DLL.is_file() else 0} B", flush=True)
+    if p2.returncode != 0 or undef2:
+        print((p2.stderr + "\n" + p2.stdout)[:2000])
+        return 2
+
+    hdr, sections, relocs = parse_pe_summary(OUT_DLL)
+    reloc_names = {0: "ABSOLUTE", 3: "HIGHLOW", 10: "DIR64"}
+    reloc_str = ", ".join(f"{reloc_names.get(k, f'type_{k}')}={v}" for k, v in sorted(relocs.items()))
+    elapsed = round(time.time() - t0, 1)
+
+    BT = chr(96)
+    lines = [
+        "# Fallout 4 Boot-Chain AArch64 PE32+ Link Prototype (`p032b`)",
+        "",
+        f"- Built in **`{elapsed} s`** via `tools/build_boot_pe.py`",
+        f"- Output: `build/p032/fo4_boot_slice.dll` (`{hdr['file_size']:,}` B, gitignored)",
+        f"- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`{len(undef1)}`**)",
+        f"- Aliases: **`{alias_lines:,}`** (`{ov_used}` overrides from `aliases_overrides.rsp`)",
+        f"- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **{len(code_syms)}** code traps + **{len(data_syms)}** data placeholders",
+        "",
+        "## PE32+ Header",
+        "",
+        f"- Machine: `{hdr['machine']}` (`0xaa64` = ARM64), PE magic: `{hdr['pe_magic']}` (`0x20b` = PE32+)",
+        f"- ImageBase: `{hdr['image_base']}`, SizeOfImage: `{hdr['size_of_image']:,}` B (`0x{hdr['size_of_image']:x}`)",
+        f"- Base relocations: **{reloc_str or 'none'}**",
+        "",
+        "## Sections",
+        "",
+        "| Name | RVA | Virtual Size | Raw Size | Flags |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for s in sections:
+        lines.append(f"| `{s['name']}` | `0x{s['rva']:x}` | `{s['vsize']:,}` | `{s['raw_sz']:,}` | `0x{s['chars']:08x}` |")
+
+    lines += [
+        "",
+        "## Switch ELF NRO Execution Path",
+        "",
+        "Because `clang++ -target aarch64-pc-windows-msvc` emits AArch64 COFF/PE32+ (exact MSVC struct layout), it cannot be linked directly into devkitA64's ELF `.nro`:",
+        "1. Map `.text`/`.rdata`/`.data` of `fo4_boot_slice.dll` at `SizeOfImage` (`<= 1 MiB` for boot slice; contiguous aligned buffer).",
+        "2. Apply `IMAGE_REL_BASED_DIR64` (`type=10`) base relocations (already supported by `fo4_pe_loader`!). Note: `ABSOLUTE` (`type=0`) are padding entries.",
+        "3. Grant RX permissions on `.text` (`svcSetProcessMemoryPermission` or libnx `jitCreate` / `jitTransitionToExecutable`), flushing I-cache (`armDCacheFlush` + `armICacheInvalidate`).",
+        "4. Replace each `boot_stubs.s` placeholder iteratively with real runtime objects (`fo4_win32_*`, `fo4_crt_*`, `fo4_rhi`, `fo4_dat_bridge` -> live `Fallout4.exe` data) starting at `WinMain` (`FUN_140d35930`).",
+    ]
+    DOC_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    rep_lines = list(lines) + [
+        "",
+        f"## Code Trap Stub Sample (first 40 of {len(code_syms)})",
+    ] + [f"- {BT}{s}{BT}" for s in code_syms[:40]] + [
+        "",
+        f"## Data Placeholder Sample (first 40 of {len(data_syms)})",
+    ] + [f"- {BT}{s}{BT}" for s in data_syms[:40]]
+    REPORT_MD.write_text("\n".join(rep_lines) + "\n", encoding="utf-8")
+
+    print(f"OK: {OUT_DLL} ({hdr['file_size']:,} B, machine={hdr['machine']}, relocs=[{reloc_str}]) -> {REPORT_MD}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
