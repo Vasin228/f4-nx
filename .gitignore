@@ -1,0 +1,42 @@
+# Third-party / source clones (pinned in deps.lock.json, never committed)
+vendor/
+private/
+build/
+build-*/
+out/
+dist/
+logs/
+temp/
+tmp/
+
+# Local game data, executables, shaders, saves
+*.exe
+*.dll
+*.ba2
+*.esm
+*.esp
+*.esl
+*.fos
+*.ini.local
+*.dksh
+*.nro
+*.nso
+*.nsp
+*.elf
+*.o
+*.obj
+*.a
+*.lib
+*.pdb
+*.gcda
+*.gcno
+*.stream
+*.bin
+*.bak
+
+# Python / IDE caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.vscode/
+.idea/

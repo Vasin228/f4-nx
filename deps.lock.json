@@ -1,0 +1,47 @@
+{
+  "project": "fo4-nx",
+  "target_game": {
+    "name": "Fallout 4 GOTY (PC)",
+    "version": "1.10.163.0",
+    "executable": "Fallout4.exe",
+    "size_bytes": 65319936,
+    "sha256": "5B2A58004F1856E51235132AB304B20C1434017067703E4282E8B0D5BC539623",
+    "f4_decomp_probes_matched": "16/16"
+  },
+  "upstream_sources": {
+    "f4_decomp": {
+      "url": "https://github.com/momusdigital/f4_decomp.git",
+      "commit": "c02bbe966802de1ffd6f435588c60ced9018cb9c",
+      "license": "CC0-1.0",
+      "local_path": "vendor/f4_decomp",
+      "tracked_in_git": false
+    },
+    "sse2neon": {
+      "url": "https://github.com/DLTcollab/sse2neon.git",
+      "commit": "2272251cc3ad9cba8b8c47c4065811cfb396b802",
+      "license": "MIT",
+      "local_path": "vendor/sse2neon",
+      "tracked_in_git": false
+    }
+  },
+  "reference_only": {
+    "f4_decomp_exe": {
+      "url": "https://github.com/momusdigital/f4_decomp_exe.git",
+      "notes": "Shows full_exe linking against original PE data sections"
+    },
+    "Fallout4-RT": {
+      "url": "https://github.com/theSchizz92/Fallout4-RT.git",
+      "default_branch": "f4rhi-1.3",
+      "license": "CC0-1.0",
+      "notes": "Shows RHI replacement architecture (D3D11 -> DX12) on top of f4_decomp"
+    }
+  },
+  "toolchain": {
+    "host": "WSL Ubuntu 24.04",
+    "devkitA64": "/opt/devkitpro/devkitA64/bin/aarch64-none-elf-c++ (15.2.0)",
+    "clang": "/usr/bin/clang++ (18.1.3)",
+    "libnx": "/opt/devkitpro/libnx/lib/libnx.a (2026-02-04)",
+    "deko3d": "/opt/devkitpro/libnx/lib/libdeko3d.a (2023-11-26)",
+    "uam": "/opt/devkitpro/tools/bin/uam"
+  }
+}
