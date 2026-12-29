@@ -18,6 +18,21 @@
 | Part 11 | `p011-scaleform-and-templates` | Verified & Pushed | Added Scaleform forward decls (`FixedSizeHash`, `AllocatorGH`, `HashsetCachedEntry`, `HashsetCachedNodeEntry` — **all `6x` gone!**), `E_POINTER` (`windows.h`), and out-of-line `template<> ` normalizer (`prepare_f4_src.py`); 501-unit stratified build: **`459/501` (`91.6%`) in `85.6 s`** (`-6` more fails!) |
 | Part 12 | `p012-template-ctor-fix` | Verified & Pushed | Tightened `rewrite_missing_template_spec` (`tools/prepare_f4_src.py`) to handle template constructors and skip members of explicitly specialized classes (`DoCreate` **`2x` gone!**); verified `Fallout4 - Shaders.ba2` (`12 MB`, single `ShadersFX\Shaders011.fxp` entry) + WSL `uam`/`glslangValidator` present; 501-unit stratified build: **`462/501` (`92.2%`) in `86.7 s`** |
 | Part 13 | `p013-full-24787-obj` | Verified & Pushed | Built native-WSL runner `tools/build_f4_obj_wsl.py` (ext4 headers, zero `wsl.exe` spawn overhead, peaked **`9.3 units/s`**); **FULL `27,045`-unit Fallout 4 AArch64 COFF build finished**: **`24,787 / 27,045` (`91.7%`)** cached on WSL ext4 (`/home/vasin/.cache/fo4-nx-obj`), only `2,258` fails left across all 15M lines! |
+| Part 14 | `p014-25010-obj` | Verified & Pushed | Added `std::_Xlength_error`/`_Xout_of_range`/`_Xinvalid_argument` (`49x` gone!), minimal `d3d11.h` (`45x` gone!), multi-line namespace `operator new/delete` (`124x` gone!), `_Interlocked*` builtin filter (`29x` gone!), and `M128_CALL_RE` (`29x` gone!); re-ran `2,258` fails in **`4m 30s`** -> **`+223` ok** = **`25,010 / 27,045` (`92.5%`)** real AArch64 COFF `.obj`! |
+
+---
+
+## `2026-12-30` — Part 14 (`p014-25010-obj`): Crossed `25,010 / 27,045` (`92.5%`)
+
+- **Fixes**:
+  - `platform/include/fo4_nx_compat.h`: added `std::_Xlength_error`, `std::_Xout_of_range`, `std::_Xinvalid_argument` (**eliminated `49x`**).
+  - `platform/include/d3d11.h`: added minimal COM interface forward declarations + core `D3D11_*` structs/enums (**eliminated `45x`**).
+  - `tools/prepare_f4_src.py`: multi-line `operator new/delete` filter inside `f4m_*` (**eliminated `124x`**), `extern "C" long _Interlocked*` builtin conflict filter (**eliminated `29x`**), `M128_CALL_RE` for `r.getColumn<0>().m_quad.m128_f32` (**eliminated `29x`**).
+  - `tools/build_f4_obj_wsl.py`: added `--reprepare` flag to regenerate failing units straight into ext4 tmp without touching cached `.obj` files.
+- **Retry Build (`--jobs 10 --resume --reprepare` on only `2,258` fails)**:
+  - **`DONE in 269.7s: ok=223 fail=2035 skipped=24787 total_obj=25010/27045 (92.5%)`**.
+  - Top remaining: `template<>` (`154x`), `function '<SYM>' not defined in TU` (`101x`), `expected unqualified-id` (`51x`), `cannot apply asm label after first use` (`42x`), `BSTArrayAllocatorFunctor` lvalue ref (`28+26x`).
+- **Next Step (`p015`)**: Fix multi-line `template<>` (`154x`), `BSTArrayAllocatorFunctor` lvalue ref (`54x`), and start **`lld-link-18 /machine:arm64` full-game link dry-run** on our `25,010` compiled `.obj` files + `385,018` `/alternatename:` aliases!
 
 ---
 

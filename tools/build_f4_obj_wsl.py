@@ -45,6 +45,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 10)
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--reprepare", action="store_true", help="Re-run prepare_f4_src into ext4 tmp for every unit compiled")
     ap.add_argument("--cache-dir", default="/home/vasin/.cache/fo4-nx-obj")
     ap.add_argument("--inc-root", default="/home/vasin/.cache/fo4-nx-inc")
     ap.add_argument("--limit", type=int, default=0)
@@ -102,7 +103,7 @@ def main() -> int:
         obj_name = rel.replace("/", "_") + ".obj"
         obj_path = cache / obj_name
         src_prep = PREP_DIR / rel
-        if not src_prep.is_file():
+        if args.reprepare or not src_prep.is_file():
             # Normalize straight to fast ext4 temp file (and skip slow /mnt/d write)
             tmp_src = src_tmp_root / rel.replace("/", "_")
             prepare_f4_src.prepare_file(F4_DIR / rel, tmp_src, is_staging=("f4staging" in rel), msvc_abi=True)

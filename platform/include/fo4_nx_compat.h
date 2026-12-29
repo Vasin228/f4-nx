@@ -195,6 +195,15 @@ struct _Iterator_base0 {
 inline void _Xbad_alloc() {
     __builtin_trap();
 }
+inline void _Xlength_error(const char*) {
+    __builtin_trap();
+}
+inline void _Xout_of_range(const char*) {
+    __builtin_trap();
+}
+inline void _Xinvalid_argument(const char*) {
+    __builtin_trap();
+}
 }
 template <size_t N>
 static inline int strcpy_s(char (&dest)[N], const char* src) {

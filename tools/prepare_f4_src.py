@@ -84,13 +84,26 @@ M128_FIELD_RE = re.compile(
 )
 
 
+# Match simple chains as well as call-chains like `r.getColumn<0>().m_quad.m128_f32`
+M128_CALL_RE = re.compile(
+    r"((?:[A-Za-z_][A-Za-z0-9_]*\s*(?:->|\.)\s*)*[A-Za-z_][A-Za-z0-9_]*\s*(?:<[^;()\n]+>)?\s*\([^()\n]*\)\s*(?:->|\.)\s*[A-Za-z_][A-Za-z0-9_]*)\s*\.\s*(m128(?:d|i)?_[fiu](?:8|16|32|64))\b"
+)
+
+
 def rewrite_m128_fields(text: str) -> str:
     if ".m128" not in text:
         return text
-    return M128_FIELD_RE.sub(
+    text = M128_CALL_RE.sub(
         lambda m: f"fo4_m128_ptr<{M128_FIELD_TYPES[m.group(2)]}>({m.group(1)})",
         text,
     )
+    def _repl(m: re.Match[str]) -> str:
+        start = m.start()
+        before = text[max(0, start - 2):start]
+        if before.endswith(".") or before.endswith("->"):
+            return m.group(0)
+        return f"fo4_m128_ptr<{M128_FIELD_TYPES[m.group(2)]}>({m.group(1)})"
+    return M128_FIELD_RE.sub(_repl, text)
 
 # `extern "C" { ... }` single-block lines inside namespaces
 EXTERN_C_BLOCK_LINE_RE = re.compile(
@@ -260,14 +273,59 @@ def normalize_win_includes(text: str) -> str:
     )
 
 
-def rewrite_namespace_placement_new(text: str) -> str:
-    """Comment out illegal inline placement operator new/delete inside f4m_* namespaces."""
+def rewrite_interlocked_decls(text: str) -> str:
+    """Fix staging `extern "C" long _Interlocked*(long*)` conflicting with Clang MS builtins."""
+    if "_Interlocked" not in text:
+        return text
     return re.sub(
-        r'^([ \t]*inline\s+void\s*\*?\s*operator\s+(?:new|delete)\s*\([^;\n]*\)\s*\{[^}\n]*\}[ \t]*)$',
-        r'/* fo4-nx: moved-out-of-ns */ // \1',
+        r'^([ \t]*)extern\s+"C"\s+long\s+(_Interlocked(?:Increment|Decrement|Exchange|ExchangeAdd|CompareExchange|Or|And|Xor))\s*\([^;\n]*\)\s*;',
+        r'\1/* fo4-nx: use Clang MS builtin \2 */',
         text,
         flags=re.MULTILINE,
     )
+
+
+def rewrite_namespace_placement_new(text: str) -> str:
+    """Comment out illegal operator new/delete declarations/definitions inside f4m_* namespaces."""
+    if "operator new" not in text and "operator delete" not in text:
+        return text
+    lines = text.splitlines(keepends=True)
+    out: list[str] = []
+    ns_depth = 0
+    skip_depth = 0
+    in_skip = False
+    for line in lines:
+        stripped = re.sub(r"//.*", "", line)
+        if in_skip:
+            skip_depth += stripped.count("{") - stripped.count("}")
+            out.append("// fo4-nx-op: " + line)
+            if skip_depth <= 0:
+                in_skip = False
+                skip_depth = 0
+            continue
+        if ns_depth > 0 and re.match(
+            r"^[ \t]*(?:inline\s+)?void\s*\*?\s*operator\s+(?:new|delete)\s*(?:\[\s*\])?\s*\(",
+            line,
+        ):
+            if ";" in stripped and "{" not in stripped:
+                out.append("// fo4-nx-op: " + line)
+                continue
+            d = stripped.count("{") - stripped.count("}")
+            out.append("// fo4-nx-op: " + line)
+            if d > 0:
+                in_skip = True
+                skip_depth = d
+            elif "{" not in stripped:
+                # Opening brace on next line
+                in_skip = True
+                skip_depth = 0
+            continue
+        if re.match(r"^[ \t]*namespace\s+f4m_[0-9A-Fa-f]+\s*\{", stripped):
+            ns_depth += 1
+        elif ns_depth > 0:
+            ns_depth = max(0, ns_depth + stripped.count("{") - stripped.count("}"))
+        out.append(line)
+    return "".join(out)
 
 
 def rewrite_scaleform_fwd_decls(text: str) -> str:
@@ -351,6 +409,7 @@ def prepare_file(
         text = rewrite_missing_template_spec(text)
         if is_staging:
             text = rewrite_extern_c_f4_syms(text)
+            text = rewrite_interlocked_decls(text)
             text = rewrite_namespace_placement_new(text)
     else:
         if not msvc_abi:
