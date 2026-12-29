@@ -21,10 +21,12 @@
 - [ ] Build `692`-entry import dispatch table + CRT/MSVCR110 wrappers; cleanly disable GameWorks (`45`), Bethesda.net (`46`), and `steam_api64` (`10`).
 - [ ] **Hard Gate**: Boot headless to engine init + load `Save1_Vault111Cryo` / `Commonwealth` metadata on Switch. If RAM exceeds `~2.0 GB` before rendering, tighten cell/allocator budgets before starting `P3`.
 
-## P3 — `f4rhi` Minimal D3D11 -> `deko3d` + Offline Shader Pipeline
-- Implement `f4rhi` COM surface covering the core subset used by Fallout 4 (studied alongside `theSchizz92/Fallout4-RT`).
-- Offline DXBC -> SPIR-V -> `uam` (`DKSH`) shader cache (zero runtime `uam` stalls).
-- Target Main Menu -> Vault 111 rendering at `480p–540p`, shadows/grass/SSR/SSS/Godrays/Flex off.
+## P3 — `f4rhi` Minimal D3D11 -> `deko3d` + Offline Shader Pipeline (`STARTED`, `p006-rhi-and-imports`)
+- [x] Created `platform/rhi_deko3d/fo4_rhi.{h,c}` backbone (`4 MiB` cmd + `256 MiB` GPU pool, `2`-slot `RGBA8` swapchain) verified `-Wall -Wextra -Werror` against real Switch `libdeko3d` (**`ARM64_DEKO3D_CC=OK`**).
+- [x] Classified all `692` imports (`tools/gen_import_table.py` -> `docs/IMPORT_DISPATCH_PLAN.md`).
+- [ ] Implement `f4rhi` COM surface covering the core subset used by Fallout 4 (studied alongside `theSchizz92/Fallout4-RT`).
+- [ ] Offline DXBC -> SPIR-V -> `uam` (`DKSH`) shader cache (zero runtime `uam` stalls).
+- [ ] Target Main Menu -> Vault 111 rendering at `480p–540p`, shadows/grass/SSR/SSS/Godrays/Flex off.
 
 ## P4 — Audio, Input & Playable Vertical Slice
 - Wire `XINPUT1_3` -> `libnx` `Pad`, `XAudio2`/`X3DAudio` -> `audout`/`audren`, `SHELL32` save paths, buffered SD reads for `Fallout4-Lite MAX` BA2s.

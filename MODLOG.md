@@ -10,6 +10,24 @@
 | Part 3 | `p003-pe-loader` | Verified & Pushed | Built portable C11 PE32+ data loader + `DIR64` relocation patcher (`platform/pe_loader/fo4_pe_loader.{h,c}`): `-Wall -Wextra -Werror` on host Clang and Switch `devkitA64` `aarch64-none-elf-gcc`; verified on real `Fallout4.exe` (`1.10.163.0`): **`59.13 MiB`** mapped, **`260,313/260,313` `DIR64` relocs (`88,899` data rebased + `171,414` code patched, `0` skipped/`0` other/`0` unsupported)**, `DAT_142c489e8[0]` vtable slot verified |
 | Part 4 | `p004-win32-core` | Verified & Pushed | Built portable C11 Win32 runtime core (`platform/win32_compat/fo4_win32_core.{h,c}`, `test_win32_core.c`): recursive `CRITICAL_SECTION`, lazy `SRWLOCK`, 128-slot `TLS`, `QPC`/`QPF` (`armGetSystemTick()` `19.2 MHz` on Switch), `GetTickCount64`, `Sleep`, `VirtualAlloc`/`Free`/`Protect`, `GetLastError`; `-Wall -Wextra -Werror` multithreaded host test **PASS (`counter=4000, tls_ok=4/4`)** + Switch `libnx` cross-compile **`ARM64_CC=OK`** |
 | Part 5 | `p005-win32-io-sync` | Verified & Pushed | Added unified Win32 `HANDLE` table, `64 KiB`-buffered SD file I/O (`CreateFile`, `ReadFile`, `WriteFile`, `SetFilePointerEx`, `GetFileSizeEx`, `\`->`/` path norm), manual/auto-reset `Event`, `CreateThread`, and timed `WaitForSingleObject` (`platform/win32_compat/fo4_win32_io.{h,c}`, `test_win32_io.c`); `-Wall -Wextra -Werror` host test **PASS (`bytes=26, result=1234`)** + Switch `libnx` **`ARM64_SWITCH_IO_CC=OK`** |
+| Part 6 | `p006-rhi-and-imports` | Verified & Pushed | Built `f4rhi` `deko3d` backbone (`platform/rhi_deko3d/fo4_rhi.{h,c}`: device/queue/cmd+256 MiB GPU pool/double-buffered swapchain/begin+clear+present/shutdown) compiled `-Wall -Wextra -Werror` on host & Switch `libdeko3d` (**`ARM64_DEKO3D_CC=OK`**); classified all **`692` imports** (`tools/gen_import_table.py` -> `docs/IMPORT_DISPATCH_PLAN.md`): `CRT_MAP=338`, `WIN32_TODO=180`, `DISABLED_OPTIONAL=113`, `WIN32_CORE_READY=38`, `AUDIO_INPUT=21`, `RHI_DEKO3D=2` |
+
+---
+
+## `2026-12-30` — Part 6 (`p006-rhi-and-imports`): `f4rhi` `deko3d` Backbone & `692`-Import Dispatch Plan
+
+- **`f4rhi` `deko3d` Backbone (`platform/rhi_deko3d/fo4_rhi.{h,c}`)**:
+  - Explicit Switch memory-budgeted pools (`4 MiB` command buffer + `256 MiB` GPU image pool, `2`-slot `RGBA8` `HwCompression` swapchain, `swap_interval=2`).
+  - Clean `fo4_rhi_init` / `fo4_rhi_begin_frame` / `fo4_rhi_end_frame` / `fo4_rhi_get_stats` / `fo4_rhi_shutdown` with full error-path cleanup.
+  - Verified `-Wall -Wextra -Werror` on host Clang and Switch `devkitA64` (`-D__SWITCH__ -I/opt/devkitpro/libnx/include`): **`ARM64_DEKO3D_CC=OK`**.
+- **692-Import Dispatch Plan (`tools/gen_import_table.py` -> `docs/IMPORT_DISPATCH_PLAN.md`, untracked `build/generated/fo4_imports_table.c`)**:
+  - `CRT_MAP`: `338` (`48.8%`)
+  - `WIN32_TODO`: `180` (`26.0%`)
+  - `DISABLED_OPTIONAL`: `113` (`16.3%`)
+  - `WIN32_CORE_READY`: `38` (`5.5%` — already implemented in `p004`+`p005`)
+  - `AUDIO_INPUT`: `21` (`3.0%`)
+  - `RHI_DEKO3D`: `2` (`0.3%`)
+- **Next Step (`p007`)**: Add a minimal Switch `.nro` host shell (`platform/switch_app/main.c` + `Makefile` linking `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_win32_core` + `fo4_win32_io` + `fo4_rhi`) to produce our first real bootable `fo4_nx_bringup.nro` hardware diagnostic verifying PE data load + `260,313` `DIR64` relocs + `deko3d` clear/present on Switch.
 
 ---
 
