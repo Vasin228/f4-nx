@@ -16,6 +16,21 @@
 | Part 9 | `p009-full-builder` | Verified & Pushed | Fixed `newlib` `<sys/cdefs.h>:252` `#undef __alignof` inside `fo4_nx_compat.h` (eliminated **all** `shared_ptr_base.h:327` `4x` + `hkPlanarPrelude.h:7020` `2x` errors!); added incremental parallel COFF builder `tools/build_all_f4_obj.py` (WSL ext4 cache `/home/vasin/.cache/fo4-nx-obj`); 501-unit stratified build: **`441/501` (`88.0%`) in `102.5 s`** |
 | Part 10 | `p010-compat-fixes` | Verified & Pushed | Fixed `DirectXMath.h`/`DirectXPackedVector.h` NTFS/drvfs self-include + added `sal.h` (NEON `f4g_1402058d0.cpp` **PASS**!), `dxgiformat.h`, `LLP64` `long`/`unsigned long` `DWORD`/`LONG`/`ULONG` under `_MSC_VER`, `LONG64`, `ERROR_NOT_SUPPORTED`, `HRESULT_FROM_WIN32`, `GetCurrentDirectoryA/W`, `strtok_s`, `InterlockedExchangeAdd`, `std::_Xbad_alloc`, and namespace placement `operator new/delete` filter; 501-unit stratified build: **`453/501` (`90.4%`) in `86.7 s`** (`-12` fails!) |
 | Part 11 | `p011-scaleform-and-templates` | Verified & Pushed | Added Scaleform forward decls (`FixedSizeHash`, `AllocatorGH`, `HashsetCachedEntry`, `HashsetCachedNodeEntry` — **all `6x` gone!**), `E_POINTER` (`windows.h`), and out-of-line `template<> ` normalizer (`prepare_f4_src.py`); 501-unit stratified build: **`459/501` (`91.6%`) in `85.6 s`** (`-6` more fails!) |
+| Part 12 | `p012-template-ctor-fix` | Verified & Pushed | Tightened `rewrite_missing_template_spec` (`tools/prepare_f4_src.py`) to handle template constructors and skip members of explicitly specialized classes (`DoCreate` **`2x` gone!**); verified `Fallout4 - Shaders.ba2` (`12 MB`, single `ShadersFX\Shaders011.fxp` entry) + WSL `uam`/`glslangValidator` present; 501-unit stratified build: **`462/501` (`92.2%`) in `86.7 s`** |
+
+---
+
+## `2026-12-30` — Part 12 (`p012-template-ctor-fix`): `92.2%` (`462/501`) & Shader Package Recon
+
+- **Fix (`tools/prepare_f4_src.py`)**:
+  - Extended `rewrite_missing_template_spec` to handle out-of-line template constructor/destructor specializations (`CombatPathT<...>::CombatPathT()`) while skipping members of classes already explicitly specialized via `template<> class Name<...>` (**eliminated `2x` `DoCreate` errors**).
+- **501-Unit Stratified Build (`--every 54 --jobs 10 --reprepare`)**:
+  - **`ok=462 fail=39 skipped=0 (92.2% pass rate)` in `86.7 s`** (monotonic progression: **`441 -> 453 -> 459 -> 462`**; `-21` fails eliminated!).
+  - Extrapolated full `27,045`-unit build time at `0.173 s/unit` (10 threads): **`~78 min`**.
+- **Shader Package Recon (`P3` prep)**:
+  - `D:\Games\Fallout 4 GOTY\Data\Fallout4 - Shaders.ba2`: `12,795,022` B (`BTDX` v1 `GNRL`), contains **1 file**: `ShadersFX\Shaders011.fxp`.
+  - WSL shader tools confirmed present: `/opt/devkitpro/tools/bin/uam` (`2.4 MB`) + `/usr/bin/glslangValidator`.
+- **Next Step (`p013`)**: Launch resumable full `27,045`-unit AArch64 COFF build (`tools/build_all_f4_obj.py --jobs 10 --resume`) into `/home/vasin/.cache/fo4-nx-obj`, and in parallel begin `P2` import wiring (`WIN32_TODO`/`CRT_MAP`) + `P3` `FXP -> DXBC -> SPIR-V -> uam` extraction plan.
 
 ---
 

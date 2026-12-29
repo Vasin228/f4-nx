@@ -293,8 +293,8 @@ def rewrite_scaleform_fwd_decls(text: str) -> str:
 
 MISSING_TMPL_SPEC_RE = re.compile(
     r"^(?!(?:template|return|typedef|using|friend|class|struct|enum)\b)"
-    r"([A-Za-z_][A-Za-z0-9_:*& \t]*?[ \t]+)"
-    r"([A-Za-z_][A-Za-z0-9_]*\s*<[^;\n]+>\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*)$"
+    r"(?:([A-Za-z_][A-Za-z0-9_:*& \t]*?[ \t]+))?"
+    r"([A-Za-z_][A-Za-z0-9_]*)\s*(<[^;\n]+>\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*)$"
 )
 
 
@@ -302,12 +302,24 @@ def rewrite_missing_template_spec(text: str) -> str:
     """Prepend `template<> ` to explicit out-of-line member specializations missing it."""
     if "<" not in text or "::" not in text:
         return text
+    explicit_classes = set(
+        re.findall(r"template\s*<\s*>\s*(?:class|struct)\s+([A-Za-z_][A-Za-z0-9_]*)\s*<", text)
+    )
     lines = text.splitlines(keepends=True)
     out: list[str] = []
     for i, line in enumerate(lines):
         raw = line.rstrip("\r\n")
-        if MISSING_TMPL_SPEC_RE.match(raw) and "==" not in raw and "->" not in raw:
-            # Skip if already preceded by `template<...>`
+        m = MISSING_TMPL_SPEC_RE.match(raw)
+        if m and "==" not in raw and "->" not in raw:
+            ret_part, cls_name, rest = m.group(1), m.group(2), m.group(3)
+            # For constructors/destructors (no return type), require `cls_name` in rest after `::`
+            if ret_part is None and not re.search(rf"::\s*~?{re.escape(cls_name)}\s*\(", rest):
+                out.append(line)
+                continue
+            # Members of an explicitly specialized class MUST NOT carry `template<>`
+            if cls_name in explicit_classes:
+                out.append(line)
+                continue
             prev_sig = ""
             for j in range(i - 1, max(-1, i - 4), -1):
                 s = lines[j].strip()
@@ -315,7 +327,6 @@ def rewrite_missing_template_spec(text: str) -> str:
                     prev_sig = s
                     break
             if not prev_sig.startswith("template") and not prev_sig.endswith(","):
-                # Confirm it's a definition (has `{` on this line or next 3 lines before `;`)
                 window = "".join(lines[i : min(len(lines), i + 4)])
                 if "{" in window and (";" not in window or window.find("{") < window.find(";")):
                     out.append("template<> " + line)
