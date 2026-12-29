@@ -15,6 +15,19 @@
 | Part 8 | `p008-crt-and-data-bridge` | Verified & Pushed | Audited all **`324,183`** non-code data symbol refs (`tools/gen_data_sym_table.py`, `1.28 s`): **`323,154` (`99.68%`)** live inside `fo4_pe_loader`'s `59.13 MiB` sections (`38,327` `.rdata` + `50,512` `.data` unique VAs; `outside` = only `2` unique VAs like `__ImageBase` `0x140000000`!); built portable `MSVCR110` CRT bridge (`platform/crt_compat/fo4_crt_bridge.{h,c}`, `-Wall -Wextra -Werror` host **PASS** + Switch `libnx` **`ARM64_SWITCH_CRT_CC=OK`**) |
 | Part 9 | `p009-full-builder` | Verified & Pushed | Fixed `newlib` `<sys/cdefs.h>:252` `#undef __alignof` inside `fo4_nx_compat.h` (eliminated **all** `shared_ptr_base.h:327` `4x` + `hkPlanarPrelude.h:7020` `2x` errors!); added incremental parallel COFF builder `tools/build_all_f4_obj.py` (WSL ext4 cache `/home/vasin/.cache/fo4-nx-obj`); 501-unit stratified build: **`441/501` (`88.0%`) in `102.5 s`** |
 | Part 10 | `p010-compat-fixes` | Verified & Pushed | Fixed `DirectXMath.h`/`DirectXPackedVector.h` NTFS/drvfs self-include + added `sal.h` (NEON `f4g_1402058d0.cpp` **PASS**!), `dxgiformat.h`, `LLP64` `long`/`unsigned long` `DWORD`/`LONG`/`ULONG` under `_MSC_VER`, `LONG64`, `ERROR_NOT_SUPPORTED`, `HRESULT_FROM_WIN32`, `GetCurrentDirectoryA/W`, `strtok_s`, `InterlockedExchangeAdd`, `std::_Xbad_alloc`, and namespace placement `operator new/delete` filter; 501-unit stratified build: **`453/501` (`90.4%`) in `86.7 s`** (`-12` fails!) |
+| Part 11 | `p011-scaleform-and-templates` | Verified & Pushed | Added Scaleform forward decls (`FixedSizeHash`, `AllocatorGH`, `HashsetCachedEntry`, `HashsetCachedNodeEntry` — **all `6x` gone!**), `E_POINTER` (`windows.h`), and out-of-line `template<> ` normalizer (`prepare_f4_src.py`); 501-unit stratified build: **`459/501` (`91.6%`) in `85.6 s`** (`-6` more fails!) |
+
+---
+
+## `2026-12-30` — Part 11 (`p011-scaleform-and-templates`): `FixedSizeHash` Eliminated & `91.6%` (`459/501`)
+
+- **Fixes (`tools/prepare_f4_src.py`, `platform/include/windows.h`)**:
+  - `rewrite_scaleform_fwd_decls`: inserts missing `FixedSizeHash`, `AllocatorGH`, `HashsetCachedEntry`, `HashsetCachedNodeEntry` forward declarations right before Scaleform `HashSetBase` default template args (**eliminated 100% of `6x` `FixedSizeHash` errors**).
+  - `rewrite_missing_template_spec`: prepends `template<> ` to explicit out-of-line specialized template member definitions missing it (`f4blk_1400a0000_5_o2.cpp` **PASS**; remaining `6x` e.g. `f4blk_141200000_b_o2.cpp:264` and `2x` `DoCreate` `f4blk_1402e0000_1_o2.cpp:92` to be tightened in `p012`).
+  - Added `#define E_POINTER ((HRESULT)0x80004003u)` in `platform/include/windows.h`.
+- **501-Unit Stratified Build (`--every 54 --jobs 10 --reprepare`)**:
+  - **`ok=459 fail=42 skipped=0 (91.6% pass rate)` in `85.6 s`** (up from `453/501`, `90.4%`).
+- **Next Step (`p012`)**: Inspect `f4blk_141200000_b_o2.cpp:264` (remaining `6x` `template<>`) and `f4blk_1402e0000_1_o2.cpp:92` (`2x` `DoCreate`), tighten `rewrite_missing_template_spec` cleanly, then start scaling `tools/build_all_f4_obj.py` to larger batches (`2,000+` -> all `27,045` units).
 
 ---
 

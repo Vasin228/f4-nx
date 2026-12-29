@@ -123,6 +123,7 @@ typedef uint32_t LANGID;
 #define E_INVALIDARG ((HRESULT)0x80070057u)
 #define E_OUTOFMEMORY ((HRESULT)0x8007000Eu)
 #define E_NOTIMPL ((HRESULT)0x80004001u)
+#define E_POINTER ((HRESULT)0x80004003u)
 #define ERROR_NOT_SUPPORTED 50u
 #define SUCCEEDED(hr) (((HRESULT)(hr)) >= 0)
 #define FAILED(hr) (((HRESULT)(hr)) < 0)

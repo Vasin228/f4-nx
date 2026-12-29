@@ -270,6 +270,60 @@ def rewrite_namespace_placement_new(text: str) -> str:
     )
 
 
+def rewrite_scaleform_fwd_decls(text: str) -> str:
+    """Add missing forward declarations before Scaleform HashSetBase default template args."""
+    marker = "template<class C, class HashF = FixedSizeHash<C>"
+    idx = text.find(marker)
+    if idx < 0:
+        return text
+    prefix = text[:idx]
+    decls = []
+    if not re.search(r"\b(?:class|struct)\s+FixedSizeHash\b", prefix):
+        decls.append("template<class T> class FixedSizeHash;")
+    if not re.search(r"\b(?:class|struct)\s+AllocatorGH\b", prefix):
+        decls.append("template<class T, int SID = 0> class AllocatorGH;")
+    if not re.search(r"\b(?:class|struct)\s+HashsetCachedEntry\b", prefix):
+        decls.append("template<class T, class HashF> class HashsetCachedEntry;")
+    if not re.search(r"\b(?:class|struct)\s+HashsetCachedNodeEntry\b", prefix):
+        decls.append("template<class T, class HashF> class HashsetCachedNodeEntry;")
+    if not decls:
+        return text
+    return prefix + " ".join(decls) + "\n" + text[idx:]
+
+
+MISSING_TMPL_SPEC_RE = re.compile(
+    r"^(?!(?:template|return|typedef|using|friend|class|struct|enum)\b)"
+    r"([A-Za-z_][A-Za-z0-9_:*& \t]*?[ \t]+)"
+    r"([A-Za-z_][A-Za-z0-9_]*\s*<[^;\n]+>\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*)$"
+)
+
+
+def rewrite_missing_template_spec(text: str) -> str:
+    """Prepend `template<> ` to explicit out-of-line member specializations missing it."""
+    if "<" not in text or "::" not in text:
+        return text
+    lines = text.splitlines(keepends=True)
+    out: list[str] = []
+    for i, line in enumerate(lines):
+        raw = line.rstrip("\r\n")
+        if MISSING_TMPL_SPEC_RE.match(raw) and "==" not in raw and "->" not in raw:
+            # Skip if already preceded by `template<...>`
+            prev_sig = ""
+            for j in range(i - 1, max(-1, i - 4), -1):
+                s = lines[j].strip()
+                if s and not s.startswith("//"):
+                    prev_sig = s
+                    break
+            if not prev_sig.startswith("template") and not prev_sig.endswith(","):
+                # Confirm it's a definition (has `{` on this line or next 3 lines before `;`)
+                window = "".join(lines[i : min(len(lines), i + 4)])
+                if "{" in window and (";" not in window or window.find("{") < window.find(";")):
+                    out.append("template<> " + line)
+                    continue
+        out.append(line)
+    return "".join(out)
+
+
 def prepare_file(
     src: pathlib.Path,
     dst: pathlib.Path,
@@ -282,6 +336,8 @@ def prepare_file(
         if not msvc_abi:
             text = normalize_long_and_ops(text)
         text = rewrite_m128_fields(text)
+        text = rewrite_scaleform_fwd_decls(text)
+        text = rewrite_missing_template_spec(text)
         if is_staging:
             text = rewrite_extern_c_f4_syms(text)
             text = rewrite_namespace_placement_new(text)
