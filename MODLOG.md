@@ -44,7 +44,27 @@
 | Part 35 | `p035-dual-base-reloc` | Verified & Pushed | Added dual-base `DIR64` rebasing helper (`apply_dir64_pass`) so Switch `jitCreate` re-targets `.text` `DIR64` slots to live `jit_rx_base` while keeping data slots on `base`; linked `fo4_pe_exec.c` into `build_nro.sh` -> **`fo4-nx.nro` (`630,840` B, `SHA256=CBF67542...9FF2`, `exit 0`)** |
 | Part 36 | `p036-boot-pe-iat-trampolines` | Verified & Pushed | Linked **all 4 real COFF shims** (`win32`, `disabled_middleware`, `crt_abi`, `dx11_shim`) into `fo4_boot_slice.dll` (`105,472` B, `undef=0`, `exit 0`); replaced **`154`** `fo4_*` runtime traps with **real `adrp/ldr/br x16` IAT trampolines** (`code_traps` dropped **`576 -> 453`**!); verified via `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=126976 rx=1 dir64=11 pad=1`** |
 | Part 37 | `p037-iat-resolver` | Verified & Pushed | Exported exact `/map` RVAs for all **`154` `__fo4_iat_*` slots** + key entries (**`WinMain=0x16a0`**, `CoInitialize=0x4700`, `FindWindowA=0x4720`, `GetActiveWindow=0x4730`) via `tools/gen_boot_iat_header.py` -> gitignored `build/generated/fo4_boot_iat_bind.h` |
-| Part 38 | `p038-live-pe-roundtrip` | Verified locally; HW pending | Switched all `154` IAT trampolines in `tools/build_boot_pe.py` to **distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*`** (`relocs=[ABSOLUTE=1, DIR64=165]`, `fo4_boot_slice.dll` `108,032` B); patched `.text`-local `DIR64` slots inside `jit_rw_base` in `fo4_pe_exec.c`; wired live `CoInitialize`/`FindWindowA`/`GetActiveWindow` round-trip test into `platform/switch_app/main.c` -> **`fo4-nx.nro` (`639,032` B, `SHA256=1D4C46E3...FEDF14`, `exit 0`)** |
+| Part 38 | `p038-live-pe-roundtrip` | **Verified on HW (`p038b`)** | Switched all `154` IAT trampolines in `tools/build_boot_pe.py` to **distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*`** (`relocs=[ABSOLUTE=1, DIR64=165]`, `fo4_boot_slice.dll` `108,032` B); patched `.text`-local `DIR64` slots inside `jit_rw_base` in `fo4_pe_exec.c`; wired live `CoInitialize`/`FindWindowA`/`GetActiveWindow` round-trip test into `platform/switch_app/main.c` -> **`fo4-nx.nro` (`639,032` B, `SHA256=1D4C46E3...FEDF14`, `exit 0`)** |
+| Part 38b | `p038b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED BOTH `[PE-EXEC]` AND `2,647` REAL SHADER DRAWS!** **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`**; **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`**; `shutdown frames=2647` |
+
+---
+
+## `2026-12-30` — Part 38b (`p038b-hw-verified`): First Live AArch64 MSVC PE32+ Round-Trip Call + `2,647` Shader Frames Confirmed on Switch!
+
+- **Real Hardware `bringup.log` (`fo4-nx.nro` `639,032` B + `fo4_boot_slice.dll` `108,032` B + `fo4_shaders.pack` `12.27 MiB`, all SHA-256 matched)**:
+  - `[fo4-nx p021] qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`
+  - `[PE] OK path=sdmc:/Fallout 4 GOTY/Fallout4.exe mapped=59.13 MiB dir64=260313 data_rebased=88899 code_patched=171414 unresolved=0`
+  - `[DAT] ok=9701 missing=10 total=9711`
+  - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`**
+  - `[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`
+  - `[RHI-DRAW] pack_rc=0 count=3893 vs{idx=3642,row=3608,off=12315968,stage=0,sz=512,rc=0} ps{idx=3647,row=3613,off=12324164,stage=1,sz=512,rc=0} vbuf_rc=0 tex_rc=0 tex_bytes=4096 upload_rc=0 imgdesc_rc=0 sampdesc_rc=0 ready=1`
+  - `[RHI-DRAW] frame bind_desc_rc=0 tex_slot_rc=0 attrib_rc=0 vbuf_bind_rc=0 draw_rc=0`
+  - **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`**
+  - `[RHI] shutdown frames=2647`
+- **Architecture Fully Proven End-to-End on Physical Tegra X1 Hardware**:
+  - `NRO -> libnx jitCreate() W^X RX -> MSVC ARM64 PE32+ .text -> distance-independent DIR64 IAT trampoline -> Switch C runtime -> clean return`.
+  - `Fallout4 - Shaders.ba2 -> DXBC -> vkd3d-compiler -> spirv-cross -> uam -> F4SH pack -> deko3d -> 2,647 consecutive error-free frames on hardware`.
+- **Next Step (`p039`)**: Bind all `154 / 154` live IAT slots in `fo4-nx.nro`, fix `gen_link_aliases.py` to cover data-ref aliases for the full `25,015`-object graph, and prepare the real `WinMain` (`FUN_140d35930`) entry!
 
 ---
 

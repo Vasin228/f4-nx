@@ -1,14 +1,12 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p038-live-pe-roundtrip` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
+- **Current tag**: `p038b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p024`/`p031b`)**:
-  - **`p031b` LIVE SCREENSHOT VERIFIED (`build/p031_hw_screen.jpg`, `71,666` B)**: crisp **blue/yellow/red/green quad + white border** (bilinearly filtered `32x32` RGBA8 texture) drawn by **REAL translated Fallout 4 shaders (`VS idx 3642` + `PS idx 3647` Maxwell `.dksh` from `fo4_shaders.pack`)** via `deko3d` descriptor sets over deep green PE-OK clear!
-  - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58`.
-- **Ready for `p038b` Switch HW Round-Trip Test**:
-  - `build/switch_app/fo4-nx.nro`: **`639,032` B**, **`SHA256=1D4C46E3415E8E460CCD521CF57B7616D7CB9253B84CF1934CAC574375FEDF14`** (`exit 0`, `-Wall -Wextra -Werror`).
-  - `build/p032/fo4_boot_slice.dll`: **`108,032` B**, `undef=0`, **`relocs=[ABSOLUTE=1, DIR64=165]`** (distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*` trampolines; `.text`-local `DIR64` patched inside `jit_rw_base`).
-- **Exact next step (`p038b`)**: Wake Switch, deploy both files to `/switch/fo4-nx/`, run via Title Override, verify `[PE-EXEC] OK dir64=165 ... bound=3 co_init=0` in `bringup.log`!
+- **FULLY CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p038b`, live `bringup.log` + screenshot)**:
+  - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`** — **first live AArch64 MSVC PE32+ round-trip call (`NRO -> jitCreate RX PE32+ .text -> DIR64 IAT trampoline -> Switch C runtime -> return`)!**
+  - **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`** — **real Fallout 4 `VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders** drawing the crisp RGBY quad over green PE-OK clear for `2,647` consecutive frames!
+  - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=2647`.
+- **Exact next step (`p039`)**: Bind all `154 / 154` live IAT slots in `fo4-nx.nro`, extend `tools/gen_link_aliases.py` to generate data-ref aliases (the dominant remaining block in the `253,214` full-link audit), and begin entering real `WinMain` (`FUN_140d35930`)!
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.
