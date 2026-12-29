@@ -28,6 +28,20 @@
 | Part 21 | `p021-switch-bringup-full-stack` | Verified & Pushed | Linked full Switch runtime stack into **`fo4_nx_bringup.nro`** (`573,496` B, `SHA256=18C2C873...B4438B3`, `-Wall -Wextra -Werror`, `exit 0`): `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_dat_bridge` (`9,711` `DAT_*` live check) + `fo4_win32_core` + `fo4_win32_io` (flushed logs) + `fo4_input_time` (`XINPUT1_3` + `WINMM`) + `fo4_crt_bridge` + `fo4_rhi` (test VB + `256x256` `BC7` texture) |
 | Part 22 | `p022-shader-pack-12mb` | Verified & Pushed | Packed all **`3,893` Switch Maxwell `.dksh` shaders** into **ONE 256-byte-aligned `F4SH` archive** (`build/generated/fo4_shaders.pack`, **`12.27 MiB`**); added portable C11 loader `platform/rhi_deko3d/fo4_shader_pack.{h,c}` (**`SHADER_PACK_VERIFY: OK`**, **`ARM64_SHADER_PACK_CC=OK`** `-Wall -Wextra -Werror`) |
 | Part 23 | `p023-win32-extra-and-audit` | Verified & Pushed | Audited all `328` `other_c_or_win32` link symbols (`41` already implemented, `55` disabled optional, `2` RHI, `3` `*_FUN_*`, `227` core Win32/MSVC); implemented `platform/win32_compat/fo4_win32_extra.{h,c}` (`_Init_thread_*`, `HeapAlloc`/`Free`, `CoTaskMem*`, `Encode`/`DecodePointer`, `GetSystemInfo`, FS ops, `WideCharToMultiByte`) -> host **PASS** + **`ARM64_SWITCH_EXTRA_CC=OK`** (`-Wall -Wextra -Werror`) |
+| Part 24 | `p024-hw-log-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58` (clean `XINPUT1_3` exit + flushed log!) |
+
+---
+
+## `2026-12-30` — Part 24 (`p024-hw-log-verified`): Full 8-Module Stack Confirmed on Real Switch Hardware
+
+- **Real Hardware `bringup.log` (`fo4_nx_bringup.nro` `573,496` B + `fo4_shaders.pack` `12.27 MiB` deployed, both SHA-256 matched)**:
+  - `[fo4-nx p021] qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`
+  - `[PE] OK path=sdmc:/Fallout 4 GOTY/Fallout4.exe mapped=59.13 MiB dir64=260313 data_rebased=88899 code_patched=171414 unresolved=0`
+  - `[DAT] ok=9701 missing=10 total=9711`
+  - `[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`
+  - `[RHI] shutdown frames=58`
+- **Every single line verified on physical Tegra X1 hardware**: immediate SD log flush, `19.2 MHz` timer, `4` cores, `3,285 MiB` pool, `TLS`, `CRT`, `260,313/260,313` `DIR64` relocs, `9,701/9,711` live `DAT_*` pointers, `deko3d` vertex buffer + `256x256` `BC7` texture allocation, `XINPUT1_3` clean exit on `+`.
+- **Next Step (`p025`)**: Rename `.nro` output to `sdmc:/switch/fo4-nx/fo4-nx.nro` so `hbmenu` lists it in the main grid, and begin wiring `D3D11CreateDeviceAndSwapChain` + `CreateDXGIFactory` + `fo4_win32_extra` + `fo4_disabled_middleware` to link the real `f4_decomp` `main()` target (`P2` -> `P3` first game frame!).
 
 ---
 
