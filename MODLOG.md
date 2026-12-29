@@ -47,6 +47,21 @@
 | Part 38 | `p038-live-pe-roundtrip` | **Verified on HW (`p038b`)** | Switched all `154` IAT trampolines in `tools/build_boot_pe.py` to **distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*`** (`relocs=[ABSOLUTE=1, DIR64=165]`, `fo4_boot_slice.dll` `108,032` B); patched `.text`-local `DIR64` slots inside `jit_rw_base` in `fo4_pe_exec.c`; wired live `CoInitialize`/`FindWindowA`/`GetActiveWindow` round-trip test into `platform/switch_app/main.c` -> **`fo4-nx.nro` (`639,032` B, `SHA256=1D4C46E3...FEDF14`, `exit 0`)** |
 | Part 38b | `p038b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED BOTH `[PE-EXEC]` AND `2,647` REAL SHADER DRAWS!** **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`**; **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`**; `shutdown frames=2647` |
 | Part 39 | `p039-full-154-iat-binder` | Verified & Pushed | Added `platform/pe_loader/fo4_boot_iat.h` + extended `tools/gen_boot_iat_header.py` to generate **`fo4_boot_iat_bind_all()` binding ALL `154 / 154` live `fo4_*` slots**; linked `fo4_win32_fs_sync.c` + `fo4_boot_iat_bind.c` into `build_nro.sh` -> **`fo4-nx.nro` (`684,088` B, `SHA256=7A48282F...A19FA`, `exit 0` `-Wall -Wextra -Werror`)** |
+| Part 40 | `p040-data-aliases-185k` | Verified & Pushed | Added **`tools/gen_data_aliases.py`** (`2.8 s`): collapsed **`185,385` mangled per-unit data refs** onto **`56,012` unique canonical `DAT_<va>` symbols** (`60,236` total w/ plain `DAT_*`!), shrinking non-data `mangled_cpp` across ALL 15M lines from **`241,218 -> 55,833` (`-76.9%`!)** |
+
+---
+
+## `2026-12-30` — Part 40 (`p040-data-aliases-185k`): Collapsed `185,385` Mangled Data Refs onto Canonical `DAT_<va>` (`2.8 s`)
+
+- **Tool (`tools/gen_data_aliases.py` -> gitignored `build/link/data_aliases.rsp`, `build/link/data_aliases_stats.json`)**:
+  - Scans `vendor/f4_decomp/build/units/*.json` (`symbols` map is `sym -> "0x..."`, excluding `functions[]` VAs).
+  - Emits **`185,385`** `/alternatename:?...=DAT_<9-hex-va>` rules in **`2.8 s`**.
+  - **Result**:
+    - `mangled_undef_total`: `241,218`
+    - `data_aliases_generated`: **`185,385`** (`76.9%` of all remaining mangled undefs!)
+    - `unique_mangled_data_vas`: **`56,012`** (`total_with_plain = 60,236`)
+    - **`unmapped_mangled_remaining`**: **`55,833`** (the real remaining non-data C++ code/template/failed-unit gap across the entire game!).
+- **Next Step (`p041`)**: Verify how many of the `60,236` canonical `DAT_<va>` addresses map cleanly into live `Fallout4.exe` via `fo4_pe_loader` (expect `~99.9%`!), and generate a clean `data_aliases` integration for `tools/build_boot_pe.py` + `tools/dry_run_full_link.py`!
 
 ---
 
