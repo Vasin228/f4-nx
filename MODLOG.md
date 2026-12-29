@@ -26,6 +26,19 @@
 | Part 19 | `p019-3601-switch-shaders` | Verified & Pushed | Installed `libvkd3d-dev`/`vkd3d-compiler` + `spirv-cross`; built `tools/dxbc_to_dksh.py` (`DXBC -> SPIR-V -> GLSL 430 -> layout(binding=N) -> uam`); **compiled `3,601 / 3,932` (`91.6%`, `17 MB`) REAL Fallout 4 shaders to Nintendo Switch Maxwell `.dksh` in `28.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `CS=101/105 96.2%`, `PS=2,027/2,354 86.1%`) |
 | Part 20 | `p020-3893-shaders-99pct` | Verified & Pushed | Stripped `GL_ARB_derivative_control` (`dFdxCoarse`/`dFdyCoarse` -> `dFdx`/`dFdy`) in `tools/dxbc_to_dksh.py` -> **`3,893 / 3,932` (`99.01%`, `21 MB`) REAL Fallout 4 shaders compiled to Switch Maxwell `.dksh` in `32.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `PS=2,319/2,354 98.5%`, `CS=101/105 96.2%`); added `RGBA8`/`BC1/3/4/5/7` textures + constant buffers to `platform/rhi_deko3d/fo4_rhi.{h,c}` (**`ARM64_DEKO3D_RHI_CC=OK`**) |
 | Part 21 | `p021-switch-bringup-full-stack` | Verified & Pushed | Linked full Switch runtime stack into **`fo4_nx_bringup.nro`** (`573,496` B, `SHA256=18C2C873...B4438B3`, `-Wall -Wextra -Werror`, `exit 0`): `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_dat_bridge` (`9,711` `DAT_*` live check) + `fo4_win32_core` + `fo4_win32_io` (flushed logs) + `fo4_input_time` (`XINPUT1_3` + `WINMM`) + `fo4_crt_bridge` + `fo4_rhi` (test VB + `256x256` `BC7` texture) |
+| Part 22 | `p022-shader-pack-12mb` | Verified & Pushed | Packed all **`3,893` Switch Maxwell `.dksh` shaders** into **ONE 256-byte-aligned `F4SH` archive** (`build/generated/fo4_shaders.pack`, **`12.27 MiB`**); added portable C11 loader `platform/rhi_deko3d/fo4_shader_pack.{h,c}` (**`SHADER_PACK_VERIFY: OK`**, **`ARM64_SHADER_PACK_CC=OK`** `-Wall -Wextra -Werror`) |
+
+---
+
+## `2026-12-30` — Part 22 (`p022-shader-pack-12mb`): Single-File `12.27 MiB` Switch Shader Pack (`3,893` `.dksh`)
+
+- **Packer (`tools/pack_dksh_shaders.py` -> gitignored `build/generated/fo4_shaders.pack`)**:
+  - `F4SH` v1 format (16-byte header + 24-byte `fo4_shader_entry` table + 256-byte-aligned raw `.dksh` payloads).
+  - Avoids 3,893 individual FAT32 SD opens on Switch: **`3,893` shaders packed into `12.27 MiB`**.
+- **Loader (`platform/rhi_deko3d/fo4_shader_pack.{h,c}`, `test_shader_pack.c`)**:
+  - Host (`clang -std=c11 -O2 -Wall -Wextra -Werror`): **`SHADER_PACK_VERIFY: OK count=3893 size=12.27 MiB first_dksh_sz=768`**.
+  - Switch (`devkitA64` `-D__SWITCH__ -Wall -Wextra -Werror`): **`ARM64_SHADER_PACK_CC=OK`**.
+- **Next Step (`p023`)**: Create `platform/win32_compat/fo4_disabled_middleware.c` + `fo4_crt_runtime.c` covering the clean disabled optional imports (`Bink*`, `GFSDK_*`, `Steam*`) and core `libc` mappings for `lld-link-18`, re-run `dry_run_full_link.py`, and knock down `other_c_or_win32` + `crt_or_intrinsic`!
 
 ---
 
