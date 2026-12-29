@@ -8,6 +8,7 @@
 #include <time.h>
 
 #if defined(__SWITCH__)
+#include <malloc.h>
 #include <switch.h>
 #endif
 
@@ -287,10 +288,18 @@ void* fo4_virtual_alloc(void* addr, size_t size, fo4_dword_t alloc_type, fo4_dwo
     }
     size_t aligned = (size + FO4_PAGE_SIZE - 1u) & ~(size_t)(FO4_PAGE_SIZE - 1u);
     void* mem = NULL;
+#if defined(__SWITCH__)
+    mem = memalign(FO4_PAGE_SIZE, aligned);
+    if (!mem) {
+        fo4_set_last_error(8u);
+        return NULL;
+    }
+#else
     if (posix_memalign(&mem, FO4_PAGE_SIZE, aligned) != 0 || !mem) {
         fo4_set_last_error(8u);
         return NULL;
     }
+#endif
     memset(mem, 0, aligned);
     return mem;
 }

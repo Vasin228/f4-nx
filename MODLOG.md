@@ -11,6 +11,23 @@
 | Part 4 | `p004-win32-core` | Verified & Pushed | Built portable C11 Win32 runtime core (`platform/win32_compat/fo4_win32_core.{h,c}`, `test_win32_core.c`): recursive `CRITICAL_SECTION`, lazy `SRWLOCK`, 128-slot `TLS`, `QPC`/`QPF` (`armGetSystemTick()` `19.2 MHz` on Switch), `GetTickCount64`, `Sleep`, `VirtualAlloc`/`Free`/`Protect`, `GetLastError`; `-Wall -Wextra -Werror` multithreaded host test **PASS (`counter=4000, tls_ok=4/4`)** + Switch `libnx` cross-compile **`ARM64_CC=OK`** |
 | Part 5 | `p005-win32-io-sync` | Verified & Pushed | Added unified Win32 `HANDLE` table, `64 KiB`-buffered SD file I/O (`CreateFile`, `ReadFile`, `WriteFile`, `SetFilePointerEx`, `GetFileSizeEx`, `\`->`/` path norm), manual/auto-reset `Event`, `CreateThread`, and timed `WaitForSingleObject` (`platform/win32_compat/fo4_win32_io.{h,c}`, `test_win32_io.c`); `-Wall -Wextra -Werror` host test **PASS (`bytes=26, result=1234`)** + Switch `libnx` **`ARM64_SWITCH_IO_CC=OK`** |
 | Part 6 | `p006-rhi-and-imports` | Verified & Pushed | Built `f4rhi` `deko3d` backbone (`platform/rhi_deko3d/fo4_rhi.{h,c}`: device/queue/cmd+256 MiB GPU pool/double-buffered swapchain/begin+clear+present/shutdown) compiled `-Wall -Wextra -Werror` on host & Switch `libdeko3d` (**`ARM64_DEKO3D_CC=OK`**); classified all **`692` imports** (`tools/gen_import_table.py` -> `docs/IMPORT_DISPATCH_PLAN.md`): `CRT_MAP=338`, `WIN32_TODO=180`, `DISABLED_OPTIONAL=113`, `WIN32_CORE_READY=38`, `AUDIO_INPUT=21`, `RHI_DEKO3D=2` |
+| Part 7 | `p007-switch-nro-bringup` | Built & Pushed | Built first real bootable Switch NRO **`fo4_nx_bringup.nro`** (`254,008` B, SHA-256 `FC2B6D1D6A20422FE8338665018C7CA6AF4663D9F6AFC56B06F271445F7D90AD`) linking `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_win32_core` + `fo4_win32_io` + `fo4_rhi` (`-Wall -Wextra -Werror`, `exit 0`); fixed `memalign` for Switch `newlib` and `export DEVKITPRO` |
+
+---
+
+## `2026-12-30` — Part 7 (`p007-switch-nro-bringup`): First Bootable Switch `.nro` (`fo4_nx_bringup.nro`)
+
+- **Implemented (`platform/switch_app/main.c`, `platform/switch_app/build_nro.sh`)**:
+  - Links `libnx` + `libdeko3d` + `fo4_pe_loader` + `fo4_win32_core` + `fo4_win32_io` + `fo4_rhi` (`-std=gnu11 -O2 -Wall -Wextra -Werror`).
+  - Verifies Win32 core timers/TLS/CS, logs diagnostics to `sdmc:/switch/fo4-nx/bringup.log` (`64 KiB` buffered), loads `Fallout4.exe` (`sdmc:/Fallout 4 GOTY/Fallout4.exe` or `sdmc:/switch/fo4-nx/Fallout4.exe`) and checks all `260,313` `DIR64` relocs, presents live `deko3d` status frames (green = PE OK, amber = EXE missing, red = load error), exits cleanly on `+`.
+- **Fixes Found During Real Link**:
+  - `platform/win32_compat/fo4_win32_core.c`: Switch `newlib` uses `memalign(FO4_PAGE_SIZE, aligned)` (`<malloc.h>`) instead of `posix_memalign`.
+  - `platform/switch_app/build_nro.sh`: `export DEVKITPRO="${DEVKITPRO:-/opt/devkitpro}"` required by `switch.specs`.
+- **Build Proof**:
+  - `fo4_nx_bringup.elf`: `2026-12-30 00:12:35`, `3,853,312` B, `SHA256=E5C3006048828F1E6194C195853E314239000BBAD8AEA9A9DF20176EE6930283`.
+  - `fo4_nx_bringup.nro`: `2026-12-30 00:12:35`, **`254,008` B**, **`SHA256=FC2B6D1D6A20422FE8338665018C7CA6AF4663D9F6AFC56B06F271445F7D90AD`** (`exit 0`).
+  - *Hardware run pending*: launch ONLY via Title Override (`R` + `A` -> `hbmenu`).
+- **Next Step (`p008`)**: Test `fo4_nx_bringup.nro` on physical Switch (expect green screen + `bringup.log` confirming `260,313` `DIR64` relocs on console), then expand `platform/switch_app/` + `platform/win32_compat/` toward real `f4_decomp` headless boot (`P2` RAM gate `<= 2.0 GB`).
 
 ---
 
