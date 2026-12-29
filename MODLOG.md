@@ -21,6 +21,20 @@
 | Part 14 | `p014-25010-obj` | Verified & Pushed | Added `std::_Xlength_error`/`_Xout_of_range`/`_Xinvalid_argument` (`49x` gone!), minimal `d3d11.h` (`45x` gone!), multi-line namespace `operator new/delete` (`124x` gone!), `_Interlocked*` builtin filter (`29x` gone!), and `M128_CALL_RE` (`29x` gone!); re-ran `2,258` fails in **`4m 30s`** -> **`+223` ok** = **`25,010 / 27,045` (`92.5%`)** real AArch64 COFF `.obj`! |
 | Part 15 | `p015-full-link-audit` | Verified & Pushed | **First FULL-GAME `lld-link-18 /machine:arm64` dry-run** (`25,010` `.obj` + `385,017` `/alternatename:` rules) finished in **`9.8 s`**! Only **`60` duplicates**, **`0` mangled C++ undefs**, **`11,481` unique undefs** (`9,711` `DAT_*` -> `fo4_pe_loader`, `1,372` `FUN_*`, `328` `other_c_or_win32`, `70` `crt_or_intrinsic`) -> [FULL_LINK_AUDIT.md](docs/FULL_LINK_AUDIT.md) |
 | Part 16 | `p016-dat-bridge-and-fxp` | Verified & Pushed | Generated & Switch-compiled **`9,711 / 9,711` (`100.0%`)** `DAT_*` link bridge (`tools/gen_dat_link_bridge.py` -> gitignored `build/generated/fo4_dat_bridge.c`, **`ARM64_DAT_BRIDGE_CC=OK`** `-Wall -Wextra -Werror`); extracted & audited `Fallout4 - Shaders.ba2` (`tools/inspect_fxp_shaders.py` -> [SHADERS_AUDIT.md](docs/SHADERS_AUDIT.md)): **`3,932` valid `DXBC` shaders (`12.01 MiB`)** (`PS=2,354, VS=1,335, CS=105, HS=69, DS=69`) |
+| Part 17 | `p017-dat-verified-and-input` | Verified & Pushed | **Verified `9,701 / 9,711` (`99.90%`)** live `DAT_*` pointers against real `Fallout4.exe` (`platform/pe_loader/test_dat_bridge.c`; only `10` outside: `DAT_140000000` `__ImageBase` + `9` `.text`-adjacent consts/thunks); added Switch `libnx` `XINPUT1_3` (3 ordinals) + `WINMM` timers (`platform/win32_compat/fo4_input_time.{h,c}`, host **PASS** + **`ARM64_SWITCH_INPUT_CC=OK`**) |
+
+---
+
+## `2026-12-30` — Part 17 (`p017-dat-verified-and-input`): Live `9,701/9,711` `DAT_*` Verification & Switch `XINPUT1_3`/`WINMM`
+
+- **Live `DAT_*` Verification (`platform/pe_loader/test_dat_bridge.c` against real `Fallout4.exe`)**:
+  - **`DAT_BRIDGE_VERIFY: ok=9701 missing=10 total=9711` (`99.90%`)**.
+  - The `10` outside `.rdata`/`.data`/`.tls`: `DAT_140000000` (`__ImageBase`) plus `9` `.text`-adjacent addresses (`0x140830730`, `0x140830780`, `0x142606550`, `0x142620900`, `0x1428ac480`, `0x14293783a`, `0x142937b28`, `0x142bfd3a0`, `0x142bff2d0`).
+- **Switch `XINPUT1_3` + `WINMM` Layer (`platform/win32_compat/fo4_input_time.{h,c}`, `test_input_time.c`)**:
+  - Maps Switch `libnx` `PadState` (`HidNpadButton_*`, `ZL`/`ZR`, left/right analog sticks) to `fo4_xinput_state` (`XINPUT1_3` ordinals 2/3/4) + `WINMM` timers (`timeBeginPeriod`, `timeEndPeriod`, `timeGetTime`, `timeGetDevCaps`).
+  - Host (`clang -std=c11 -O2 -Wall -Wextra -Werror -pthread`): **`ALL INPUT & WINMM CHECKS PASS (t0=12807, period=1..1000)`**.
+  - Switch (`devkitA64` `-D__SWITCH__ -I/opt/devkitpro/libnx/include -Wall -Wextra -Werror`): **`ARM64_SWITCH_INPUT_CC=OK`**.
+- **Next Step (`p018`)**: Start the **`P3` `DXBC -> SPIR-V -> uam` shader translation proof** on a real VS/PS pair from `build/shaders_raw/Shaders011.fxp` AND expand `platform/rhi_deko3d/fo4_rhi.{h,c}` with buffer/texture/shader/draw-call primitives.
 
 ---
 
