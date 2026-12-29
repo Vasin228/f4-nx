@@ -17,6 +17,30 @@
 | Part 10 | `p010-compat-fixes` | Verified & Pushed | Fixed `DirectXMath.h`/`DirectXPackedVector.h` NTFS/drvfs self-include + added `sal.h` (NEON `f4g_1402058d0.cpp` **PASS**!), `dxgiformat.h`, `LLP64` `long`/`unsigned long` `DWORD`/`LONG`/`ULONG` under `_MSC_VER`, `LONG64`, `ERROR_NOT_SUPPORTED`, `HRESULT_FROM_WIN32`, `GetCurrentDirectoryA/W`, `strtok_s`, `InterlockedExchangeAdd`, `std::_Xbad_alloc`, and namespace placement `operator new/delete` filter; 501-unit stratified build: **`453/501` (`90.4%`) in `86.7 s`** (`-12` fails!) |
 | Part 11 | `p011-scaleform-and-templates` | Verified & Pushed | Added Scaleform forward decls (`FixedSizeHash`, `AllocatorGH`, `HashsetCachedEntry`, `HashsetCachedNodeEntry` — **all `6x` gone!**), `E_POINTER` (`windows.h`), and out-of-line `template<> ` normalizer (`prepare_f4_src.py`); 501-unit stratified build: **`459/501` (`91.6%`) in `85.6 s`** (`-6` more fails!) |
 | Part 12 | `p012-template-ctor-fix` | Verified & Pushed | Tightened `rewrite_missing_template_spec` (`tools/prepare_f4_src.py`) to handle template constructors and skip members of explicitly specialized classes (`DoCreate` **`2x` gone!**); verified `Fallout4 - Shaders.ba2` (`12 MB`, single `ShadersFX\Shaders011.fxp` entry) + WSL `uam`/`glslangValidator` present; 501-unit stratified build: **`462/501` (`92.2%`) in `86.7 s`** |
+| Part 13 | `p013-full-24787-obj` | Verified & Pushed | Built native-WSL runner `tools/build_f4_obj_wsl.py` (ext4 headers, zero `wsl.exe` spawn overhead, peaked **`9.3 units/s`**); **FULL `27,045`-unit Fallout 4 AArch64 COFF build finished**: **`24,787 / 27,045` (`91.7%`)** cached on WSL ext4 (`/home/vasin/.cache/fo4-nx-obj`), only `2,258` fails left across all 15M lines! |
+
+---
+
+## `2026-12-30` — Part 13 (`p013-full-24787-obj`): Full `27,045`-Unit AArch64 COFF Build (`24,787 / 27,045 = 91.7%`)
+
+- **Native-WSL Runner (`tools/build_f4_obj_wsl.py`)**:
+  - Eliminated per-unit `wsl.exe` spawn overhead and moved headers to native Linux ext4 (`/home/vasin/.cache/fo4-nx-inc/`), reusing `10,444` already-cached `.obj` files with `--resume`.
+  - Sustained **`9.3 units/s`** on `10` threads (`16,601` remaining units completed in **`29m 48s`** / `1,780.0 s`!).
+- **Full Build Result (`build/obj_build_report.json`)**:
+  - **`total_obj = 24,787 / 27,045 (91.7%)`** compiled to real AArch64 COFF `.obj`!
+  - `fail = 2,258` (`8.3%`), `skipped = 10,444`, `ok = 14,343`.
+  - **Top 10 remaining error buckets across the entire 15M-line codebase**:
+    1. `[154x]` `template specialization requires 'template<>'`
+    2. `[101x]` `function '<SYM>' is used but not defined in this TU`
+    3. `[ 70x]` `'operator delete' cannot be declared inside a namespace`
+    4. `[ 54x]` `'operator new' cannot be declared inside a namespace`
+    5. `[ 49x]` `no member named '_Xlength_error' in namespace 'std'`
+    6. `[ 47x]` `expected unqualified-id`
+    7. `[ 45x]` `'d3d11.h' file not found`
+    8. `[ 42x]` `cannot apply asm label to variable after its first use`
+    9. `[ 40x]` `variable '<SYM>' is used but not defined in this TU`
+    10. `[ 29x]` `no member named 'fo4_m128_ptr' in 'hkVector4f'`
+- **Next Step (`p014`)**: Knock out the easy high-count buckets (`std::_Xlength_error` `49x`, `std::_Xout_of_range`, minimal `d3d11.h` `45x`, multi-line namespace `operator new/delete` `124x`, `fo4_m128_ptr` `29x`) and re-run ONLY the `2,258` failed units with `--resume` (`~4 min`!) to push past **`95%+` (`25,700+ / 27,045`)**, then start `lld-link-18` full-game link!
 
 ---
 
