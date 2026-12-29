@@ -9,6 +9,19 @@
 | Part 2 | `p002-link-proof` | Verified & Pushed | Added `DirectXMath` (MIT, NEON), `xapo.h`, `FILE_FLAG_BACKUP_SEMANTICS`, `ReadDirectoryChangesW`, `__time64_t`, paren-safe `extern "C"` isolation -> **`182/200` (`91.0%`)**; generated **`385,018` `/alternatename:` aliases** (`1.98 s`, `build/link/aliases_all.rsp`); proved real **5-unit cross-file `lld-link-18 /machine:arm64` link resolving `15/15` cross-unit edges (`158 -> 143`)** |
 | Part 3 | `p003-pe-loader` | Verified & Pushed | Built portable C11 PE32+ data loader + `DIR64` relocation patcher (`platform/pe_loader/fo4_pe_loader.{h,c}`): `-Wall -Wextra -Werror` on host Clang and Switch `devkitA64` `aarch64-none-elf-gcc`; verified on real `Fallout4.exe` (`1.10.163.0`): **`59.13 MiB`** mapped, **`260,313/260,313` `DIR64` relocs (`88,899` data rebased + `171,414` code patched, `0` skipped/`0` other/`0` unsupported)**, `DAT_142c489e8[0]` vtable slot verified |
 | Part 4 | `p004-win32-core` | Verified & Pushed | Built portable C11 Win32 runtime core (`platform/win32_compat/fo4_win32_core.{h,c}`, `test_win32_core.c`): recursive `CRITICAL_SECTION`, lazy `SRWLOCK`, 128-slot `TLS`, `QPC`/`QPF` (`armGetSystemTick()` `19.2 MHz` on Switch), `GetTickCount64`, `Sleep`, `VirtualAlloc`/`Free`/`Protect`, `GetLastError`; `-Wall -Wextra -Werror` multithreaded host test **PASS (`counter=4000, tls_ok=4/4`)** + Switch `libnx` cross-compile **`ARM64_CC=OK`** |
+| Part 5 | `p005-win32-io-sync` | Verified & Pushed | Added unified Win32 `HANDLE` table, `64 KiB`-buffered SD file I/O (`CreateFile`, `ReadFile`, `WriteFile`, `SetFilePointerEx`, `GetFileSizeEx`, `\`->`/` path norm), manual/auto-reset `Event`, `CreateThread`, and timed `WaitForSingleObject` (`platform/win32_compat/fo4_win32_io.{h,c}`, `test_win32_io.c`); `-Wall -Wextra -Werror` host test **PASS (`bytes=26, result=1234`)** + Switch `libnx` **`ARM64_SWITCH_IO_CC=OK`** |
+
+---
+
+## `2026-12-30` — Part 5 (`p005-win32-io-sync`): Unified `HANDLE` Table, `64 KiB` Buffered File I/O, Events & Threads
+
+- **Implemented (`platform/win32_compat/fo4_win32_io.{h,c}`, `test_win32_io.c`)**:
+  - Buffered file I/O (`FO4_IO_BUF_SIZE = 65,536 B` via `setvbuf` to avoid Switch newlib's 1 KB `BUFSIZ` SD bottleneck) with `\` -> `/` path normalization: `fo4_create_file`, `fo4_read_file`, `fo4_write_file`, `fo4_set_file_pointer_ex`, `fo4_get_file_size_ex`.
+  - Unified opaque `HANDLE` table covering files, manual/auto-reset `Event` objects (`fo4_create_event`, `fo4_set_event`, `fo4_reset_event`), and threads (`fo4_create_thread`, `fo4_wait_for_single_object` with `0` / finite ms / `INFINITE` timeouts, `fo4_close_handle` with clean teardown).
+- **Verified**:
+  - Host (`clang -std=c11 -O2 -Wall -Wextra -Werror -pthread`): `ALL WIN32 IO & SYNC CHECKS PASS (bytes=26, tid=398456512, result=1234)`.
+  - Switch (`devkitA64` `aarch64-none-elf-gcc -D__SWITCH__ -I/opt/devkitpro/libnx/include -Wall -Wextra -Werror`): **`ARM64_SWITCH_IO_CC=OK`**.
+- **Next Step (`p006`)**: Add `platform/rhi_deko3d/` minimal `f4rhi` D3D11 -> `deko3d` interface skeleton (`CreateDevice`, buffers, textures, shaders, swapchain, verified against `libdeko3d.a`) and begin wiring `platform/win32_compat` to the `692` PE import table entries.
 
 ---
 
