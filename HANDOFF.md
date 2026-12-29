@@ -1,17 +1,17 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p040-data-aliases-185k` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
+- **Current tag**: `p041-verify-60k-dat-live` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
 - **FULLY CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p038b`, live `bringup.log` + screenshot)**:
   - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`** — **first live AArch64 MSVC PE32+ round-trip call!**
   - **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`** — **real Fallout 4 `VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders** drawing the crisp RGBY quad over green PE-OK clear!
-  - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**.
-- **Full-Game Link Surface (`p032a` + `p040`)**:
-  - `p032a`: `264,206 -> 253,214` (`-10,992` via `gen_alias_overrides.py`); `plain_actionable = 11` (MSVC CRT only, `rhi_dx11_pending = 0`).
-  - **`p040` (`tools/gen_data_aliases.py`, `2.8 s`)**: collapsed **`185,385` mangled per-unit data refs** onto **`56,012` unique canonical `DAT_<va>` symbols** (`60,236` total w/ plain `DAT_*`), leaving only **`55,833`** non-data mangled C++ symbols across all 15M lines (`-76.9%`!).
+  - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**.
+- **Whole-Game Data + Link Surface (`p032a`, `p040`–`p041`)**:
+  - `p040` (`tools/gen_data_aliases.py`, `2.8 s`): collapsed **`185,385` mangled data refs** onto **`56,012` unique `DAT_<va>`** (`60,236` w/ plain `DAT_*`), leaving only **`55,833`** non-data mangled C++ symbols across all 15M lines (`-76.9%`!).
+  - **`p041` (`tools/gen_all_dat_verify.py` + `test_all_dat_bridge.c`)**: **`ALL_DAT_VERIFY: ok=60,176 / missing=60 / total=60,236 (99.90%)`** live inside `Fallout4.exe`! Switch **`ARM64_ALL_DAT_BRIDGE_CC=OK`**.
 - **Latest Switch Build (`p039`, ALL `154 / 154` `fo4_*` IAT slots linked & auto-bound)**:
   - `build/switch_app/fo4-nx.nro`: **`684,088` B**, **`SHA256=7A48282F0C20229203A3E55B33A1087F2C1D73E3A85EB1686F3F0865BFDA19FA`** (`exit 0`).
-- **Exact next step (`p041`)**: Verify how many of the `60,236` canonical `DAT_<va>` addresses map cleanly inside live `Fallout4.exe` (`fo4_pe_loader`), and confirm `bound=154/154` on Switch when convenient!
+- **Exact next step (`p042`)**: Deploy `fo4-nx.nro` (`p039`) to confirm `bound=154/154` on Switch, and wire `data_aliases.rsp` into the boot/full-link pipeline to replace the `276` boot data placeholders with canonical `DAT_<va>` bindings!
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

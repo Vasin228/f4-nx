@@ -48,6 +48,18 @@
 | Part 38b | `p038b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED BOTH `[PE-EXEC]` AND `2,647` REAL SHADER DRAWS!** **`[PE-EXEC] OK dir64=165 text_rel=8 bound=3 co_init=0 find_win=0x0 active_hwnd=0x6aba37d01c`**; **`[RHI-DRAW] frames_presented=2647 draw_ok_frames=2647 draw_fail_frames=0 ready=1`**; `shutdown frames=2647` |
 | Part 39 | `p039-full-154-iat-binder` | Verified & Pushed | Added `platform/pe_loader/fo4_boot_iat.h` + extended `tools/gen_boot_iat_header.py` to generate **`fo4_boot_iat_bind_all()` binding ALL `154 / 154` live `fo4_*` slots**; linked `fo4_win32_fs_sync.c` + `fo4_boot_iat_bind.c` into `build_nro.sh` -> **`fo4-nx.nro` (`684,088` B, `SHA256=7A48282F...A19FA`, `exit 0` `-Wall -Wextra -Werror`)** |
 | Part 40 | `p040-data-aliases-185k` | Verified & Pushed | Added **`tools/gen_data_aliases.py`** (`2.8 s`): collapsed **`185,385` mangled per-unit data refs** onto **`56,012` unique canonical `DAT_<va>` symbols** (`60,236` total w/ plain `DAT_*`!), shrinking non-data `mangled_cpp` across ALL 15M lines from **`241,218 -> 55,833` (`-76.9%`!)** |
+| Part 41 | `p041-verify-60k-dat-live` | Verified & Pushed | **Verified ALL `60,236` canonical `DAT_<va>` addresses** (covering **`195,096`** total plain+mangled data refs!) against live `Fallout4.exe` via `tools/gen_all_dat_verify.py` + `test_all_dat_bridge.c`: **`ok=60,176 / missing=60 / total=60,236 (99.90%)`**, Switch `devkitA64` **`ARM64_ALL_DAT_BRIDGE_CC=OK`** (`-Wall -Wextra -Werror`) |
+
+---
+
+## `2026-12-30` — Part 41 (`p041-verify-60k-dat-live`): **`60,176 / 60,236` (`99.90%`)** Whole-Game `DAT_<va>` Verified Live on `Fallout4.exe`
+
+- **Tool & Test (`tools/gen_all_dat_verify.py`, `platform/pe_loader/test_all_dat_bridge.c`)**:
+  - Aggregates every canonical `DAT_<va>` across both plain `pe_data_DAT` (`9,711`) and all `185,385` collapsed mangled data refs (`build/link/data_aliases.rsp`) -> **`60,236` unique VAs** (`build/generated/fo4_all_dat_bridge.c`, gitignored).
+  - Live host check against real `Fallout4.exe` (`1.10.163.0`, `-Wall -Wextra -Werror`):
+    - **`ALL_DAT_VERIFY: ok=60176 missing=60 total=60236 (99.90%)`**.
+  - Switch `devkitA64` (`-D__SWITCH__ -Wall -Wextra -Werror`): **`ARM64_ALL_DAT_BRIDGE_CC=OK`**.
+- **Next Step (`p042`)**: Use `tools/build_boot_pe.py` + `data_aliases.rsp` to confirm canonical data-bridge collapse on the boot slice, AND verify `bound=154/154` on Switch when convenient (`fo4-nx.nro` `684,088` B)!
 
 ---
 
