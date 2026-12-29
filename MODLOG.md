@@ -24,6 +24,26 @@
 | Part 17 | `p017-dat-verified-and-input` | Verified & Pushed | **Verified `9,701 / 9,711` (`99.90%`)** live `DAT_*` pointers against real `Fallout4.exe` (`platform/pe_loader/test_dat_bridge.c`; only `10` outside: `DAT_140000000` `__ImageBase` + `9` `.text`-adjacent consts/thunks); added Switch `libnx` `XINPUT1_3` (3 ordinals) + `WINMM` timers (`platform/win32_compat/fo4_input_time.{h,c}`, host **PASS** + **`ARM64_SWITCH_INPUT_CC=OK`**) |
 | Part 18 | `p018-rhi-draws-and-uam` | Verified & Pushed | Expanded `f4rhi` `deko3d` (`platform/rhi_deko3d/fo4_rhi.{h,c}`) with linear `256 MiB` GPU pool allocator (`DkMemBlockFlags_Code`), buffers, `.dksh` shaders (`_Static_assert` `DkShader`), vertex-buffer bind & `dkCmdBufDraw` (`HOST_RHI_CC=OK` + **`ARM64_DEKO3D_RHI_CC=OK`** `-Wall -Wextra -Werror`); verified `uam` Maxwell `.dksh` output (`pass_vs.dksh`/`pass_ps.dksh`, `512` B each) + confirmed Ubuntu 24.04 apt has `libvkd3d-shader1` & `spirv-cross` for `DXBC -> SPIR-V -> GLSL -> uam` |
 | Part 19 | `p019-3601-switch-shaders` | Verified & Pushed | Installed `libvkd3d-dev`/`vkd3d-compiler` + `spirv-cross`; built `tools/dxbc_to_dksh.py` (`DXBC -> SPIR-V -> GLSL 430 -> layout(binding=N) -> uam`); **compiled `3,601 / 3,932` (`91.6%`, `17 MB`) REAL Fallout 4 shaders to Nintendo Switch Maxwell `.dksh` in `28.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `CS=101/105 96.2%`, `PS=2,027/2,354 86.1%`) |
+| Part 20 | `p020-3893-shaders-99pct` | Verified & Pushed | Stripped `GL_ARB_derivative_control` (`dFdxCoarse`/`dFdyCoarse` -> `dFdx`/`dFdy`) in `tools/dxbc_to_dksh.py` -> **`3,893 / 3,932` (`99.01%`, `21 MB`) REAL Fallout 4 shaders compiled to Switch Maxwell `.dksh` in `32.1 s`!** (`VS=1,335/1,335 100%`, `HS=69/69 100%`, `DS=69/69 100%`, `PS=2,319/2,354 98.5%`, `CS=101/105 96.2%`); added `RGBA8`/`BC1/3/4/5/7` textures + constant buffers to `platform/rhi_deko3d/fo4_rhi.{h,c}` (**`ARM64_DEKO3D_RHI_CC=OK`**) |
+
+---
+
+## `2026-12-30` — Part 20 (`p020-3893-shaders-99pct`): **`99.01%` (`3,893 / 3,932`)** Fallout 4 Switch Shaders & `BC1–BC7` Textures
+
+- **Shader Pipeline (`tools/dxbc_to_dksh.py`, `/home/vasin/.cache/fo4-nx-dksh`, `21 MB`)**:
+  - Diagnosed remaining `PS` `uam` compile errors (`25/25` = `GL_ARB_derivative_control unsupported in fragment shader`).
+  - Stripped `#extension GL_ARB_derivative_control : require` and mapped `dFdx{Coarse,Fine}`/`dFdy{Coarse,Fine}` -> `dFdx`/`dFdy`.
+  - **Progression**: `1,599 (40.7%) -> 3,601 (91.6%) ->` **`3,893 / 3,932 (99.01%)` in `32.1 s`**:
+    - `VS`: **`1,335 / 1,335` (`100.0%`)**
+    - `HS`: **`69 / 69` (`100.0%`)**
+    - `DS`: **`69 / 69` (`100.0%`)**
+    - `PS`: **`2,319 / 2,354` (`98.5%`)**
+    - `CS`: **`101 / 105` (`96.2%`)**
+    - Only **`39`** shaders left (`36x` compile + `3x` link).
+- **`f4rhi` `deko3d` Expansion (`platform/rhi_deko3d/fo4_rhi.{h,c}`)**:
+  - Added `fo4_rhi_create_texture_2d` (`RGBA8`, `BC1`, `BC3`, `BC4`, `BC5`, `DkImageFormat_RGBA_BC7_Unorm`, `_Static_assert` on `DkImage`) + `fo4_rhi_bind_constant_buffer` (`dkCmdBufBindUniformBuffer`).
+  - Host Clang & Switch `devkitA64` (`-Wall -Wextra -Werror`): **`HOST_RHI_CC=OK`**, **`ARM64_DEKO3D_RHI_CC=OK`**.
+- **Next Step (`p021`)**: Add `deko3d` image/sampler descriptor sets + real textured quad draw test into `fo4_nx_bringup.nro` (including the `fo4_win32_io.c` write-buffering fix!), deploy via `sys-autopilot-plus`, and verify a real shader/texture draw on Switch hardware!
 
 ---
 

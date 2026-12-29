@@ -42,6 +42,27 @@ typedef enum fo4_rhi_shader_stage {
     FO4_RHI_STAGE_COMP = 2
 } fo4_rhi_shader_stage;
 
+typedef enum fo4_rhi_tex_format {
+    FO4_RHI_FMT_RGBA8_UNORM = 0,
+    FO4_RHI_FMT_BC1_UNORM   = 1,
+    FO4_RHI_FMT_BC3_UNORM   = 2,
+    FO4_RHI_FMT_BC4_UNORM   = 3,
+    FO4_RHI_FMT_BC5_UNORM   = 4,
+    FO4_RHI_FMT_BC7_UNORM   = 5
+} fo4_rhi_tex_format;
+
+typedef struct fo4_rhi_texture {
+    uint32_t           width;
+    uint32_t           height;
+    uint32_t           mip_levels;
+    fo4_rhi_tex_format format;
+    uint64_t           pool_offset;
+    uint64_t           size;
+#if defined(__SWITCH__)
+    uint64_t           dk_image[16]; /* opaque DkImage storage */
+#endif
+} fo4_rhi_texture;
+
 typedef struct fo4_rhi_buffer {
     uint64_t pool_offset;
     uint64_t size;
@@ -67,8 +88,10 @@ int  fo4_rhi_create_buffer(fo4_rhi_context* ctx, uint64_t size, const void* init
 /* Load a precompiled Maxwell .dksh shader module into the GPU code pool. */
 int  fo4_rhi_create_shader_dksh(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, const void* dksh_bytes, uint64_t size, fo4_rhi_shader* out_shader);
 
-/* Bind vertex/fragment shaders, bind vertex buffer slot 0, and issue a draw call. */
+/* Bind vertex/fragment shaders, vertex/constant buffers, and issue a draw call. */
+int  fo4_rhi_create_texture_2d(fo4_rhi_context* ctx, uint32_t width, uint32_t height, uint32_t mip_levels, fo4_rhi_tex_format fmt, fo4_rhi_texture* out_tex);
 int  fo4_rhi_bind_shaders(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, const fo4_rhi_shader* ps);
+int  fo4_rhi_bind_constant_buffer(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, uint32_t slot, const fo4_rhi_buffer* cb);
 int  fo4_rhi_bind_vertex_buffer(fo4_rhi_context* ctx, const fo4_rhi_buffer* vb, uint32_t offset, uint32_t size);
 int  fo4_rhi_draw(fo4_rhi_context* ctx, uint32_t vertex_count, uint32_t first_vertex);
 

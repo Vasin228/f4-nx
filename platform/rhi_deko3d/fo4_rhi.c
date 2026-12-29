@@ -89,6 +89,76 @@ int fo4_rhi_create_shader_dksh(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage,
     return 0;
 }
 
+#if defined(__SWITCH__)
+static DkImageFormat fo4_rhi_to_dk_fmt(fo4_rhi_tex_format fmt) {
+    switch (fmt) {
+        case FO4_RHI_FMT_BC1_UNORM: return DkImageFormat_RGBA_BC1;
+        case FO4_RHI_FMT_BC3_UNORM: return DkImageFormat_RGBA_BC3;
+        case FO4_RHI_FMT_BC4_UNORM: return DkImageFormat_R_BC4_Unorm;
+        case FO4_RHI_FMT_BC5_UNORM: return DkImageFormat_RG_BC5_Unorm;
+        case FO4_RHI_FMT_BC7_UNORM: return DkImageFormat_RGBA_BC7_Unorm;
+        case FO4_RHI_FMT_RGBA8_UNORM:
+        default:                    return DkImageFormat_RGBA8_Unorm;
+    }
+}
+#endif
+
+int fo4_rhi_create_texture_2d(fo4_rhi_context* ctx, uint32_t width, uint32_t height, uint32_t mip_levels, fo4_rhi_tex_format fmt, fo4_rhi_texture* out_tex) {
+    if (!ctx || !out_tex || width == 0u || height == 0u) {
+        return -1;
+    }
+    memset(out_tex, 0, sizeof(*out_tex));
+    out_tex->width = width;
+    out_tex->height = height;
+    out_tex->mip_levels = mip_levels ? mip_levels : 1u;
+    out_tex->format = fmt;
+#if defined(__SWITCH__)
+    DkImageLayoutMaker lm;
+    dkImageLayoutMakerDefaults(&lm, ctx->device);
+    lm.type = DkImageType_2D;
+    lm.format = fo4_rhi_to_dk_fmt(fmt);
+    lm.dimensions[0] = width;
+    lm.dimensions[1] = height;
+    lm.mipLevels = out_tex->mip_levels;
+    DkImageLayout layout;
+    dkImageLayoutInitialize(&layout, &lm);
+    uint64_t sz = dkImageLayoutGetSize(&layout);
+    uint32_t al = dkImageLayoutGetAlignment(&layout);
+    uint64_t off = 0u;
+    if (fo4_rhi_pool_alloc(ctx, sz, al ? al : 256u, &off) != 0) {
+        return -2;
+    }
+    out_tex->pool_offset = off;
+    out_tex->size = sz;
+    _Static_assert(sizeof(DkImage) <= sizeof(out_tex->dk_image), "dk_image too small for DkImage");
+    dkImageInitialize((DkImage*)out_tex->dk_image, &layout, ctx->gpu_mem, (uint32_t)off);
+#else
+    uint64_t est = (uint64_t)width * (uint64_t)height * (fmt == FO4_RHI_FMT_RGBA8_UNORM ? 4u : 1u);
+    uint64_t off = 0u;
+    if (fo4_rhi_pool_alloc(ctx, est ? est : 256u, 256u, &off) != 0) {
+        return -2;
+    }
+    out_tex->pool_offset = off;
+    out_tex->size = est;
+#endif
+    return 0;
+}
+
+int fo4_rhi_bind_constant_buffer(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, uint32_t slot, const fo4_rhi_buffer* cb) {
+    if (!ctx || !ctx->frame_open || !cb) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    DkStage dk_stage = (stage == FO4_RHI_STAGE_FRAG) ? DkStage_Fragment
+                     : (stage == FO4_RHI_STAGE_COMP) ? DkStage_Compute
+                     : DkStage_Vertex;
+    dkCmdBufBindUniformBuffer(ctx->cmd_buf, dk_stage, slot, cb->gpu_addr, (uint32_t)cb->size);
+#else
+    (void)stage; (void)slot;
+#endif
+    return 0;
+}
+
 int fo4_rhi_bind_shaders(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, const fo4_rhi_shader* ps) {
     if (!ctx || !ctx->frame_open) {
         return -1;

@@ -97,8 +97,12 @@ def main() -> int:
             if p2.returncode != 0 or not glsl_p.is_file():
                 err = (p2.stderr.strip().splitlines()[:1] or ["spirv-cross failed"])[0]
                 return st, "fail_spirv_cross", err[:120]
-            # uam requires explicit layout(binding = N) on every combined sampler uniform
+            # uam requires explicit layout(binding = N) on combined samplers and lacks GL_ARB_derivative_control
             glsl_txt = glsl_p.read_text(encoding="utf-8", errors="replace")
+            if "GL_ARB_derivative_control" in glsl_txt:
+                glsl_txt = glsl_txt.replace("#extension GL_ARB_derivative_control : require", "")
+                glsl_txt = re.sub(r"\bdFdx(?:Coarse|Fine)\b", "dFdx", glsl_txt)
+                glsl_txt = re.sub(r"\bdFdy(?:Coarse|Fine)\b", "dFdy", glsl_txt)
             if "uniform sampler" in glsl_txt:
                 slot = [0]
                 def _add_bind(m: re.Match[str]) -> str:
@@ -113,7 +117,7 @@ def main() -> int:
                     glsl_txt,
                     flags=re.MULTILINE,
                 )
-                glsl_p.write_text(glsl_txt, encoding="utf-8")
+            glsl_p.write_text(glsl_txt, encoding="utf-8")
             p3 = subprocess.run(
                 ["/opt/devkitpro/tools/bin/uam", "-s", uam_st, "-o", str(dksh_p), str(glsl_p)],
                 capture_output=True, text=True, errors="replace",
