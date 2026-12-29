@@ -8,6 +8,22 @@
 | Part 1 | `p001-msvc-arm64` | Verified Locally | Indexed `27,045` units / `269,826` unique funcs (`0` dups, `168` unresolved code VAs) in `3.85 s`; fixed `hkPlanarPrelude.h` `.m128*`/`operator new`/`register` -> **`28/30` (`93.3%`)** on `aarch64-none-elf`; caught real Itanium tail-padding ABI break (`ReferenceEffect`, `NavMeshSearchClosePoint`); locked **`aarch64-pc-windows-msvc` + `lld-link-18`** -> **`180/200` (`90.0%`)**, **`0` `static_assert` fails**, **`30/30` exact 1:1 MSVC symbol match** |
 | Part 2 | `p002-link-proof` | Verified & Pushed | Added `DirectXMath` (MIT, NEON), `xapo.h`, `FILE_FLAG_BACKUP_SEMANTICS`, `ReadDirectoryChangesW`, `__time64_t`, paren-safe `extern "C"` isolation -> **`182/200` (`91.0%`)**; generated **`385,018` `/alternatename:` aliases** (`1.98 s`, `build/link/aliases_all.rsp`); proved real **5-unit cross-file `lld-link-18 /machine:arm64` link resolving `15/15` cross-unit edges (`158 -> 143`)** |
 | Part 3 | `p003-pe-loader` | Verified & Pushed | Built portable C11 PE32+ data loader + `DIR64` relocation patcher (`platform/pe_loader/fo4_pe_loader.{h,c}`): `-Wall -Wextra -Werror` on host Clang and Switch `devkitA64` `aarch64-none-elf-gcc`; verified on real `Fallout4.exe` (`1.10.163.0`): **`59.13 MiB`** mapped, **`260,313/260,313` `DIR64` relocs (`88,899` data rebased + `171,414` code patched, `0` skipped/`0` other/`0` unsupported)**, `DAT_142c489e8[0]` vtable slot verified |
+| Part 4 | `p004-win32-core` | Verified & Pushed | Built portable C11 Win32 runtime core (`platform/win32_compat/fo4_win32_core.{h,c}`, `test_win32_core.c`): recursive `CRITICAL_SECTION`, lazy `SRWLOCK`, 128-slot `TLS`, `QPC`/`QPF` (`armGetSystemTick()` `19.2 MHz` on Switch), `GetTickCount64`, `Sleep`, `VirtualAlloc`/`Free`/`Protect`, `GetLastError`; `-Wall -Wextra -Werror` multithreaded host test **PASS (`counter=4000, tls_ok=4/4`)** + Switch `libnx` cross-compile **`ARM64_CC=OK`** |
+
+---
+
+## `2026-12-30` — Part 4 (`p004-win32-core`): Portable Win32 Runtime Core (Host + Switch `libnx`)
+
+- **Win32 Runtime Core (`platform/win32_compat/fo4_win32_core.{h,c}`, `test_win32_core.c`)**:
+  - Thread-local `GetLastError`/`SetLastError`, `GetCurrentThreadId`, `Sleep`, `SwitchToThread`.
+  - Monotonic `QueryPerformanceCounter`/`QueryPerformanceFrequency` (`19.2 MHz` `armGetSystemTick()` under `__SWITCH__`, `CLOCK_MONOTONIC` on POSIX host) + `GetTickCount`/`GetTickCount64`.
+  - Recursive `CRITICAL_SECTION` (`PTHREAD_MUTEX_RECURSIVE`), lazy-initialized `SRWLOCK` (safe with static `SRWLOCK_INIT = {0}`), 128-slot `TlsAlloc`/`TlsGetValue`/`TlsSetValue`/`TlsFree`.
+  - Page-aligned (`4096 B`) `VirtualAlloc`/`VirtualFree`/`VirtualProtect` + Switch `4` core / `3,285 MiB` pool reporting.
+  - **Host Test (`clang -std=c11 -O2 -Wall -Wextra -Werror -pthread`)**: `ALL WIN32 CORE CHECKS PASS (counter=4000, tls_ok=4/4, qpc_delta=10125001, ram_mb=3285)`.
+  - **Switch Cross-Compile (`devkitA64` `aarch64-none-elf-gcc -D__SWITCH__ -I/opt/devkitpro/libnx/include -Wall -Wextra -Werror`)**: **`ARM64_SWITCH_CC=OK`**.
+- **Dead End (Do Not Repeat)**:
+  - `-D__alignof=alignof` alone does not fix `bits/shared_ptr_base.h:327` (`f4g_14022dd40.cpp`) or `hkPlanarPrelude.h:7020` (`f4blk_141870000_f_o2.cpp`). Inspect the exact `clang++` error directly before attempting fix #2.
+- **Next Step (`p005`)**: Add Win32 file I/O + `HANDLE` table (`CreateFileA/W`, `ReadFile`, `WriteFile`, `SetFilePointerEx`, `GetFileSizeEx`, `FindFirstFileA`, `CreateEventA`, `CreateThread`, `WaitForSingleObject`) to `platform/win32_compat/`, and start the Switch-side `f4rhi` (`deko3d`) interface skeleton (`P3`).
 
 ---
 
