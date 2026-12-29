@@ -1,13 +1,13 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p031b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
+- **Current tag**: `p033-pe-exec-loader` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
 - **CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p024`/`p031b`)**:
   - **`p031b` LIVE SCREENSHOT VERIFIED (`build/p031_hw_screen.jpg`, `71,666` B)**: crisp **blue/yellow/red/green quad + white border** (bilinearly filtered `32x32` RGBA8 texture) drawn by **REAL translated Fallout 4 shaders (`VS idx 3642` + `PS idx 3647` Maxwell `.dksh` from `fo4_shaders.pack`)** via `deko3d` descriptor sets over deep green PE-OK clear!
   - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58`.
-- **First 0-undef AArch64 PE32+ Boot-Chain Image (`p032b`, `tools/build_boot_pe.py` -> `docs/BOOT_PE_PROTOTYPE.md`)**:
+- **First 0-undef AArch64 PE32+ Boot-Chain Image + Mapper (`p032b`–`p033`)**:
   - `build/p032/fo4_boot_slice.dll` (`101,376` B, `machine=0xaa64`, `SizeOfImage=118,784` B, **`lld-link-18 exit 0`**, **`undef=0`** down from `856`, **`relocs=[DIR64=8]`** only!).
-  - Uses explicit link-proof placeholders (`576` `brk #0xF04` code traps + `280` 256-byte zeroed `.data` placeholders, `.p2align 4`). Next step: replace placeholders iteratively with real runtime/data bridge + execute via `jitCreate` / RX mapping on Switch!
+  - **`platform/pe_loader/fo4_pe_exec.{h,c}`**: loads/maps/relocates `fo4_boot_slice.dll` -> host **`PE_EXEC_VERIFY: OK size=118784 secs=5 dir64=8 pad=0`**, Switch **`ARM64_SWITCH_PE_EXEC_CC=OK`**.
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

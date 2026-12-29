@@ -39,6 +39,17 @@
 | Part 32a | `p032a-alias-overrides` | Verified & Pushed | Added reproducible generator `tools/gen_alias_overrides.py` (`llvm-nm-18 --defined-only` same-stem RHS drift fix + `atexit=?atexit@@YAHP6AXXZ@Z`), integrated replace-in-place into `tools/dry_run_full_link.py`; **264,206 -> 253,214 unique undefs (`-10,992` exact!)** in `8.5 s` (`mangled_cpp` `252,174 -> 241,218`, `f4_code_FUN` `1,372 -> 1,337`, `crt_newlib` `106 -> 105`, `plain_actionable=11`) |
 | Part 32b | `p032b-boot-pe-linked` | Verified & Pushed | Built **first 0-undef AArch64 PE32+ link prototype** of Fallout 4's 6-unit boot chain via `tools/build_boot_pe.py`: **`build/p032/fo4_boot_slice.dll` (`101,376` B, `machine=0xaa64`, `SizeOfImage=118,784` B, `relocs=[DIR64=8]`, `exit 0`, `undef=0`)**; caught & fixed `misaligned ldr/str offset` via `.p2align 4` on ARM64 code/data placeholders -> [BOOT_PE_PROTOTYPE.md](docs/BOOT_PE_PROTOTYPE.md) |
 | Part 31b | `p031b-hw-verified` | **Verified on HW** | Deployed `fo4-nx.nro` (`630,840` B, SHA256 `D2AF96E4...37F8`, 100% remote match) + confirmed `fo4_shaders.pack` (`E6CC893B...0515`) on Switch; **captured live Switch screenshot (`build/p031_hw_screen.jpg`, `71,666` B)** proving real Fallout 4 **VS idx 3642 + PS idx 3647 Maxwell `.dksh`** shaders, `deko3d` descriptor sets, linear sampler, and `32x32` RGBA8 texture upload render cleanly on physical Tegra X1 hardware! |
+| Part 33 | `p033-pe-exec-loader` | Verified & Pushed | Added minimal AArch64 PE32+ image mapper & `DIR64` relocator `platform/pe_loader/fo4_pe_exec.{h,c}` + `test_pe_exec.c`; verified on real `build/p032/fo4_boot_slice.dll`: **`PE_EXEC_VERIFY: OK size=118784 secs=5 dir64=8 pad=0`**, Switch `devkitA64` **`ARM64_SWITCH_PE_EXEC_CC=OK`** (`-Wall -Wextra -Werror`) |
+
+---
+
+## `2026-12-30` — Part 33 (`p033-pe-exec-loader`): AArch64 PE32+ Image Mapper & `DIR64` Relocator
+
+- **Module (`platform/pe_loader/fo4_pe_exec.{h,c}`, `test_pe_exec.c`)**:
+  - Validates `MZ`/`PE\0\0`, `machine=0xAA64` (ARM64), `magic=0x020B` (PE32+), maps all sections into contiguous page-aligned memory (`mmap` on POSIX host, `memalign` + `armDCacheFlush` + `armICacheInvalidate` on Switch), applies `IMAGE_REL_BASED_DIR64` (`type=10`) relocations, rejects unsupported reloc types cleanly.
+  - Host (`clang -std=c11 -O2 -Wall -Wextra -Werror`): **`PE_EXEC_VERIFY: OK base=0x7d6ce7ebd000 pref=0x180000000 size=118784 secs=5 dir64=8 pad=0`**.
+  - Switch (`devkitA64` `-D__SWITCH__ -I/opt/devkitpro/libnx/include -Wall -Wextra -Werror`): **`ARM64_SWITCH_PE_EXEC_CC=OK`**.
+- **Next Step (`p034`)**: Wire `fo4_pe_exec_load()` + `jitCreate`/RX execution of `.text` on Switch to branch into real `WinMain` (`FUN_140d35930`) inside `fo4_boot_slice.dll`, and begin replacing the first runtime traps (`boot_stubs.s`) with real `fo4_win32_*` / `fo4_crt_abi` / `fo4_dx11_shim` / `fo4_dat_bridge` implementations.
 
 ---
 
