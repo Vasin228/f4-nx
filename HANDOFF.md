@@ -1,14 +1,15 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p035-dual-base-reloc` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
+- **Current tag**: `p036-boot-pe-iat-trampolines` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
 - **CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p024`/`p031b`)**:
   - **`p031b` LIVE SCREENSHOT VERIFIED (`build/p031_hw_screen.jpg`, `71,666` B)**: crisp **blue/yellow/red/green quad + white border** (bilinearly filtered `32x32` RGBA8 texture) drawn by **REAL translated Fallout 4 shaders (`VS idx 3642` + `PS idx 3647` Maxwell `.dksh` from `fo4_shaders.pack`)** via `deko3d` descriptor sets over deep green PE-OK clear!
   - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `shutdown frames=58`.
-- **0-undef AArch64 PE32+ Boot Image + Dual-Base JIT Loader (`p032b`–`p035`)**:
-  - `build/p032/fo4_boot_slice.dll` (`101,376` B, `machine=0xaa64`, `SizeOfImage=118,784` B, **`lld-link-18 exit 0`**, **`undef=0`**, **`relocs=[DIR64=8]`**).
-  - **`platform/pe_loader/fo4_pe_exec.{h,c}`**: dual-base `DIR64` rebasing (`.text` -> `jit_rx_base`, data -> `base`) + strict W^X `libnx` `jitCreate` / `mprotect(RX)` -> linked into `build/switch_app/fo4-nx.nro` (**`630,840` B**, **`SHA256=CBF67542...9FF2`**, `exit 0`).
-- **Exact next step (`p036`)**: Replace the first batch of `boot_stubs.s` traps in `tools/build_boot_pe.py` with real `fo4_win32_*` / `fo4_crt_abi` / `fo4_dx11_shim` / `fo4_dat_bridge` implementations toward live `WinMain` (`FUN_140d35930`) execution!
+- **0-undef PE32+ Boot Image + `154` Real IAT Trampolines + Dual-Base JIT Loader (`p032b`–`p036`)**:
+  - `build/p032/fo4_boot_slice.dll` (`105,472` B, `machine=0xaa64`, `SizeOfImage=126,976` B, **`lld-link-18 exit 0`**, **`undef=0`**, **`relocs=[ABSOLUTE=1, DIR64=11]`**).
+  - All 4 real COFF shims linked (`win32`, `disabled_middleware`, `crt_abi`, `dx11_shim`); **`154` real `adrp/ldr/br x16` IAT trampolines** (`code_traps` dropped `576 -> 453`).
+  - **`platform/pe_loader/fo4_pe_exec.{h,c}`**: dual-base `DIR64` rebasing + strict W^X `libnx` `jitCreate` / `mprotect(RX)` -> **`PE_EXEC_VERIFY: OK size=126976 rx=1 dir64=11 pad=1`**.
+- **Exact next step (`p037`)**: Export the RVA list for all `154` `__fo4_iat_*` slots and wire a Switch-side resolver table inside `fo4-nx.nro` so PE32+ calls branch directly into live `fo4_win32_*` / `fo4_crt_*` / `fo4_rhi_*` code!
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

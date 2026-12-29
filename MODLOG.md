@@ -42,6 +42,19 @@
 | Part 33 | `p033-pe-exec-loader` | Verified & Pushed | Added minimal AArch64 PE32+ image mapper & `DIR64` relocator `platform/pe_loader/fo4_pe_exec.{h,c}` + `test_pe_exec.c`; verified on real `build/p032/fo4_boot_slice.dll`: **`PE_EXEC_VERIFY: OK size=118784 secs=5 dir64=8 pad=0`**, Switch `devkitA64` **`ARM64_SWITCH_PE_EXEC_CC=OK`** (`-Wall -Wextra -Werror`) |
 | Part 34 | `p034-pe-exec-jit-rx` | Verified & Pushed | Added strict W^X `fo4_pe_exec_make_executable()` (`libnx` `jitCreate`/`jitTransitionToWritable`/`jitTransitionToExecutable` + `armDCacheFlush`/`armICacheInvalidate` on Switch, `mprotect(PROT_READ|PROT_EXEC)` on POSIX); verified on real `fo4_boot_slice.dll`: **`text_rva=0x1000 text_sz=25480 rx=1 dir64=8`**, Switch **`ARM64_SWITCH_PE_EXEC_CC=OK`** |
 | Part 35 | `p035-dual-base-reloc` | Verified & Pushed | Added dual-base `DIR64` rebasing helper (`apply_dir64_pass`) so Switch `jitCreate` re-targets `.text` `DIR64` slots to live `jit_rx_base` while keeping data slots on `base`; linked `fo4_pe_exec.c` into `build_nro.sh` -> **`fo4-nx.nro` (`630,840` B, `SHA256=CBF67542...9FF2`, `exit 0`)** |
+| Part 36 | `p036-boot-pe-iat-trampolines` | Verified & Pushed | Linked **all 4 real COFF shims** (`win32`, `disabled_middleware`, `crt_abi`, `dx11_shim`) into `fo4_boot_slice.dll` (`105,472` B, `undef=0`, `exit 0`); replaced **`154`** `fo4_*` runtime traps with **real `adrp/ldr/br x16` IAT trampolines** (`code_traps` dropped **`576 -> 453`**!); verified via `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=126976 rx=1 dir64=11 pad=1`** |
+
+---
+
+## `2026-12-30` — Part 36 (`p036-boot-pe-iat-trampolines`): All 4 COFF Shims + `154` Real `fo4_*` IAT Trampolines
+
+- **Updated `tools/build_boot_pe.py` -> `docs/BOOT_PE_PROTOTYPE.md`**:
+  - Compiles and links all 4 real COFF shims (`fo4_win32_coff_shim.c`, `fo4_disabled_middleware.c`, `fo4_crt_abi.c`, `fo4_dx11_shim.c`) alongside the 6 boot-chain objects.
+  - Emits real 3-instruction AArch64 tail-call IAT trampolines (`adrp x16, "__fo4_iat_<sym>"` / `ldr x16, [x16, :lo12:...]` / `br x16`) backed by `.quad 0` slots in `.data` for all **`154`** `fo4_*` runtime imports.
+  - **`code_traps` dropped `576 -> 453` (`-123`!)**, `data_placeholders = 276`.
+  - `lld-link-18`: **`exit 0`, `undef = 0`**, `build/p032/fo4_boot_slice.dll` = **`105,472` B** (`relocs=[ABSOLUTE=1, DIR64=11]`).
+- **Verified with `test_pe_exec`**: **`PE_EXEC_VERIFY: OK size=126976 text_rva=0x1000 text_sz=29032 rx=1 secs=5 dir64=11 pad=1`**.
+- **Next Step (`p037`)**: Export the `__fo4_iat_*` table RVA list (`build/p032/fo4_boot_iat.json` / C header) so `fo4_pe_exec` inside `fo4-nx.nro` fills every one of the `154` IAT slots with live Switch function pointers at load time!
 
 ---
 
