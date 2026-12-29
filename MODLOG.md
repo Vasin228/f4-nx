@@ -33,6 +33,19 @@
 | Part 26 | `p026-winmain-chain-compiled` | Verified & Pushed | Added `_time64` (`fo4_nx_compat.h`), `GetActiveWindow`/`FindWindowA`/`SetForegroundWindow` (`windows.h`), and minimal `excpt.h`; **compiled `f4blk_140d30000_6_o2.cpp` (`GameInit` `FUN_140d360a0` + `MainLoop` `FUN_140d36d50`) -> `RC=0`!** **100% of Fallout 4's real boot chain (`WinMain` -> `GameInit` -> `InitRenderer` -> `InitGameData` -> `InitStartCell` -> `MainLoop` -> `Shutdown`) is now compiled to AArch64 COFF `.obj` with exact MSVC ABI!** |
 | Part 27 | `p027-boot-chain-link` | Verified & Pushed | Verified 6-unit Fallout 4 boot-chain link via `tools/check_boot_link.py` (`lld-link-18 /machine:arm64`): only `24` `DAT_*`, `20` `FUN_*`, `5` CRT, and **`10` real Win32 imports**; implemented all remaining boot-chain Win32 helpers (`CoInitialize`, `CoUninitialize`, `FindWindowA`, `GetActiveWindow`, `SetForegroundWindow`, `SetUnhandledExceptionFilter`, `PeekMessageA`, `TranslateMessage`, `DispatchMessageA`) in `fo4_win32_extra.{h,c}` (**PASS** + **`ARM64_SWITCH_EXTRA_CC=OK`**) |
 | Part 28 | `p028-win32-coff-shim` | Verified & Pushed | Built AArch64 COFF shim `platform/win32_compat/fo4_win32_coff_shim.c` (`SHIM_COFF_CC=OK`, `1,383` B, `-Wall -Wextra -Werror`) and verified with `tools/verify_boot_shim_link.py`: **`win32_boot_remaining = 0` (`10/10` Win32 boot imports routed cleanly to `fo4_*` runtime!)** |
+| Part 29 | `p029-full-coff-shims` | Verified & Pushed | Expanded `fo4_win32_coff_shim.c` (`7.7 KB`) + added `fo4_disabled_middleware.c` (`3.3 KB`, `55` disabled `Bink2`/`GFSDK`/`SteamAPI`/`WinHttp`/`Flex` symbols), both `-Wall -Wextra -Werror` AArch64 COFF **OK**; full `25,013`-object `lld-link-18` dry-run (`10.8 s`): real unresolved `other_c_or_win32` dropped **`328 -> 214` (`-114` symbols in one shot!)** (`77` `fo4_*` refs ready to link) |
+
+---
+
+## `2026-12-30` — Part 29 (`p029-full-coff-shims`): Full Win32/Input/Middleware COFF Shims (`328 -> 214`)
+
+- **Shims (`platform/win32_compat/`)**:
+  - `fo4_disabled_middleware.c` (`3.3 KB`, `-Wall -Wextra -Werror`): cleanly disables `55` optional PC-only DLL imports (`Bink2`, `GFSDK_SSAO`, `SteamAPI`, `WinHttp`, `NvFlex`/`flexExt`).
+  - `fo4_win32_coff_shim.c` (`7.7 KB`, `-Wall -Wextra -Werror`): routes all ready `fo4_win32_core`, `fo4_win32_io`, `fo4_win32_extra`, `fo4_input_time` (`XINPUT1_3`, `WINMM`), and boot-chain Win32 imports to `fo4_*`.
+- **Full-Game Link Dry-Run (`tools/dry_run_full_link.py`, `25,013` `.obj` + `385,017` aliases, `10.8 s`)**:
+  - Real unresolved `other_c_or_win32` dropped **`328 -> 214` (`-114` symbols!)** (`291` raw minus `77` `fo4_*` runtime refs awaiting `libfo4_platform`).
+  - `cpp_mangled = 0`, `import_dll = 0`, `pe_data_DAT = 9,711` (`9,701/9,711` live-verified on Switch HW!).
+- **Next Step (`p030`)**: Add the remaining high-value Win32 file/sync/info helpers (`FindFirstFileA/Next/Close`, `CreateMutexA`, `CreateSemaphoreA/W`, `GetModuleFileNameA`, `GetLocalTime`, `GetUserNameA`, `GetDriveTypeA`, `GetLogicalDriveStringsA`, `DebugBreak`) into `fo4_win32_extra` + `fo4_win32_coff_shim.c`, driving `real_remaining` well under `150`!
 
 ---
 

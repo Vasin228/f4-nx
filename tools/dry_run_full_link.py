@@ -56,7 +56,10 @@ def classify(sym: str) -> str:
 def main() -> int:
     t0 = time.time()
     objs = sorted(str(p) for p in CACHE_DIR.glob("*.obj") if p.stat().st_size > 0)
-    print(f"Found {len(objs)} non-empty .obj files in {CACHE_DIR}", flush=True)
+    for extra in ("/tmp/fo4_win32_coff_shim.obj", "/tmp/fo4_disabled_middleware.obj"):
+        if pathlib.Path(extra).is_file():
+            objs.append(extra)
+    print(f"Found {len(objs)} non-empty .obj files (incl. COFF shims)", flush=True)
     OBJ_RSP.write_text("\n".join(objs) + "\n", encoding="utf-8")
 
     # Copy & deduplicate alias rsp to /tmp (first rule per LHS wins so lld-link doesn't abort on conflicts)
