@@ -16,12 +16,24 @@
 #include <switch.h>
 
 #include "../crt_compat/fo4_crt_bridge.h"
+#include "../pe_loader/fo4_pe_exec.h"
 #include "../pe_loader/fo4_pe_loader.h"
 #include "../rhi_deko3d/fo4_rhi.h"
 #include "../rhi_deko3d/fo4_shader_pack.h"
 #include "../win32_compat/fo4_input_time.h"
 #include "../win32_compat/fo4_win32_core.h"
+#include "../win32_compat/fo4_win32_extra.h"
 #include "../win32_compat/fo4_win32_io.h"
+#include "../../build/generated/fo4_boot_iat_bind.h"
+
+static void* find_iat_slot(const fo4_pe_exec_image* img, const char* name) {
+    for (size_t i = 0u; i < FO4_BOOT_IAT_SLOT_COUNT; ++i) {
+        if (strcmp(fo4_boot_iat_slots[i].name, name) == 0) {
+            return fo4_pe_exec_rva(img, fo4_boot_iat_slots[i].rva);
+        }
+    }
+    return NULL;
+}
 
 extern const size_t fo4_dat_binding_count;
 extern size_t fo4_dat_check_all(const fo4_pe_image* pe, size_t* out_missing);
@@ -142,6 +154,50 @@ int main(int argc, char** argv) {
     } else {
         cr = 0.35f; cg = 0.04f; cb = 0.04f; /* red: PE parse/load error */
         snprintf(line, sizeof(line), "[PE] FAIL rc=%d path=%s\n", pe_rc, found_path ? found_path : "(none)");
+        log_line(logh, line);
+    }
+
+    /* ---- p038: live AArch64 PE32+ round-trip call (NRO -> PE .text -> IAT -> Switch C -> return) ---- */
+    fo4_pe_exec_image boot_img;
+    memset(&boot_img, 0, sizeof(boot_img));
+    int exec_rc = fo4_pe_exec_load("sdmc:/switch/fo4-nx/fo4_boot_slice.dll", &boot_img);
+    if (exec_rc == 0) {
+        int rx_rc = fo4_pe_exec_make_executable(&boot_img);
+        if (rx_rc == 0) {
+            void** s_coinit = (void**)find_iat_slot(&boot_img, "fo4_co_initialize");
+            void** s_findw  = (void**)find_iat_slot(&boot_img, "fo4_find_window");
+            void** s_getaw  = (void**)find_iat_slot(&boot_img, "fo4_get_active_window");
+            int bound = 0;
+            if (s_coinit) { *s_coinit = (void*)(uintptr_t)fo4_co_initialize; ++bound; }
+            if (s_findw)  { *s_findw  = (void*)(uintptr_t)fo4_find_window; ++bound; }
+            if (s_getaw)  { *s_getaw  = (void*)(uintptr_t)fo4_get_active_window; ++bound; }
+            typedef int32_t (*pfn_coinit_t)(void*);
+            typedef void*   (*pfn_findw_t)(const char*, const char*);
+            typedef void*   (*pfn_getaw_t)(void);
+            int32_t r_co = -999;
+            void* r_fw = (void*)(intptr_t)-1;
+            void* r_aw = NULL;
+            if (bound == 3) {
+                pfn_coinit_t fn_co = (pfn_coinit_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_COINITIALIZE_RVA);
+                pfn_findw_t  fn_fw = (pfn_findw_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_FINDWINDOWA_RVA);
+                pfn_getaw_t  fn_aw = (pfn_getaw_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_GETACTIVEWINDOW_RVA);
+                if (fn_co) r_co = fn_co(NULL);
+                if (fn_fw) r_fw = fn_fw("Fallout4", "Fallout4");
+                if (fn_aw) r_aw = fn_aw();
+            }
+            snprintf(line, sizeof(line),
+                     "[PE-EXEC] OK dir64=%u text_rel=%u bound=%d co_init=%d find_win=%p active_hwnd=%p\n",
+                     boot_img.stats.relocs_dir64,
+                     boot_img.stats.relocs_text_rebased,
+                     bound, (int)r_co, r_fw, r_aw);
+            log_line(logh, line);
+        } else {
+            snprintf(line, sizeof(line), "[PE-EXEC] make_executable FAIL rx_rc=%d\n", rx_rc);
+            log_line(logh, line);
+        }
+        fo4_pe_exec_free(&boot_img);
+    } else {
+        snprintf(line, sizeof(line), "[PE-EXEC] load rc=%d\n", exec_rc);
         log_line(logh, line);
     }
 

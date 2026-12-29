@@ -300,6 +300,34 @@ int fo4_pe_exec_make_executable(fo4_pe_exec_image* img) {
     uint8_t* rw = (uint8_t*)jitGetRwAddr(jit);
     uint8_t* rx = (uint8_t*)jitGetRxAddr(jit);
     memcpy(rw, img->base + rva, img->stats.text_size);
+    /* Patch any DIR64 literal-pool slots located INSIDE .text directly inside jit_rw_base! */
+    if (img->stats.reloc_rva != 0u && img->stats.reloc_size != 0u) {
+        uint32_t off = img->stats.reloc_rva;
+        uint32_t end = off + img->stats.reloc_size;
+        while (off + 8u <= end) {
+            uint32_t page_rva = rd_u32(img->base + off);
+            uint32_t blk_sz   = rd_u32(img->base + off + 4u);
+            if (blk_sz < 8u || off + blk_sz > end) break;
+            uint32_t n_ent = (blk_sz - 8u) / 2u;
+            for (uint32_t j = 0u; j < n_ent; ++j) {
+                uint16_t ent  = rd_u16(img->base + off + 8u + j * 2u);
+                if ((ent >> 12) != FO4_REL_DIR64) continue;
+                uint64_t slot_rva = (uint64_t)page_rva + (uint64_t)(ent & 0x0FFFu);
+                if (slot_rva >= (uint64_t)rva &&
+                    slot_rva + 8u <= (uint64_t)rva + (uint64_t)img->stats.text_size) {
+                    /* Value was already rebased to mapped_base in load(); if target is in .text, redirect to rx. */
+                    uint64_t cur = rd_u64(img->base + slot_rva);
+                    uint64_t tgt_rva = cur - img->stats.mapped_base;
+                    if (tgt_rva >= (uint64_t)rva && tgt_rva < (uint64_t)rva + (uint64_t)img->stats.text_size) {
+                        wr_u64(rw + (slot_rva - (uint64_t)rva), (uint64_t)(uintptr_t)rx + (tgt_rva - (uint64_t)rva));
+                    } else {
+                        wr_u64(rw + (slot_rva - (uint64_t)rva), cur);
+                    }
+                }
+            }
+            off += blk_sz;
+        }
+    }
     rc = jitTransitionToExecutable(jit);
     if (R_FAILED(rc)) {
         jitClose(jit);

@@ -44,6 +44,22 @@
 | Part 35 | `p035-dual-base-reloc` | Verified & Pushed | Added dual-base `DIR64` rebasing helper (`apply_dir64_pass`) so Switch `jitCreate` re-targets `.text` `DIR64` slots to live `jit_rx_base` while keeping data slots on `base`; linked `fo4_pe_exec.c` into `build_nro.sh` -> **`fo4-nx.nro` (`630,840` B, `SHA256=CBF67542...9FF2`, `exit 0`)** |
 | Part 36 | `p036-boot-pe-iat-trampolines` | Verified & Pushed | Linked **all 4 real COFF shims** (`win32`, `disabled_middleware`, `crt_abi`, `dx11_shim`) into `fo4_boot_slice.dll` (`105,472` B, `undef=0`, `exit 0`); replaced **`154`** `fo4_*` runtime traps with **real `adrp/ldr/br x16` IAT trampolines** (`code_traps` dropped **`576 -> 453`**!); verified via `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=126976 rx=1 dir64=11 pad=1`** |
 | Part 37 | `p037-iat-resolver` | Verified & Pushed | Exported exact `/map` RVAs for all **`154` `__fo4_iat_*` slots** + key entries (**`WinMain=0x16a0`**, `CoInitialize=0x4700`, `FindWindowA=0x4720`, `GetActiveWindow=0x4730`) via `tools/gen_boot_iat_header.py` -> gitignored `build/generated/fo4_boot_iat_bind.h` |
+| Part 38 | `p038-live-pe-roundtrip` | Verified locally; HW pending | Switched all `154` IAT trampolines in `tools/build_boot_pe.py` to **distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*`** (`relocs=[ABSOLUTE=1, DIR64=165]`, `fo4_boot_slice.dll` `108,032` B); patched `.text`-local `DIR64` slots inside `jit_rw_base` in `fo4_pe_exec.c`; wired live `CoInitialize`/`FindWindowA`/`GetActiveWindow` round-trip test into `platform/switch_app/main.c` -> **`fo4-nx.nro` (`639,032` B, `SHA256=1D4C46E3...FEDF14`, `exit 0`)** |
+
+---
+
+## `2026-12-30` — Part 38 (`p038-live-pe-roundtrip`): Distance-Independent `DIR64` IAT Trampolines & Live Round-Trip Test
+
+- **Critical Fix Before Hardware Jump (`tools/build_boot_pe.py`, `platform/pe_loader/fo4_pe_exec.c`)**:
+  - Replaced ±4 GB-limited `adrp/ldr/br x16` with distance-independent `ldr x16, 1f; ldr x16, [x16]; br x16; .quad __fo4_iat_*` (`relocs=[ABSOLUTE=1, DIR64=165]`, `11 + 154 = 165` exact!).
+  - Updated `fo4_pe_exec_make_executable()` to patch `.text`-local `DIR64` literal-pool slots directly inside `jit_rw_base` before `jitTransitionToExecutable()`.
+- **Live Round-Trip Hook (`platform/switch_app/main.c`)**:
+  - Loads `sdmc:/switch/fo4-nx/fo4_boot_slice.dll`, calls `fo4_pe_exec_make_executable()`, binds `fo4_co_initialize`, `fo4_find_window`, `fo4_get_active_window`, executes all 3 inside PE32+ `.text`, and logs `[PE-EXEC] OK dir64=... bound=3 co_init=0 find_win=0x0 active_hwnd=0x...`.
+- **Build Proof (`exit 0`, `-Wall -Wextra -Werror`)**:
+  - `build/switch_app/fo4-nx.nro`: `2026-12-30 04:27`, **`639,032` B**, **`SHA256=1D4C46E3415E8E460CCD521CF57B7616D7CB9253B84CF1934CAC574375FEDF14`**.
+  - `build/p032/fo4_boot_slice.dll`: **`108,032` B**, `undef=0`, `relocs=[ABSOLUTE=1, DIR64=165]`.
+  - *Hardware deploy skipped*: Switch asleep (`discover.py` returned `not found`).
+- **Next Step (`p038b`)**: Wake Switch, deploy `fo4-nx.nro` + `fo4_boot_slice.dll`, run via Title Override, verify `[PE-EXEC] OK ... co_init=0` in `bringup.log`!
 
 ---
 

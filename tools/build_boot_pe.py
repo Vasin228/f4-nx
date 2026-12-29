@@ -228,9 +228,11 @@ def main() -> int:
         asm.append(".p2align 4")
         asm.append(f".globl {q}")
         asm.append(f"{q}:")
-        asm.append(f"    adrp x16, {qi}")
-        asm.append(f"    ldr  x16, [x16, :lo12:{qi}]")
-        asm.append("    br   x16")
+        asm.append("    ldr x16, 1f")
+        asm.append("    ldr x16, [x16]")
+        asm.append("    br  x16")
+        asm.append(".p2align 3")
+        asm.append(f"1:  .quad {qi}")
     for sym in code_syms:
         q = '"' + sym.replace('"', '\\"') + '"'
         asm.append(".p2align 4")
