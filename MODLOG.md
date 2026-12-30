@@ -69,7 +69,21 @@
 | Part 54b | `p054b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`bound=159/159`**, **`[BOOT-DAT] ok=257/264`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`frames_presented=139/139`**! |
 | Part 55 | `p055-bsresource-22obj-pe` | **Verified on HW (`p055b`)** | Expanded `fo4_boot_slice.dll` **`13 -> 22` real game `.obj`s** (+9 `FUN_140d3ee20` & `BSResource::InitSDM` callees!): **`204,800` B, `rc=0 undef=0`, `DIR64=245`, `159` IAT**; live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=375/383 (97.91%)`** (`+118` live globals!) |
 | Part 55b | `p055b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=375/383`**, **`[PE-EXEC] OK dir64=245 text_rel=44 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=82/82`**! |
-| Part 56 | `p056-devnull-23obj-pe` | Built & Deployed | Fixed `BSResource::DevNull` anon-ns cast (`f4blk_141b80000_0_o2.cpp` -> `DEVNULL_OBJ_CC=OK`, **`25,423 / 27,045`**!); expanded `fo4_boot_slice.dll` **`22 -> 23` real game `.obj`s** (`207,360` B, `rc=0 undef=0`, `DIR64=245`, `159` IAT); **`BOOT_DAT_LIVE: ok=379/387 (97.93%)`**; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=6F5753B3...8B90`)**! |
+| Part 56 | `p056-devnull-23obj-pe` | Built & Pushed | Fixed `BSResource::DevNull` anon-ns cast (`f4blk_141b80000_0_o2.cpp` -> `DEVNULL_OBJ_CC=OK`, **`25,423 / 27,045`**!); expanded `fo4_boot_slice.dll` **`22 -> 23` real game `.obj`s** (`207,360` B, `rc=0 undef=0`, `DIR64=245`, `159` IAT); **`BOOT_DAT_LIVE: ok=379/387 (97.93%)`**; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=6F5753B3...8B90`)**! |
+| Part 57 | `p057-38obj-boot-pe` | Built & Deployed | Added 15 curated `MemoryManager`/`BSTArrayBase`/`BSResource` `.obj`s -> **`38` real game `.obj`s** (`268,800` B, `rc=0 undef=0`, **`code_traps` `824 -> 768` (`-56`!)**, `DIR64=295`, **`159` IAT**); **`BOOT_DAT_LIVE: ok=445/454 (98.02%)`**; `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`692,280` B, `SHA256=773EB061...47EE`)**! |
+
+---
+
+## `2026-12-30` — Part 57 (`p057-38obj-boot-pe`): **38-Obj** Boot PE (`code_traps` **`824 -> 768`**, **`445 / 454`** Live `DAT_<va>`)
+
+- **Expanded `tools/build_boot_pe.py` (`23 -> 38` real game `.obj`s)**:
+  - Added 15 curated `MemoryManager`/`BSTArrayBase`/`BSResource` objects (`f4g_141b0e470/0efd0/10e10/43db0`, `f4blk_141b00000_{9,f}`, `f4blk_141b10000_{0..5,b,d,f}`).
+  - `code_traps` dropped **`824 -> 768` (`-56` real `brk #0xf04` traps closed!)**.
+  - `build/p032/fo4_boot_slice.dll`: **`268,800` B**, **`rc=0 undef=0`**, `DIR64=295`, **`159` IAT slots**.
+- **Verified**:
+  - `BOOT_DAT_LIVE`: **`ok=445 missing=9 total=454 (98.02%)`**.
+  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=294912 text_rva=0x1000 text_sz=125384 rx=1 secs=5 dir64=295 pad=3`**.
+  - `[BUILD PROOF]` `build_nro.sh` `exit 0`: **`build/switch_app/fo4-nx.nro` `692,280` B**, `SHA256=773EB0612F95B98A8CE29F837DE14C6BC0BF92CDBAF57CD1E7CC0DE0F11C47EE`.
 
 ---
 

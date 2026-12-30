@@ -74,6 +74,22 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_141b80000_8_o2.cpp.obj",           # FUN_141b88110
     "src_f4staging_f4blk_141b80000_e_o2.cpp.obj",           # FUN_141b8eea0
     "src_f4staging_f4blk_142920000_c_o2.cpp.obj",           # FUN_14292ca40
+    # p057: curated MemoryManager / BSTArrayBase / BSResource core (23 -> 38 real game .obj!)
+    "src_f4global_f4g_141b0e470.cpp.obj",
+    "src_f4global_f4g_141b0efd0.cpp.obj",
+    "src_f4global_f4g_141b10e10.cpp.obj",
+    "src_f4global_f4g_141b43db0.cpp.obj",
+    "src_f4staging_f4blk_141b00000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_141b00000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_141b10000_f_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
