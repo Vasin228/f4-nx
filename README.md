@@ -2,20 +2,21 @@
 
 Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `1.10.163.0`**, built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction and a custom Switch platform layer (`libnx` + `deko3d`).
 
-> **Status: `p051-gameinit-12obj-pe` (`p039b` Hardware-Verified `bound=154/154` Live IAT + Real Maxwell `.dksh` Shader Draws on Switch, `94.0%` COFF, 12-obj `WinMain`+`GameInit` Boot PE)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
+> **Status: `p051b-hw-verified` (Switch HW-Verified 12-Obj Boot PE, `[BOOT-DAT] ok=250/257`, `bound=154/154` Live IAT + Real Maxwell `.dksh` Shader Draws, `94.0%` COFF)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
 
-## Live Nintendo Switch Hardware Highlights (`p031b` / `p038b` / `p039b`)
+## Live Nintendo Switch Hardware Highlights (`p031b` / `p038b` / `p039b` / `p051b`)
 
-Confirmed on physical Nintendo Switch (Tegra X1) via `bringup.log` and live screenshot capture (`fo4-nx.nro` `684,088` B, SHA-256 `7A48282F0C20229203A3E55B33A1087F2C1D73E3A85EB1686F3F0865BFDA19FA`):
+Confirmed on physical Nintendo Switch (Tegra X1) via `bringup.log` and live screenshot capture (`fo4-nx.nro` `688,184` B, SHA-256 `764105C680B4C6523D4AE000DEB9629656F8C5AA1AE1F347BB83D7378E65F2F2`):
 
 - **Runtime core**: `qpf=19200000`, `ram_mb=3285`, `cores=4`, `tls_ok=1`, `crt_ok=1`
 - **PE32+ data loader**: `Fallout4.exe` mapped **`59.13 MiB`**, **`260,313 / 260,313` `DIR64` relocations** (`88,899` data rebased + `171,414` code patched, **`unresolved=0`**), **`[DAT] ok=9701 missing=10 total=9711`**
-- **Live AArch64 MSVC PE32+ execution (`fo4_pe_exec` W^X `jitCreate`)**:
-  - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0x56c9b6a01c`**
+- **Live 12-obj AArch64 MSVC PE32+ execution (`fo4_pe_exec` W^X `jitCreate`)**:
+  - **`[BOOT-DAT] ok=250 missing=7 total=257`** (`97.28%` live `Fallout4.exe` globals populated on hardware!)
+  - **`[PE-EXEC] OK dir64=180 text_rel=15 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0xbfadc901c`**
   - **All `154 / 154`** `fo4_*` Win32/CRT/middleware/RHI IAT trampolines bound and executed live inside the Switch NRO
 - **Native `deko3d` RHI + real Fallout 4 shaders**:
   - **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**
-  - **`[RHI-DRAW] pack_rc=0 count=3893`** — real Fallout 4 **`VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders** loaded from `fo4_shaders.pack`, rendering a crisp RGBY quad + white border over green PE-OK clear (**`142/142` frames** in `p039b`, **`2,647/2,647`** in `p038b`, **`0` failures**, clean `+` exit)
+  - **`[RHI-DRAW] pack_rc=0 count=3893`** — real Fallout 4 **`VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders** loaded from `fo4_shaders.pack`, rendering a crisp RGBY quad + white border over green PE-OK clear (**`293/293` frames** in `p051b`, **`2,647/2,647`** in `p038b`, **`0` failures**, clean `+` exit)
 
 ## Current Engineering Metrics (`p046`)
 
