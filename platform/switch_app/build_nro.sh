@@ -29,6 +29,7 @@ SRCS=(
   "$ROOT/platform/switch_app/main.c"
   "$ROOT/platform/pe_loader/fo4_pe_loader.c"
   "$ROOT/platform/pe_loader/fo4_pe_exec.c"
+  "$ROOT/platform/pe_loader/fo4_ba2.c"
   "$ROOT/build/generated/fo4_dat_bridge.c"
   "$ROOT/platform/win32_compat/fo4_win32_core.c"
   "$ROOT/platform/win32_compat/fo4_win32_io.c"

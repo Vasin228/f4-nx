@@ -16,6 +16,7 @@
 #include <switch.h>
 
 #include "../crt_compat/fo4_crt_bridge.h"
+#include "../pe_loader/fo4_ba2.h"
 #include "../pe_loader/fo4_boot_iat.h"
 #include "../pe_loader/fo4_pe_exec.h"
 #include "../pe_loader/fo4_pe_loader.h"
@@ -144,6 +145,30 @@ int main(int argc, char** argv) {
                  "[DAT] ok=%zu missing=%zu total=%zu\n",
                  dat_ok, dat_miss, fo4_dat_binding_count);
         log_line(logh, line);
+
+        /* ---- p080 Stage 4: real BA2/ESM SD archive probe (2 GiB RAM budget) ---- */
+        {
+            fo4_esm_info esm;
+            int esm_rc = fo4_esm_probe("sdmc:/Fallout 4 GOTY/Data/Fallout4.esm", &esm);
+            fo4_ba2_archive iface_arc;
+            int if_rc = fo4_ba2_open("sdmc:/Fallout 4 GOTY/Data/Fallout4 - Interface.ba2", 1, FO4_BA2_MAX_RAM_BYTES, &iface_arc);
+            int mm_idx = (if_rc == 0) ? fo4_ba2_find_name(&iface_arc, "Interface\\MainMenu.swf") : -1;
+            uint32_t mm_sz = (mm_idx >= 0) ? iface_arc.entries[mm_idx].unpacked_size : 0u;
+            fo4_ba2_archive sh_arc;
+            int sh_rc = fo4_ba2_open("sdmc:/Fallout 4 GOTY/Data/Fallout4 - Shaders.ba2", 1, FO4_BA2_MAX_RAM_BYTES, &sh_arc);
+            int fxp_idx = (sh_rc == 0) ? fo4_ba2_find_name(&sh_arc, "ShadersFX\\Shaders011.fxp") : -1;
+            uint64_t total_ram = (if_rc == 0 ? iface_arc.ram_used : 0u) + (sh_rc == 0 ? sh_arc.ram_used : 0u);
+            snprintf(line, sizeof(line),
+                     "[BA2-LIVE] esm_rc=%d esm_mb=%llu fver=%u iface_rc=%d iface_files=%u mainmenu_idx=%d mainmenu_sz=%u "
+                     "shaders_rc=%d shaders_files=%u fxp_idx=%d idx_ram_kb=%llu\n",
+                     esm_rc, (unsigned long long)(esm.file_size / (1024ULL * 1024ULL)), (unsigned)esm.form_version,
+                     if_rc, if_rc == 0 ? iface_arc.file_count : 0u, mm_idx, mm_sz,
+                     sh_rc, sh_rc == 0 ? sh_arc.file_count : 0u, fxp_idx,
+                     (unsigned long long)(total_ram / 1024ULL));
+            log_line(logh, line);
+            if (if_rc == 0) fo4_ba2_close(&iface_arc);
+            if (sh_rc == 0) fo4_ba2_close(&sh_arc);
+        }
     } else if (pe_rc == -2) {
         log_line(logh, "[PE] Fallout4.exe not found on SD card (amber status)\n");
     } else {
