@@ -181,6 +181,8 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_140d60000_d_o2.cpp.obj",
     "src_f4staging_f4blk_140da0000_4_o2.cpp.obj",
     "src_f4staging_f4blk_140db0000_0_o2.cpp.obj",
+    # p066: atexit (FUN_142936bcc) for BSResource::InitSDM
+    "src_f4global_f4g_142936bcc.cpp.obj",
     # p062: 144 more curated 0x140c*/0x140d*/0x140e*/0x141b*/0x141c*/0x141d* boot/core objs (127 -> 271 real game .obj!)
     "src_f4global_f4g_140d2d2d0.cpp.obj",
     "src_f4global_f4g_140d3e7d0.cpp.obj",
@@ -1132,6 +1134,7 @@ def build_aliases() -> tuple[int, int]:
                     data_added += 1
     for extra in (
         "/alternatename:?FormatTextBuffer@f4m_140d3ec60@@YAHPEAD_KPEBDZZ=sprintf_s",
+        "/alternatename:?FUN_141b80270@@YAPEAXPEAX@Z=??0DevNull@fo4_anon_f4blk_141b80000_0_o2_1@BSResource@f4m_141b80270@@QEAA@XZ",
     ):
         lhs = extra[len("/alternatename:"):].split("=", 1)[0]
         if lhs not in seen:
