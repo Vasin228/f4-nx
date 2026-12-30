@@ -1113,6 +1113,15 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FormatTextBuffer@f4m_140d3ec60@@YAHPEAD_KPEBDZZ"] = "sprintf_s"
     overrides["?FUN_141b80270@@YAPEAXPEAX@Z"] = "??0DevNull@fo4_anon_f4blk_141b80000_0_o2_1@BSResource@f4m_141b80270@@QEAA@XZ"
     overrides["FUN_140d10100"] = "?RegisterName@Manager@fo4_anon_f4blk_140d10000_0_o2_0@AppResourceCaching@f4m_140d10100@@QEAAXPEBD@Z"
+    # p073: anon-ns GlobalPaths::MakeName / GlobalLocations::Unregister (real fo4_anon names)
+    _mk = "?MakeName@GlobalPaths@fo4_anon_f4blk_141b80000_2_o2_0@BSResource@f4m_141b82a50@@QEAAXAEAVBSFixedString@4@PEBD@Z"
+    _un = "?Unregister@GlobalLocations@fo4_anon_f4blk_141b80000_3_f4_0@BSResource@f4m_141b83860@@QEAAXPEAVLocation@34@@Z"
+    overrides["?FUN_141b82a50@f4m_141b7d230@@YAXPEAUNameRegistry@1@PEAVBSFixedString@1@PEAX@Z"] = _mk
+    overrides["?FUN_141b82a50@f4m_141b81460@@YAX_K00@Z"] = _mk
+    overrides["?FUN_141b82a50@f4m_141b83530@@YAXPEAURegistry@1@PEAUFixedString@1@PEAURegistryEntry@1@@Z"] = _mk
+    overrides["FUN_141b82a50"] = _mk
+    overrides["?FUN_141b83860@f4m_141b7d1f0@@YAXPEAX0@Z"] = _un
+    overrides["FUN_141b83860"] = _un
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
