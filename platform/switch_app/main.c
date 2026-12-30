@@ -209,6 +209,23 @@ int main(int argc, char** argv) {
                          "[GAMEINIT-LIVE] fun_141b41a60_ok=%d fun_1401cea50_ok=%d fun_140d3ec60_ok=%d save_path=\"%s\"\n",
                          gi_nop_ok, gi_user_ok, gi_path_ok, gi_save_path);
                 log_line(logh, line);
+
+                /* p069: live 0-trap GameInit / BSResource helpers */
+                pfn_void_t fn_d69990 = (pfn_void_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_FUN_140D69990_RVA);
+                pfn_void_t fn_kill_a2 = (pfn_void_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_KILL_ARC2_RVA);
+                int b_d69_ok = 0, b_ka2_ok = 0;
+                if (fn_d69990 && FO4_BOOT_FUN_140D69990_RVA != 0u) {
+                    fn_d69990();
+                    b_d69_ok = 1;
+                }
+                if (fn_kill_a2 && FO4_BOOT_KILL_ARC2_RVA != 0u) {
+                    fn_kill_a2();
+                    b_ka2_ok = 1;
+                }
+                snprintf(line, sizeof(line),
+                         "[BOOT-LIVE] fun_140d69990_ok=%d kill_arc2_ok=%d\n",
+                         b_d69_ok, b_ka2_ok);
+                log_line(logh, line);
             }
             snprintf(line, sizeof(line),
                      "[PE-EXEC] OK dir64=%u text_rel=%u bound=%zu/%zu co_init=%d find_win=%p active_hwnd=%p\n",

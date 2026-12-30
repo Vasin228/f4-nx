@@ -1394,7 +1394,12 @@ def main() -> int:
                 elif dat_va_re.match(sym):
                     dat_rvas[sym] = rva
                 elif sym in ("CoInitialize", "FindWindowA", "GetActiveWindow", "FUN_140d35930") or any(
-                    sym.startswith(p) for p in ("?FUN_140d35930@", "?FUN_141b41a60@", "?FUN_140d3ec60@", "?FUN_1401cea50@")
+                    sym.startswith(p) for p in (
+                        "?FUN_140d35930@", "?FUN_141b41a60@", "?FUN_140d3ec60@", "?FUN_1401cea50@",
+                        "?FUN_140d3ee20@", "?InitSDM@BSResource@", "?FUN_140d69990@",
+                        "?KillArchive2ResourceManager@", "?FUN_141b82500@", "?FUN_141b880c0@",
+                        "?FUN_1414813f0@", "?FUN_140d0cc00@",
+                    )
                 ):
                     entry_rvas[sym] = rva
 

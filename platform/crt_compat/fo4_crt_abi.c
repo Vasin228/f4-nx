@@ -136,6 +136,8 @@ char* strcat(char* dst, const char* src) {
     while ((dst[d + i] = src[i]) != '\0') ++i;
     return dst;
 }
+int strcasecmp(const char* a, const char* b) { return fo4_stricmp(a, b); }
+int strncasecmp(const char* a, const char* b, size_t n) { return fo4_strnicmp(a, b, n); }
 /* Minimal self-contained MSVC-ARM64 variadic formatter (avoids crossing the
  * Windows ARM64 flat-char* va_list <-> GCC AAPCS64 struct va_list boundary). */
 static int fo4_coff_format(char* buf, size_t buf_sz, const char* fmt, va_list ap) {
