@@ -1,11 +1,11 @@
 # Fallout 4 Boot-Chain AArch64 PE32+ Link Prototype (`p032b`)
 
-- Built in **`8.1 s`** via `tools/build_boot_pe.py`
+- Built in **`7.6 s`** via `tools/build_boot_pe.py`
 - Output: `build/p032/fo4_boot_slice.dll` (`3,492,352` B, gitignored)
-- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`18952`**)
-- Aliases: **`570,403`** (`186276` overrides from `aliases_overrides.rsp`)
+- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`18951`**)
+- Aliases: **`570,403`** (`186277` overrides from `aliases_overrides.rsp`)
 - Real `fo4_*` runtime IAT trampolines (`adrp/ldr/br x16`): **166**
-- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **7861** code traps + **3198** data placeholders
+- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **7860** code traps + **3198** data placeholders
 
 ## PE32+ Header
 
@@ -17,7 +17,7 @@
 
 | Name | RVA | Virtual Size | Raw Size | Flags |
 |---|---:|---:|---:|---:|
-| `.text` | `0x1000` | `2,281,368` | `2,281,472` | `0x60000020` |
+| `.text` | `0x1000` | `2,281,352` | `2,281,472` | `0x60000020` |
 | `.rdata` | `0x22e000` | `214,512` | `214,528` | `0x40000040` |
 | `.data` | `0x263000` | `907,632` | `888,320` | `0xc0000040` |
 | `.pdata` | `0x341000` | `96,864` | `97,280` | `0x40000040` |
