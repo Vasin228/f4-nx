@@ -1186,6 +1186,12 @@ BOOT_OBJS = [
     "src_f4global_f4g_1424d6990.cpp.obj",
     # p096: CharacterCollisionHandler + MovementAvoidanceManager ctors -> Main_InitGameData 25/25 (100%!)
     "src_f4staging_f4blk_140f20000_4_o2.cpp.obj",
+    # p097: MainLoop 5/11 -> 11/11 (timers, message loop, input time, culling process, sun queries)
+    "src_f4staging_f4blk_142920000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_140d30000_8_f2.cpp.obj",
+    "src_f4staging_f4blk_1409e0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142850000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_142820000_e_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1273,6 +1279,13 @@ def build_aliases() -> tuple[int, int]:
     # p096: CharacterCollisionHandler ctor + MovementAvoidanceManager ctor -> Main_InitGameData 25/25
     overrides["?FUN_140f244f0@f4m_140d3eff0@@YA_J_J@Z"] = "?FUN_140f244f0@f4m_140f244f0@@YAPEAUCharacterCollisionHandler@1@PEAU21@@Z"
     overrides["?FUN_140f24d10@f4m_140d3eff0@@YA_J_J@Z"] = "??0MovementAvoidanceManager@f4m_140f24d10@@QEAA@XZ"
+    # p097: MainLoop 6 traps -> real implementations
+    overrides["?StopTimer@BSSystemMonitor@f4m_140d36d50@@SAXW4TIMER@12@@Z"] = "?FUN_142926de0@f4m_142926de0@@YAXH@Z"
+    overrides["?StartTimer@BSSystemMonitor@f4m_140d36d50@@SAXW4TIMER@12@@Z"] = "?FUN_142926d80@f4m_142926d80@@YAXH@Z"
+    overrides["?Run_WindowsMessageLoop@Main@f4m_140d36d50@@QEAAXXZ"] = "?Run_WindowsMessageLoop@Main@f4m_140d38b40@@QEAAXXZ"
+    overrides["?ResetInputTime@BSIdleInputWatcher@f4m_140d36d50@@QEAAXXZ"] = "?FUN_1409e6090@f4m_1409e6090@@YAXPEAUTickStampOwner@1@@Z"
+    overrides["?QGeometryListCullingProcess@DrawWorld@f4m_140d36d50@@YAPEAVBSGeometryListCullingProcess@2@XZ"] = "?FUN_142857720@f4m_142857720@@YAPEAXXZ"
+    overrides["?ClearSunQueries@BSShaderAccumulator@f4m_140d36d50@@QEAAXXZ"] = "?FUN_14282ee40@f4m_14282ee40@@YAXPEAUHandleOwner_14282ee40@1@@Z"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []

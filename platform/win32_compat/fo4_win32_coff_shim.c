@@ -25,6 +25,10 @@ void*   SetUnhandledExceptionFilter(void* filter) { return fo4_set_unhandled_exc
 int32_t PeekMessageA(void* msg, void* hwnd, uint32_t mn, uint32_t mx, uint32_t rm) { return fo4_peek_message(msg, hwnd, mn, mx, rm); }
 int32_t TranslateMessage(const void* msg) { return fo4_translate_message(msg); }
 int64_t DispatchMessageA(const void* msg) { return fo4_dispatch_message(msg); }
+int32_t ClientToScreen(void* hwnd, void* pt) { (void)hwnd; (void)pt; return 1; }
+int32_t SetCursorPos(int32_t x, int32_t y) { (void)x; (void)y; return 1; }
+int32_t GetClipCursor(void* rect) { if (rect) { int32_t* p = (int32_t*)rect; for (int i = 0; i < 4; ++i) p[i] = 0; } return 1; }
+int32_t ClipCursor(const void* rect) { (void)rect; return 1; }
 
 /* Core timing, TLS, threads, sync, memory */
 void     Sleep(uint32_t ms) { fo4_sleep_ms(ms); }
