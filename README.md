@@ -2,7 +2,7 @@
 
 Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `1.10.163.0`**, built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction and a custom Switch platform layer (`libnx` + `deko3d`).
 
-> **Status: `p046-boot-dat-bridge-179` (`p039b` Hardware-Verified `bound=154/154` Live IAT + Real Maxwell `.dksh` Shader Draws on Switch)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
+> **Status: `p050-94pct-6of6-gameinit` (`p039b` Hardware-Verified `bound=154/154` Live IAT + Real Maxwell `.dksh` Shader Draws on Switch, `94.0%` COFF, `6/6` First `GameInit` Callees Compiled)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
 
 ## Live Nintendo Switch Hardware Highlights (`p031b` / `p038b` / `p039b`)
 
@@ -22,8 +22,8 @@ Confirmed on physical Nintendo Switch (Tegra X1) via `bringup.log` and live scre
 | Area | Verified Metric |
 |---|---|
 | **Locked ABI** | `clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64` (`0` `static_assert` fails, exact `LLP64`, `30/30` MSVC symbol match) |
-| **Game C++ COFF compilation** | **`25,271 / 27,045` (`93.4%`)** units compiled (`1,774` remaining; `+260` across `p043`–`p045`) |
-| **Full-game link surface (`/demangle:no`)** | **`264,206 -> 253,214 -> 58,340`** unique undefs (**`-77.9%`**) with `60,285` canonical `DAT_<va>` (`f4_code_FUN`: **`1,372 -> 1,216`**) |
+| **Game C++ COFF compilation** | **`25,422 / 27,045` (`94.0%`)** units compiled (`1,623` remaining; **`+411`** across `p043`–`p050`, **`6/6`** first `GameInit` callees ready) |
+| **Full-game link surface (`/demangle:no`)** | **`264,206 -> 253,214 -> 59,130`** unique undefs (**`-77.6%`**) with `60,307` canonical `DAT_<va>` (`f4_code_FUN`: **`1,372 -> 1,165`, `-207`!**) |
 | **Canonical data verification** | **`60,176 / 60,236` (`99.90%`)** `DAT_<va>` addresses verified live inside `Fallout4.exe` |
 | **Offline Maxwell `.dksh` shaders** | **`3,893 / 3,932` (`99.01%`)** compiled (`DXBC -> vkd3d -> spirv-cross -> uam`), packed into **`12.27 MiB`** `fo4_shaders.pack` (`VS/HS/DS` **`100%`**, `PS` `98.5%`, `CS` `96.2%`) |
 | **6-unit `WinMain` boot PE (`fo4_boot_slice.dll`)** | **`84,992` B**, **`0` undef**, **`154`** distance-independent IAT trampolines, **`185`** data slots (**`179 / 183 = 97.81%`** populated live from `Fallout4.exe`) |

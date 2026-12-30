@@ -58,6 +58,21 @@
 | Part 47 | `p047-boot-dat-switch-nro` | Built & Pushed (Switch asleep) | Linked `fo4_boot_dat_bind.c` into `build_nro.sh` + called `fo4_boot_dat_populate_from_pe()` in `main.c` (logs `[BOOT-DAT] ok=...`); rebuilt **`fo4-nx.nro` (`684,088` B, `SHA256=91E9B4A8...6099E`, `exit 0` `-Wall -Wextra -Werror`)**; one-shot deploy skipped (Switch asleep). |
 | Part 48 | `p048-crt-primitives-and-winmain-trace` | Verified & Pushed | Added real AArch64 `cntvct_el0` `__rdtsc`, fail-fast `__std_terminate`, and Switch `__chkstk` in `fo4_crt_abi.c` (host/COFF/devkitA64 all OK); traced `WinMain` (`0x1800016a0`, 64 B) -> `GameInit` (`0x180001880`, 167 branches / 129 unique): first 4 calls already live (`CoInitialize`, `FUN_140d3ec60`, `FindWindowA`, `SetForegroundWindow`), first trap = `FUN_1401cea50`! |
 | Part 49 | `p049-inline-anon-ns-25403` | Verified & Pushed | Added `rewrite_anon_namespaces` (`inline namespace fo4_anon_<stem>_N`) in `tools/prepare_f4_src.py` -> **eliminated ALL `145x` anon-ns linkage errors (`104x` fn + `41x` var -> `0`)** + compiled **`BSResource::InitSDM` (`f4g_141b7cf20.cpp`)** (**`5/6`** first `GameInit` callees compiled!); **`+132` new `.obj` in `172.2 s` -> `25,403 / 27,045` (`93.9%`, `+392` total in `p043`–`p049`!)**; `f4_code_FUN`: **`1,216 -> 1,167` (`-170` total!)** |
+| Part 50 | `p050-94pct-6of6-gameinit` | Verified & Pushed | Added `_strtoui64` decl (`18x -> 0`) + `const_cast` on `f4blk_141b10000_a_o2.cpp:945`; **rebuilt `1,642` failing units in `167.6 s` -> `+19` new `.obj` (`25,422 / 27,045 = 94.0%`, `+411` total in `p043`–`p050`!)**; **ALL `6/6` first `GameInit` callees compiled**; `f4_code_FUN`: **`1,167 -> 1,165` (`-172` total!)**, `pe_data_DAT`: **`17 -> 9`**! |
+
+---
+
+## `2026-12-30` — Part 50 (`p050-94pct-6of6-gameinit`): **`94.0%`** COFF (`25,422 / 27,045`) + **`6/6`** First `GameInit` Callees Compiled
+
+- **Changes (`platform/include/fo4_nx_compat.h`, `tools/prepare_f4_src.py`)**:
+  - Declared `uint64_t _strtoui64(const char*, char**, int)` in `fo4_nx_compat.h` (eliminated **`18x`** from top-10).
+  - Added `rewrite_const_fn_cast()` for `f4blk_141b10000_a_o2.cpp:945` (`const_cast<void*>(methods[7])`), completing **`6/6` first `GameInit` callees** in AArch64 MSVC COFF.
+- **Incremental Rebuild (`167.6 s`)**: **`ok=19 fail=1623 skipped=25403 total_obj=25,422 / 27,045 (94.0%)`**.
+  - Combined `p043`–`p050` overnight push: **`+411` new compiled game units** (`25,011 -> 25,422`).
+- **Full-Link Measurement (`lld-link-18 /demangle:no` + `60,307` `DAT_<va>`)**:
+  - **`f4_code_FUN`: `1,165` (`-172` total since `p042`!)**.
+  - Total: `59,130` (`mangled_cpp=56,951`, `dllimport_imp=677`, `other=174`, `fo4_*=154`, `pe_data_DAT=9`).
+- **Next Step (`p051`)**: Deploy `p047` `fo4-nx.nro` + `84,992` B `fo4_boot_slice.dll` when Switch wakes (`[BOOT-DAT] ok=179/183`), and link the 6 newly verified `GameInit` callee `.obj`s into `fo4_boot_slice.dll` (`P2`).
 
 ---
 

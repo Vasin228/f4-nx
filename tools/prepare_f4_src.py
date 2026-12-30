@@ -425,6 +425,16 @@ def rewrite_staging_win32_types(text: str) -> str:
     return text
 
 
+def rewrite_const_fn_cast(text: str) -> str:
+    """Allow MSVC-style reinterpret_cast from const void* vtable slot to function pointer."""
+    if "reinterpret_cast<GetBaseMethod>(methods[7])" in text:
+        text = text.replace(
+            "reinterpret_cast<GetBaseMethod>(methods[7])",
+            "reinterpret_cast<GetBaseMethod>(const_cast<void*>(methods[7]))",
+        )
+    return text
+
+
 def rewrite_anon_namespaces(text: str, stem: str) -> str:
     """Give anonymous namespaces unique `inline namespace fo4_anon_<stem>_N` names.
 
@@ -471,6 +481,7 @@ def prepare_file(
         if not msvc_abi:
             text = normalize_long_and_ops(text)
         text = rewrite_anon_namespaces(text, src.stem)
+        text = rewrite_const_fn_cast(text)
         text = rewrite_m128_fields(text)
         text = rewrite_scaleform_fwd_decls(text)
         text = rewrite_missing_template_spec(text)

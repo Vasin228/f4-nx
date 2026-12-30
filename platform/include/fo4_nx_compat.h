@@ -172,6 +172,7 @@ static inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, 
 static inline int _strnicmp(const char* a, const char* b, size_t n) { return strncasecmp(a, b, n); }
 static inline int _strcmpi(const char* a, const char* b) { return strcasecmp(a, b); }
 static inline char* strtok_s(char* str, const char* delim, char** ctx) { return strtok_r(str, delim, ctx); }
+uint64_t _strtoui64(const char* str, char** endptr, int base);
 
 #if defined(_MSC_VER) && defined(__clang__) && !defined(InterlockedExchangeAdd)
 static inline long InterlockedExchangeAdd(volatile long* addend, long value) {
