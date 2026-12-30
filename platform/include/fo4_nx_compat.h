@@ -168,6 +168,21 @@ typedef int64_t __time64_t;
 #endif
 __time64_t _time64(__time64_t* timer);
 
+#ifndef _RSIZE_T_DEFINED
+#define _RSIZE_T_DEFINED
+typedef size_t rsize_t;
+#endif
+static inline int _wcsicmp(const wchar_t* a, const wchar_t* b) {
+    if (!a) return b ? -1 : 0;
+    if (!b) return 1;
+    for (;;) {
+        wchar_t ca = *a++, cb = *b++;
+        if (ca >= L'A' && ca <= L'Z') ca = (wchar_t)(ca + (L'a' - L'A'));
+        if (cb >= L'A' && cb <= L'Z') cb = (wchar_t)(cb + (L'a' - L'A'));
+        if (ca != cb) return (int)ca - (int)cb;
+        if (ca == L'\0') return 0;
+    }
+}
 static inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, b); }
 static inline int _strnicmp(const char* a, const char* b, size_t n) { return strncasecmp(a, b, n); }
 static inline int _strcmpi(const char* a, const char* b) { return strcasecmp(a, b); }

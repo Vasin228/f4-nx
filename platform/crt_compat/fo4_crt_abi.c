@@ -138,6 +138,21 @@ char* strcat(char* dst, const char* src) {
 }
 int strcasecmp(const char* a, const char* b) { return fo4_stricmp(a, b); }
 int strncasecmp(const char* a, const char* b, size_t n) { return fo4_strnicmp(a, b, n); }
+int tolower(int c) {
+    return (c >= 'A' && c <= 'Z') ? (c + ('a' - 'A')) : c;
+}
+char* strtok_r(char* str, const char* delim, char** saveptr) {
+    if (!delim || !saveptr) return NULL;
+    char* s = str ? str : *saveptr;
+    if (!s) return NULL;
+    while (*s && strchr(delim, *s)) ++s;
+    if (*s == '\0') { *saveptr = NULL; return NULL; }
+    char* tok = s;
+    while (*s && !strchr(delim, *s)) ++s;
+    if (*s) { *s = '\0'; *saveptr = s + 1; }
+    else { *saveptr = NULL; }
+    return tok;
+}
 /* Self-contained fixed-capacity __dllonexit table for the COFF boot slice. */
 #define FO4_MAX_ONEXIT 256u
 typedef int (*fo4_onexit_fn)(void);
