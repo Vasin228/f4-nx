@@ -52,6 +52,7 @@ fo4_rhi_context* fo4_dx11_shim_get_rhi(void);
 void fo4_dx11_shim_attach_rhi(fo4_rhi_context* ctx, uint32_t width, uint32_t height);
 int fo4_dx11_shim_get_swap_size(uint32_t* out_width, uint32_t* out_height);
 void fo4_dx11_shim_get_stats(uint32_t* out_buffers, uint32_t* out_clears, uint32_t* out_presents);
+void fo4_dx11_shim_get_stats_ex(uint32_t* out_buffers, uint32_t* out_textures, uint32_t* out_draws, uint32_t* out_clears, uint32_t* out_presents);
 int fo4_dx11_shim_shutdown(void);
 
 #ifdef __cplusplus

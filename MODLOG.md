@@ -65,6 +65,19 @@
 | Part 52b | `p052b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[GAMEINIT-LIVE] fun_141b41a60_ok=1`**, **`[BOOT-DAT] ok=250/257`**, **`[PE-EXEC] OK dir64=182 text_rel=16 bound=155/155 co_init=0 find_win=0x0 active_hwnd=0x78291b01c`**, **`[RHI-DRAW] frames_presented=65 draw_ok_frames=65 draw_fail_frames=0 ready=1`**, `shutdown frames=65`! |
 | Part 53 | `p053-big-nro-dx11-gameinit` | **Verified on HW (`p053b`)** | Wired `FormatTextBuffer` -> `sprintf_s` + COFF `sprintf` (`0` traps in `FUN_1401cea50` & `FUN_140d3ec60`!) -> **`156` IAT slots** (`132,096` B 13-obj `fo4_boot_slice.dll`); split `fo4_dx11_shim` COM vtables with live **`Present` / `CreateBuffer` / `ClearRenderTargetView`** -> `fo4_rhi` |
 | Part 53b | `p053b-hw-verified` | **Verified on HW** | **MAJOR HW MILESTONE!** Fixed unified `svcMapProcessCodeMemory` (`Perm_Rx` + `Perm_Rw` + `unified + rva` `DIR64`) + COFF `fo4_coff_format()` (`va_list` MSVC↔GCC isolation) + added `FUN_141c952f0` (13th obj); **LIVE SWITCH `bringup.log`**: **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[BOOT-DAT] ok=257/264`**, **`bound=156/156`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 buffers=1`**, **`frames_presented=313/313`**! |
+| Part 54 | `p054-dx11-tex2d-draw-and-trace` | Built & Deployed | Added live `CreateTexture2D` (`32`-slot pool), `IASetVertexBuffers`, and `Draw` -> `fo4_rhi` (**`159` IAT slots**, `132,608` B `fo4_boot_slice.dll`); moved `[DX11-LIVE]` after `upload_texture_rgba8`; traced `FUN_140d3ee20` -> `BSResource::InitSDM` (`RegisterDefaultLocations`, `ReadBuffer`, `Archive2`, `SDirectory2`); rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=C77E5568...7F1F`)**! |
+
+---
+
+## `2026-12-30` — Part 54 (`p054-dx11-tex2d-draw-and-trace`): `CreateTexture2D` / `IASetVertexBuffers` / `Draw` (`159` IAT) + `BSResource::InitSDM` Trace
+
+- **D3D11→`deko3d` (`platform/rhi_deko3d/fo4_dx11_shim.{h,c}`)**:
+  - Added live `ID3D11Device::CreateTexture2D` (`32`-slot pool -> `fo4_rhi_create_texture_2d`), `ID3D11DeviceContext::IASetVertexBuffers` (-> `fo4_rhi_bind_vertex_buffer`), `ID3D11DeviceContext::Draw` (-> `fo4_rhi_draw`), and `fo4_dx11_shim_get_stats_ex()`.
+- **`main.c`**: moved `[DX11-LIVE]` (`CreateBuffer` + `CreateTexture2D`) after `upload_texture_rgba8` to clear the tiny red pixel artifact in the quad texture.
+- **Traced next `GameInit` layer (`build/tmp_p054_trace.py`)**: `FUN_140d3ee20` -> `BSResource::InitSDM` -> `RegisterDefaultLocations`, `ReadBuffer::InitSDM`, `Archive2::InitSDM`, `SDirectory2::InitSDM`.
+- **Build Proof (`exit 0`, `-Wall -Wextra -Werror`)**:
+  - `build/p032/fo4_boot_slice.dll`: **`132,608` B**, **`rc=0 undef=0`**, **`159` IAT slots**, `DIR64=186`.
+  - `build/switch_app/fo4-nx.nro`: **`688,184` B**, `SHA256=C77E5568B4C60613177F9D5D796E7DD8692D33ACCAD4485C7E81F8C5A8107F1F`.
 
 ---
 

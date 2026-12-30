@@ -60,17 +60,27 @@ static int g_shim_owns_rhi;
 static uint32_t g_shim_width;
 static uint32_t g_shim_height;
 static uint32_t g_stat_buffers;
+static uint32_t g_stat_textures;
+static uint32_t g_stat_draws;
 static uint32_t g_stat_clears;
 static uint32_t g_stat_presents;
 
-#define FO4_DX11_MAX_BUFFERS 64u
-#define FO4_DX11_OBJ_BUFFER  5u
+#define FO4_DX11_MAX_BUFFERS  64u
+#define FO4_DX11_MAX_TEXTURES 32u
+#define FO4_DX11_OBJ_BUFFER   5u
+#define FO4_DX11_OBJ_TEX2D    6u
 typedef struct fo4_dx11_buffer_obj {
     fo4_dx11_object base;
     fo4_rhi_buffer  rhi_buf;
     uint32_t        in_use;
 } fo4_dx11_buffer_obj;
+typedef struct fo4_dx11_tex2d_obj {
+    fo4_dx11_object base;
+    fo4_rhi_texture rhi_tex;
+    uint32_t        in_use;
+} fo4_dx11_tex2d_obj;
 static fo4_dx11_buffer_obj g_dx11_buffers[FO4_DX11_MAX_BUFFERS];
+static fo4_dx11_tex2d_obj  g_dx11_textures[FO4_DX11_MAX_TEXTURES];
 
 static int32_t FO4_DX11_API fo4_dx11_query_interface(void* self, const void* riid, void** out) {
     fo4_dx11_object* obj = (fo4_dx11_object*)self;
@@ -158,6 +168,67 @@ static int32_t FO4_DX11_API fo4_dx11_device_create_buffer(
     return FO4_DX11_S_OK;
 }
 
+/* ID3D11Device::CreateTexture2D (vtable slot 5 -> stubs[2]) */
+static int32_t FO4_DX11_API fo4_dx11_device_create_texture2d(
+    void* self, const void* desc, const void* initial_data, void** out_tex) {
+    (void)self;
+    (void)initial_data;
+    if (!desc || !out_tex) return FO4_DX11_E_POINTER;
+    if (!g_shim_rhi) return FO4_DX11_E_FAIL;
+
+    /* D3D11_TEXTURE2D_DESC: Width @0, Height @4, MipLevels @8, ArraySize @12, Format @16. */
+    uint32_t w = 0u, h = 0u, mips = 1u;
+    fo4_dx11_copy_bytes(&w, desc, 4u);
+    fo4_dx11_copy_bytes(&h, (const uint8_t*)desc + 4u, 4u);
+    fo4_dx11_copy_bytes(&mips, (const uint8_t*)desc + 8u, 4u);
+    if (w == 0u || h == 0u || w > 8192u || h > 8192u) return FO4_DX11_E_INVALIDARG;
+    if (mips == 0u) mips = 1u;
+
+    fo4_dx11_tex2d_obj* slot = NULL;
+    for (uint32_t i = 0u; i < FO4_DX11_MAX_TEXTURES; ++i) {
+        if (!g_dx11_textures[i].in_use) {
+            slot = &g_dx11_textures[i];
+            break;
+        }
+    }
+    if (!slot) return FO4_DX11_E_FAIL;
+
+    fo4_dx11_zero_bytes(slot, (uint32_t)sizeof(*slot));
+    int rc = fo4_rhi_create_texture_2d(g_shim_rhi, w, h, mips, FO4_RHI_FMT_RGBA8_UNORM, &slot->rhi_tex);
+    if (rc != 0) return FO4_DX11_E_FAIL;
+
+    slot->base.vtable = &g_shim_vtable;
+    slot->base.refcount = 1u;
+    slot->base.kind = FO4_DX11_OBJ_TEX2D;
+    slot->in_use = 1u;
+    *out_tex = &slot->base;
+    g_stat_textures++;
+    return FO4_DX11_S_OK;
+}
+
+/* ID3D11DeviceContext::Draw (vtable slot 13 -> stubs[10]) */
+static void FO4_DX11_API fo4_dx11_ctx_draw(void* self, uint32_t vertex_count, uint32_t start_vertex) {
+    (void)self;
+    if (!g_shim_rhi || vertex_count == 0u) return;
+    if (fo4_rhi_draw(g_shim_rhi, vertex_count, start_vertex) == 0) {
+        g_stat_draws++;
+    }
+}
+
+/* ID3D11DeviceContext::IASetVertexBuffers (vtable slot 18 -> stubs[15]) */
+static void FO4_DX11_API fo4_dx11_ctx_ia_set_vbs(
+    void* self, uint32_t start_slot, uint32_t num_buffers,
+    void* const* buffers, const uint32_t* strides, const uint32_t* offsets) {
+    (void)self; (void)start_slot; (void)strides;
+    if (!g_shim_rhi || num_buffers == 0u || !buffers || !buffers[0]) return;
+    const fo4_dx11_object* obj = (const fo4_dx11_object*)buffers[0];
+    if (obj->kind != FO4_DX11_OBJ_BUFFER) return;
+    const fo4_dx11_buffer_obj* bo = (const fo4_dx11_buffer_obj*)obj;
+    uint32_t off = offsets ? offsets[0] : 0u;
+    if (off >= bo->rhi_buf.size) return;
+    (void)fo4_rhi_bind_vertex_buffer(g_shim_rhi, &bo->rhi_buf, off, (uint32_t)(bo->rhi_buf.size - off));
+}
+
 /* ID3D11DeviceContext::ClearRenderTargetView (vtable slot 50 -> stubs[47]) */
 static void FO4_DX11_API fo4_dx11_ctx_clear_rtv(void* self, void* rtv, const float color_rgba[4]) {
     (void)self;
@@ -184,6 +255,9 @@ static void fo4_dx11_objects_init(void) {
 
     g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
     g_device_vtable.stubs[0]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_buffer;
+    g_device_vtable.stubs[2]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_texture2d;
+    g_context_vtable.stubs[10]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw;
+    g_context_vtable.stubs[15]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ia_set_vbs;
     g_context_vtable.stubs[47]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_rtv;
 
     fo4_dx11_object* objs[4] = { &g_swapchain_obj, &g_device_obj, &g_context_obj, &g_factory_obj };
@@ -292,6 +366,14 @@ void fo4_dx11_shim_get_stats(uint32_t* out_buffers, uint32_t* out_clears, uint32
     if (out_presents) *out_presents = g_stat_presents;
 }
 
+void fo4_dx11_shim_get_stats_ex(uint32_t* out_buffers, uint32_t* out_textures, uint32_t* out_draws, uint32_t* out_clears, uint32_t* out_presents) {
+    if (out_buffers) *out_buffers = g_stat_buffers;
+    if (out_textures) *out_textures = g_stat_textures;
+    if (out_draws) *out_draws = g_stat_draws;
+    if (out_clears) *out_clears = g_stat_clears;
+    if (out_presents) *out_presents = g_stat_presents;
+}
+
 int fo4_dx11_shim_get_swap_size(uint32_t* out_width, uint32_t* out_height) {
     if (!g_shim_rhi || !out_width || !out_height) {
         return -1;
@@ -310,6 +392,8 @@ int fo4_dx11_shim_shutdown(void) {
     g_shim_width = 0u;
     g_shim_height = 0u;
     g_stat_buffers = 0u;
+    g_stat_textures = 0u;
+    g_stat_draws = 0u;
     g_stat_clears = 0u;
     g_stat_presents = 0u;
     return 0;

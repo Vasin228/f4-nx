@@ -1,17 +1,18 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p053b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **Current tag**: `p054-dx11-tex2d-draw-and-trace` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **MAJOR HW MILESTONE CONFIRMED ON REAL NINTENDO SWITCH (`p053b`, live `bringup.log`)**:
-  - **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`** — **real compiled Fallout 4 `GameInit` code generated the live INI path on Switch!**
-  - **`[BOOT-DAT] ok=257 missing=7 total=264`** (**`97.35%`** live `Fallout4.exe` globals in 13-obj `fo4_boot_slice.dll`, `132,096` B, `rc=0 undef=0`!).
-  - **`[PE-EXEC] OK dir64=183 text_rel=16 bound=156/156 co_init=0 find_win=0x0 active_hwnd=0x5f3331c01c`** — **unified single-base `svcMapProcessCodeMemory` (`Perm_Rx` `.text` + `Perm_Rw` `.rdata/.data`), fixing AArch64 `ADRP` & `DIR64` (`unified + rva`)!**
-  - **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 buf=0x5f33320430 buffers=1`** — **live `ID3D11Device::CreateBuffer()` -> `deko3d`!**
-  - **`[RHI-DRAW] frames_presented=313 draw_ok_frames=313 draw_fail_frames=0 ready=1`** — **real Fallout 4 `VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders!**
-  - **`fo4_crt_abi.c`**: self-contained COFF `fo4_coff_format()` isolating MSVC ARM64 flat-`char*` `va_list` from GCC AAPCS64 struct `va_list`!
-  - `build/switch_app/fo4-nx.nro`: **`688,184` B**, SHA-256 `C3E67EE8800370AF96C02A7C5E9FE9707BB46664582E73A99F29CFDB39044C5A` (`exit 0`).
+- **`p054` D3D11→`deko3d` Expansion (built, `exit 0` `-Wall -Wextra -Werror`)**:
+  - `fo4_dx11_shim.{h,c}`: added live **`ID3D11Device::CreateTexture2D`** (`32`-slot pool -> `fo4_rhi_create_texture_2d`), **`ID3D11DeviceContext::IASetVertexBuffers`** (-> `fo4_rhi_bind_vertex_buffer`), and **`ID3D11DeviceContext::Draw`** (-> `fo4_rhi_draw`), plus `fo4_dx11_shim_get_stats_ex()`.
+  - `fo4_boot_slice.dll`: **`132,608` B**, **`rc=0 undef=0`**, **`159 / 159` IAT slots**, `DIR64=186`, `264` canonical `DAT_<va>`.
+  - `main.c`: moved `[DX11-LIVE]` (`CreateBuffer` + `CreateTexture2D`) after `upload_texture_rgba8` (fixes red pixel artifact in quad texture).
+  - `build/switch_app/fo4-nx.nro`: **`688,184` B**, SHA-256 `C77E5568B4C60613177F9D5D796E7DD8692D33ACCAD4485C7E81F8C5A8107F1F`.
+- **Previous HW Milestone (`p053b`, live `bringup.log`)**:
+  - **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**.
+  - **`[BOOT-DAT] ok=257/264`**, **`bound=156/156`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 buffers=1`**, **`frames_presented=313/313`**.
+- **Traced Next `GameInit` Layer (`p054` disasm)**: `FUN_140d3ee20` -> `BSResource::InitSDM` -> `RegisterDefaultLocations` / `ReadBuffer::InitSDM` / `Archive2::InitSDM` / `SDirectory2::InitSDM`.
 - **COFF Compilation (`p043`–`p050`)**: **`25,422 / 27,045` (`94.0%`, `+411` new `.obj` in 5 passes!)**; `f4_code_FUN`: **`1,372 -> 1,165` (`-207`!)**.
-- **Exact next step (`p054`)**: Fix minor `main.c` `CreateBuffer` ordering (red pixel artifact in quad texture), expand `fo4_boot_slice.dll` deeper into `GameInit` (`FUN_140d3ee20` / `BSResource::InitSDM` -> `Fallout4.INI` load!), and implement next D3D11→`deko3d` methods (`CreateTexture2D`, `CreateRenderTargetView`, `DrawIndexed`).
+- **Exact next step (`p055`)**: Verify `p054` on Switch (`bound=159/159`, `buffers=1 textures=1`, clean quad), and begin linking `BSResource::Private::RegisterDefaultLocations` + `Archive2::InitSDM` (`P2`).
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

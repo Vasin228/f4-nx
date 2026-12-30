@@ -256,32 +256,6 @@ int main(int argc, char** argv) {
                  (unsigned long long)st0.gpu_pool_used);
         log_line(logh, line);
 
-        /* ---- p053: live D3D11 COM vtable -> deko3d CreateBuffer round-trip ---- */
-        fo4_dx11_shim_attach_rhi(rhi, FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H);
-        void* dx_sc = NULL;
-        void* dx_dev = NULL;
-        void* dx_ctx = NULL;
-        uint32_t dx_fl = 0u;
-        uint32_t dx_sc_desc[2] = { FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H };
-        int32_t dx_dev_rc = D3D11CreateDeviceAndSwapChain(
-            NULL, 1u, NULL, 0u, NULL, 0u, 7u, dx_sc_desc, &dx_sc, &dx_dev, &dx_fl, &dx_ctx);
-        int32_t dx_buf_rc = -1;
-        void* dx_buf = NULL;
-        if (dx_dev_rc == 0 && dx_dev) {
-            typedef int32_t (*pfn_create_buf_t)(void*, const void*, const void*, void**);
-            void** vtbl = *(void***)dx_dev;
-            pfn_create_buf_t fn_cb = (pfn_create_buf_t)(uintptr_t)vtbl[3];
-            uint32_t bdesc[6] = { 64u, 0u, 0u, 0u, 0u, 0u };
-            struct { const void* pSysMem; uint32_t pitch; uint32_t slice; } sdata = { quad_verts, 0u, 0u };
-            dx_buf_rc = fn_cb(dx_dev, bdesc, &sdata, &dx_buf);
-        }
-        uint32_t st_bufs = 0u, st_clears = 0u, st_pres = 0u;
-        fo4_dx11_shim_get_stats(&st_bufs, &st_clears, &st_pres);
-        snprintf(line, sizeof(line),
-                 "[DX11-LIVE] dev_rc=%d fl=0x%x buf_rc=%d buf=%p buffers=%u clears=%u presents=%u\n",
-                 (int)dx_dev_rc, (unsigned)dx_fl, (int)dx_buf_rc, dx_buf, st_bufs, st_clears, st_pres);
-        log_line(logh, line);
-
         /* ---- p031: F4SH pack -> shaders, RGBA8 texture, descriptors ---- */
         int vs_rc = -1, ps_rc = -1, vbuf_rc = -1, tex_rc = -1;
         int upload_rc = -1, imgdesc_rc = -1, sampdesc_rc = -1;
@@ -351,6 +325,35 @@ int main(int argc, char** argv) {
             sdesc.wrap_v = FO4_RHI_WRAP_CLAMP;
             sdesc.wrap_w = FO4_RHI_WRAP_CLAMP;
             sampdesc_rc = fo4_rhi_sampler_descriptor_initialize(rhi, 0u, &sdesc);
+        }
+
+        /* ---- p054: live D3D11 COM vtables (CreateBuffer + CreateTexture2D) AFTER texture upload ---- */
+        {
+            fo4_dx11_shim_attach_rhi(rhi, FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H);
+            void* dx_sc = NULL; void* dx_dev = NULL; void* dx_ctx = NULL;
+            uint32_t dx_fl = 0u;
+            uint32_t dx_sc_desc[2] = { FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H };
+            int32_t dx_dev_rc = D3D11CreateDeviceAndSwapChain(
+                NULL, 1u, NULL, 0u, NULL, 0u, 7u, dx_sc_desc, &dx_sc, &dx_dev, &dx_fl, &dx_ctx);
+            int32_t dx_buf_rc = -1, dx_tex_rc = -1;
+            void* dx_buf = NULL; void* dx_tex = NULL;
+            if (dx_dev_rc == 0 && dx_dev) {
+                typedef int32_t (*pfn_create_res_t)(void*, const void*, const void*, void**);
+                void** vtbl = *(void***)dx_dev;
+                pfn_create_res_t fn_cb = (pfn_create_res_t)(uintptr_t)vtbl[3];
+                pfn_create_res_t fn_ct = (pfn_create_res_t)(uintptr_t)vtbl[5];
+                uint32_t bdesc[6] = { 64u, 0u, 0u, 0u, 0u, 0u };
+                struct { const void* pSysMem; uint32_t pitch; uint32_t slice; } sdata = { quad_verts, 0u, 0u };
+                dx_buf_rc = fn_cb(dx_dev, bdesc, &sdata, &dx_buf);
+                uint32_t tdesc[11] = { 64u, 64u, 1u, 1u, 28u, 1u, 0u, 0u, 8u, 0u, 0u };
+                dx_tex_rc = fn_ct(dx_dev, tdesc, NULL, &dx_tex);
+            }
+            uint32_t st_bufs = 0u, st_texs = 0u, st_draws = 0u, st_clears = 0u, st_pres = 0u;
+            fo4_dx11_shim_get_stats_ex(&st_bufs, &st_texs, &st_draws, &st_clears, &st_pres);
+            snprintf(line, sizeof(line),
+                     "[DX11-LIVE] dev_rc=%d fl=0x%x buf_rc=%d tex_rc=%d buffers=%u textures=%u draws=%u\n",
+                     (int)dx_dev_rc, (unsigned)dx_fl, (int)dx_buf_rc, (int)dx_tex_rc, st_bufs, st_texs, st_draws);
+            log_line(logh, line);
         }
         draw_ready = (pack_rc == 0 && vs_found && ps_found && vs_rc == 0 && ps_rc == 0 &&
                       vbuf_rc == 0 && tex_rc == 0 && upload_rc == 0 && imgdesc_rc == 0 &&
