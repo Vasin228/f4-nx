@@ -15,6 +15,21 @@ static uint16_t read_u16_le(const uint8_t* p) {
     return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
 }
 
+static size_t read_cstr(const uint8_t* p, size_t avail, char* dst, size_t dst_cap) {
+    size_t n = 0u;
+    while (n < avail && p[n] != 0u) {
+        if (dst && n + 1u < dst_cap) {
+            dst[n] = (char)p[n];
+        }
+        n++;
+    }
+    if (dst && dst_cap > 0u) {
+        size_t term = (n + 1u < dst_cap) ? n : (dst_cap - 1u);
+        dst[term] = '\0';
+    }
+    return (n < avail) ? (n + 1u) : n;
+}
+
 typedef struct bit_reader {
     const uint8_t* data;
     size_t len;
@@ -146,6 +161,7 @@ int fo4_swf_parse_info(const uint8_t* fws, size_t fws_len, fo4_swf_info* out) {
         }
         if (tag_len > fws_len - off) break;
 
+        const uint8_t* payload = fws + off;
         out->tag_count++;
         switch (tag_code) {
             case 0u:
@@ -168,11 +184,57 @@ int fo4_swf_parse_info(const uint8_t* fws, size_t fws_len, fo4_swf_info* out) {
             case 39u:
                 out->sprite_tags++;
                 break;
-            case 76u:
-                out->symbol_class_tags++;
+            case 56u: /* ExportAssets */
+                if (tag_len >= 2u) {
+                    out->export_count += (uint32_t)read_u16_le(payload);
+                }
                 break;
-            case 82u:
+            case 57u: /* ImportAssets */
+            case 71u: /* ImportAssets2 */
+                out->import_count++;
+                if (out->import_url[0] == '\0' && tag_len > 0u) {
+                    read_cstr(payload, (size_t)tag_len, out->import_url, sizeof(out->import_url));
+                }
+                break;
+            case 69u: /* FileAttributes */
+                if (tag_len >= 4u) {
+                    out->file_attrs = read_u32_le(payload);
+                }
+                break;
+            case 76u: /* SymbolClass */
+                out->symbol_class_tags++;
+                if (tag_len >= 2u) {
+                    uint16_t cnt = read_u16_le(payload);
+                    size_t p = 2u;
+                    out->symbol_count += (uint32_t)cnt;
+                    for (uint16_t i = 0u; i < cnt && p + 2u <= (size_t)tag_len; ++i) {
+                        uint16_t cid = read_u16_le(payload + p);
+                        p += 2u;
+                        char tmp[FO4_SWF_NAME_MAX];
+                        size_t consumed = read_cstr(payload + p, (size_t)tag_len - p, tmp, sizeof(tmp));
+                        p += consumed;
+                        if (out->symbol_saved < FO4_SWF_MAX_SYMBOLS) {
+                            out->symbols[out->symbol_saved].char_id = cid;
+                            memcpy(out->symbols[out->symbol_saved].name, tmp, sizeof(tmp));
+                            out->symbol_saved++;
+                        }
+                    }
+                }
+                break;
+            case 82u: /* DoABC (AS3) */
                 out->doabc_tags++;
+                if (tag_len >= 4u) {
+                    size_t p = 4u; /* flags */
+                    char tmp[FO4_SWF_NAME_MAX];
+                    size_t consumed = read_cstr(payload + p, (size_t)tag_len - p, tmp, sizeof(tmp));
+                    p += consumed;
+                    if (out->abc_name[0] == '\0') {
+                        memcpy(out->abc_name, tmp, sizeof(tmp));
+                    }
+                    if (p <= (size_t)tag_len) {
+                        out->abc_bytes += (uint32_t)((size_t)tag_len - p);
+                    }
+                }
                 break;
             default:
                 break;

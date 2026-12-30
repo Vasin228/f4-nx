@@ -214,6 +214,17 @@ int main(int argc, char** argv) {
                                  si.sprite_tags, si.shape_tags,
                                  si.font_tags, si.text_tags, si.saw_end_tag);
                         log_line(logh, line);
+                        char swf_line[512];
+                        snprintf(swf_line, sizeof(swf_line),
+                                 "[SWF-META] attrs=0x%x as3=%d abc_name=\"%s\" abc_bytes=%u "
+                                 "syms=%u sym0=%u:\"%s\" imports=%u import_url=\"%s\" exports=%u\n",
+                                 si.file_attrs, (si.file_attrs & 0x08u) ? 1 : 0,
+                                 si.abc_name, si.abc_bytes,
+                                 si.symbol_count,
+                                 si.symbol_saved > 0u ? (unsigned)si.symbols[0].char_id : 0u,
+                                 si.symbol_saved > 0u ? si.symbols[0].name : "",
+                                 si.import_count, si.import_url, si.export_count);
+                        log_line(logh, swf_line);
                         free(fws);
                     } else {
                         snprintf(line, sizeof(line), "[SWF-INFLATE] rc=%d\n", inf_rc);
@@ -221,6 +232,77 @@ int main(int argc, char** argv) {
                     }
                 }
                 free(mm_buf);
+            }
+            if (if_rc == 0 && iface_arc.entries) {
+                uint32_t font_hits = 0u;
+                int first_font_swf = -1;
+                char font_list[200];
+                size_t flen = 0u;
+                font_list[0] = '\0';
+                for (uint32_t i = 0u; i < iface_arc.file_count; ++i) {
+                    const char* nm = iface_arc.entries[i].name;
+                    if (!nm) continue;
+                    int has_font = 0;
+                    for (const char* p = nm; p[0] && p[1] && p[2] && p[3]; ++p) {
+                        char c0 = (p[0] >= 'A' && p[0] <= 'Z') ? (char)(p[0] + 32) : p[0];
+                        char c1 = (p[1] >= 'A' && p[1] <= 'Z') ? (char)(p[1] + 32) : p[1];
+                        char c2 = (p[2] >= 'A' && p[2] <= 'Z') ? (char)(p[2] + 32) : p[2];
+                        char c3 = (p[3] >= 'A' && p[3] <= 'Z') ? (char)(p[3] + 32) : p[3];
+                        if (c0 == 'f' && c1 == 'o' && c2 == 'n' && c3 == 't') {
+                            has_font = 1;
+                            break;
+                        }
+                    }
+                    if (!has_font) continue;
+                    font_hits++;
+                    if (first_font_swf < 0) {
+                        size_t nlen = strlen(nm);
+                        if (nlen >= 4u) {
+                            char e0 = (nm[nlen - 3] >= 'A' && nm[nlen - 3] <= 'Z') ? (char)(nm[nlen - 3] + 32) : nm[nlen - 3];
+                            char e1 = (nm[nlen - 2] >= 'A' && nm[nlen - 2] <= 'Z') ? (char)(nm[nlen - 2] + 32) : nm[nlen - 2];
+                            char e2 = (nm[nlen - 1] >= 'A' && nm[nlen - 1] <= 'Z') ? (char)(nm[nlen - 1] + 32) : nm[nlen - 1];
+                            if (nm[nlen - 4] == '.' && e0 == 's' && e1 == 'w' && e2 == 'f') {
+                                first_font_swf = (int)i;
+                            }
+                        }
+                    }
+                    if (flen + strlen(nm) + 2u < sizeof(font_list)) {
+                        if (flen > 0u) font_list[flen++] = ',';
+                        size_t nlen = strlen(nm);
+                        memcpy(font_list + flen, nm, nlen);
+                        flen += nlen;
+                        font_list[flen] = '\0';
+                    }
+                }
+                int f_rc = -1, f_inf_rc = -1, f_p_rc = -1;
+                uint32_t f_tags = 0u, f_fnt = 0u;
+                size_t f_fws_len = 0u;
+                if (first_font_swf >= 0) {
+                    uint8_t* fbuf = NULL;
+                    size_t fread_sz = 0u;
+                    int fpacked = 0;
+                    f_rc = fo4_ba2_read_entry(
+                        "sdmc:/Fallout 4 GOTY/Data/Fallout4 - Interface.ba2",
+                        &iface_arc.entries[first_font_swf], &fbuf, &fread_sz, &fpacked);
+                    if (f_rc == 0 && fbuf) {
+                        uint8_t* ffws = NULL;
+                        uint8_t fver = 0u;
+                        f_inf_rc = fo4_swf_inflate(fbuf, fread_sz, &ffws, &f_fws_len, &fver);
+                        if (f_inf_rc == 0 && ffws) {
+                            fo4_swf_info fi;
+                            f_p_rc = fo4_swf_parse_info(ffws, f_fws_len, &fi);
+                            f_tags = fi.tag_count;
+                            f_fnt = fi.font_tags;
+                            free(ffws);
+                        }
+                    }
+                    free(fbuf);
+                }
+                char fline[512];
+                snprintf(fline, sizeof(fline),
+                         "[SWF-FONTS] hits=%u first_idx=%d rc=%d inf_rc=%d parse_rc=%d fws_len=%zu tags=%u fnt=%u names=%s\n",
+                         font_hits, first_font_swf, f_rc, f_inf_rc, f_p_rc, f_fws_len, f_tags, f_fnt, font_list);
+                log_line(logh, fline);
             }
             if (if_rc == 0) fo4_ba2_close(&iface_arc);
             if (sh_rc == 0) fo4_ba2_close(&sh_arc);
