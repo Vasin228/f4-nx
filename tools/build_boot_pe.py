@@ -1037,6 +1037,8 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_140120000_8_o2.cpp.obj",
     "src_f4staging_f4blk_140120000_b_o2.cpp.obj",
     "src_f4staging_f4blk_140120000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_140120000_d_f4.cpp.obj",  # p072: TESFile ctor
+    "src_f4staging_f4blk_140120000_e_f4.cpp.obj",  # p072: TESFile::CloseTES
     "src_f4staging_f4blk_140130000_2_o2.cpp.obj",
     "src_f4staging_f4blk_140130000_9_o2.cpp.obj",
     "src_f4staging_f4blk_140130000_e_o2.cpp.obj",
