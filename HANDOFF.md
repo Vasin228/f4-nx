@@ -1,15 +1,15 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p055b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **Current tag**: `p056-devnull-23obj-pe` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **FULLY CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p055b`, live `bringup.log`)**:
-  - **`[BOOT-DAT] ok=375 missing=8 total=383`** (`97.91%` live `Fallout4.exe` globals in **22-obj** `fo4_boot_slice.dll`, `204,800` B!).
-  - **`[PE-EXEC] OK dir64=245 text_rel=44 bound=159/159 co_init=0 find_win=0x0 active_hwnd=0x5c0338501c`**.
-  - **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**.
-  - **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1`** (live `CreateBuffer` + `CreateTexture2D` -> `deko3d`).
-  - **`[RHI-DRAW] frames_presented=82 draw_ok_frames=82 draw_fail_frames=0 ready=1`**, `[RHI] shutdown frames=82`.
-- **COFF Compilation (`p043`–`p050`)**: **`25,422 / 27,045` (`94.0%`, `+411` new `.obj` in 5 passes!)**; `f4_code_FUN`: **`1,372 -> 1,165` (`-207`!)**.
-- **Exact next step (`p056`)**: Fix & link `f4blk_141b80000_0_o2.cpp` (`BSResource::DevNull` ctor) + `RegisterDefaultLocations` + `Archive2::InitSDM` into `fo4_boot_slice.dll`, keeping Switch checks batched into big NRO milestones!
+- **`p056` 23-Object Boot PE (built, `exit 0` `-Wall -Wextra -Werror`)**:
+  - Compiled `src/f4staging/f4blk_141b80000_0_o2.cpp` (`BSResource::DevNull` ctor + `FUN_141b803d0` + `FUN_141b80520`) via 1-line cast fix in `prepare_f4_src.py` (`25,423 / 27,045` = `94.0%`).
+  - `build/p032/fo4_boot_slice.dll`: **`23` real game `.obj`s**, **`207,360` B**, **`rc=0 undef=0`**, **`DIR64=245`**, **`159 / 159` IAT slots**!
+  - Live `Fallout4.exe` verification: **`BOOT_DAT_LIVE: ok=379 missing=8 total=387 (97.93%)`**; `test_pe_exec` **OK (`text_sz=88520`)**.
+  - `build/switch_app/fo4-nx.nro`: **`688,184` B**, SHA-256 `6F5753B3C6141C7D21591548BC4025579E57529639F3E48A84445221AC678B90`.
+- **Previous HW-Verified Baseline (`p055b`, live `bringup.log`)**:
+  - **`[BOOT-DAT] ok=375/383`**, **`bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=82/82`**.
+- **Exact next step (`p057`)**: Verify `p056` (`23`-obj, `379/387` live `DAT_<va>`) on Switch, and step into calling `FUN_140d3ee20` / `BSResource::InitSDM` (`P2`).
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

@@ -69,6 +69,18 @@
 | Part 54b | `p054b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`bound=159/159`**, **`[BOOT-DAT] ok=257/264`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`frames_presented=139/139`**! |
 | Part 55 | `p055-bsresource-22obj-pe` | **Verified on HW (`p055b`)** | Expanded `fo4_boot_slice.dll` **`13 -> 22` real game `.obj`s** (+9 `FUN_140d3ee20` & `BSResource::InitSDM` callees!): **`204,800` B, `rc=0 undef=0`, `DIR64=245`, `159` IAT**; live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=375/383 (97.91%)`** (`+118` live globals!) |
 | Part 55b | `p055b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=375/383`**, **`[PE-EXEC] OK dir64=245 text_rel=44 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=82/82`**! |
+| Part 56 | `p056-devnull-23obj-pe` | Built & Deployed | Fixed `BSResource::DevNull` anon-ns cast (`f4blk_141b80000_0_o2.cpp` -> `DEVNULL_OBJ_CC=OK`, **`25,423 / 27,045`**!); expanded `fo4_boot_slice.dll` **`22 -> 23` real game `.obj`s** (`207,360` B, `rc=0 undef=0`, `DIR64=245`, `159` IAT); **`BOOT_DAT_LIVE: ok=379/387 (97.93%)`**; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=6F5753B3...8B90`)**! |
+
+---
+
+## `2026-12-30` — Part 56 (`p056-devnull-23obj-pe`): `BSResource::DevNull` Compiled + **23-Obj** Boot PE (`379 / 387` Live `DAT_<va>`)
+
+- **Compiled `src/f4staging/f4blk_141b80000_0_o2.cpp`** (`BSResource::DevNull` ctor + `FUN_141b803d0` + `FUN_141b80520`): 1-line `reinterpret_cast<decltype(DAT_145c07ec8)>(this)` fix in `tools/prepare_f4_src.py` (`DEVNULL_OBJ_CC=OK`, `25,423 / 27,045`).
+- **Expanded `tools/build_boot_pe.py` (`22 -> 23` real game `.obj`s)**:
+  - `build/p032/fo4_boot_slice.dll`: **`207,360` B**, **`rc=0 undef=0`**, `DIR64=245`, **`159` IAT slots**.
+  - `BOOT_DAT_LIVE`: **`ok=379 missing=8 total=387 (97.93%)`**.
+  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=229376 text_rva=0x1000 text_sz=88520 rx=1 secs=5 dir64=245 pad=3`**.
+  - `[BUILD PROOF]` `build_nro.sh` `exit 0`: **`build/switch_app/fo4-nx.nro` `688,184` B**, `SHA256=6F5753B3C6141C7D21591548BC4025579E57529639F3E48A84445221AC678B90`.
 
 ---
 

@@ -432,6 +432,11 @@ def rewrite_const_fn_cast(text: str) -> str:
             "reinterpret_cast<GetBaseMethod>(methods[7])",
             "reinterpret_cast<GetBaseMethod>(const_cast<void*>(methods[7]))",
         )
+    if "DAT_145c07ec8 = static_cast<typename Traits::Singleton*>(this);" in text:
+        text = text.replace(
+            "DAT_145c07ec8 = static_cast<typename Traits::Singleton*>(this);",
+            "DAT_145c07ec8 = reinterpret_cast<decltype(DAT_145c07ec8)>(this);",
+        )
     return text
 
 

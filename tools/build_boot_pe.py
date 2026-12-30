@@ -69,6 +69,7 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_141480000_1_o2.cpp.obj",           # FUN_1414813f0
     "src_f4staging_f4blk_141b70000_0_o2.cpp.obj",           # KillArchive2ResourceManager (FUN_141b70390)
     "src_f4staging_f4blk_141b70000_1_o2.cpp.obj",           # FUN_141b716d0
+    "src_f4staging_f4blk_141b80000_0_o2.cpp.obj",           # BSResource::DevNull ctor + FUN_141b803d0 + FUN_141b80520
     "src_f4staging_f4blk_141b80000_2_o2.cpp.obj",           # FUN_141b82500
     "src_f4staging_f4blk_141b80000_8_o2.cpp.obj",           # FUN_141b88110
     "src_f4staging_f4blk_141b80000_e_o2.cpp.obj",           # FUN_141b8eea0
