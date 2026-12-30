@@ -1192,6 +1192,19 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_1409e0000_6_o2.cpp.obj",
     "src_f4staging_f4blk_142850000_7_o2.cpp.obj",
     "src_f4staging_f4blk_142820000_e_o2.cpp.obj",
+    # p098: Main_InitStartCell 7/21 -> 21/21 (12 new units; f4blk_140d40000_3_f4 refreshed for ForEachFormOfType)
+    "src_f4staging_f4blk_1400f0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140110000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140ae0000_1_f4.cpp.obj",
+    "src_f4global_f4g_1407fa780.cpp.obj",
+    "src_f4staging_f4blk_1400f0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1400f0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_140110000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140110000_2_o2.cpp.obj",
+    "src_f4global_f4g_140492560.cpp.obj",
+    "src_f4staging_f4blk_1400f0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1401d0000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_1400f0000_7_f4.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1286,6 +1299,21 @@ def build_aliases() -> tuple[int, int]:
     overrides["?ResetInputTime@BSIdleInputWatcher@f4m_140d36d50@@QEAAXXZ"] = "?FUN_1409e6090@f4m_1409e6090@@YAXPEAUTickStampOwner@1@@Z"
     overrides["?QGeometryListCullingProcess@DrawWorld@f4m_140d36d50@@YAPEAVBSGeometryListCullingProcess@2@XZ"] = "?FUN_142857720@f4m_142857720@@YAPEAXXZ"
     overrides["?ClearSunQueries@BSShaderAccumulator@f4m_140d36d50@@QEAAXXZ"] = "?FUN_14282ee40@f4m_14282ee40@@YAXPEAUHandleOwner_14282ee40@1@@Z"
+    # p098: Main_InitStartCell 14 traps -> real implementations
+    overrides["?CancelMasterFileLoads@TES@f4m_140d3f5c0@@QEAAXXZ"] = "?FUN_1400f9310@f4m_1400f9310@@YAXXZ"
+    overrides["?ResumeMasterFileLoads@TES@f4m_140d3f5c0@@QEAAXXZ"] = "?FUN_1400f9340@f4m_1400f9340@@YAXXZ"
+    overrides["?GetExtCellDataFromFileByEditorID@TESDataHandler@f4m_140d3f5c0@@QEAAPEAVTESWorldSpace@2@PEBDAEAH1@Z"] = "?GetExtCellDataFromFileByEditorID@TESDataHandler@f4m_140112fb0@@QEAAPEAVTESWorldSpace@2@PEBDAEAH1@Z"
+    overrides["?ShowHUD@SendHUDMessage@f4m_140d3f5c0@@YAXXZ"] = "?ShowHUD@SendHUDMessage@f4m_140ae1f10@@YAXXZ"
+    overrides["?RunStartUpQuests@BGSStoryTeller@f4m_140d3f5c0@@QEAAXXZ"] = "?RunStartUpQuests@BGSStoryTeller@@QEAAXXZ"
+    overrides["?FUN_1400f7a90@f4m_140d3f5c0@@YAXPEAVTES@1@PEAVTESWorldSpace@1@_N@Z"] = "?FUN_1400f7a90@TES@f4m_1400f7a90@@QEAAXPEAUTESWorldSpace@2@_N@Z"
+    overrides["?LeaveInterior@TES@f4m_140d3f5c0@@QEAAXPEBVNiPoint3@@@Z"] = "?LeaveInterior@TES@f4m_1400f8250@@QEAAXPEBVNiPoint3@@@Z"
+    overrides["?GetCellFromCellCoord@TESDataHandler@f4m_140d3f5c0@@QEAAPEAVTESObjectCELL@2@HHPEAVTESWorldSpace@2@_N@Z"] = "?FUN_140113480@f4m_140113480@@YA_J_KHI_JD@Z"
+    overrides["?GetFormOfTypeAtIndex@TESDataHandler@f4m_140d3f5c0@@QEAAPEAVTESForm@2@EI@Z"] = "?FUN_140112760@f4m_140112760@@YAPEAXPEAUOwner140112760@1@EI@Z"
+    overrides["?FUN_140d43940@f4m_140d3f5c0@@YAXPEAVTESDataHandler@1@IAEAUFindStartingWorld@fo4_anon_f4blk_140d30000_f_o2_mnipoint3_0@1@@Z"] = "??$ForEachFormOfType@UFindStartingWorld@fo4_anon_f4blk_140d40000_3_f4_0@f4m_140d43940@@@TESDataHandler@f4m_140d43940@@QEAAXHAEAUFindStartingWorld@fo4_anon_f4blk_140d40000_3_f4_0@1@@Z"
+    overrides["?LoadCell@TESWorldSpace@f4m_140d3f5c0@@QEAAPEAVTESObjectCELL@2@HH@Z"] = "?LoadCell@TESWorldSpace@@QEAAPEAVTESObjectCELL@@HH@Z"
+    overrides["?InitGridCells@TES@f4m_140d3f5c0@@QEAAXAEBVNiPoint3@@_N@Z"] = "?InitGridCells@TES@f4m_1400f5600@@QEAAXAEBVNiPoint3@@_N@Z"
+    overrides["?AttachAllLand3D@GridCellArray@f4m_140d3f5c0@@QEAAXXZ"] = "?AttachAllLand3D@GridCellArray@f4m_1401d3230@@QEAAXXZ"
+    overrides["?LoadInterior@TES@f4m_140d3f5c0@@QEAAXPEAVTESObjectCELL@2@PEBVNiPoint3@@@Z"] = "?LoadInterior@TES@f4m_1400f7d50@@QEAAXPEAVTESObjectCELL@2@PEBVNiPoint3@@@Z"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []

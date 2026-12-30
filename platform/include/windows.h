@@ -292,7 +292,9 @@ typedef struct _FILE_NOTIFY_INFORMATION {
 #define FILE_NOTIFY_CHANGE_LAST_WRITE  0x00000010u
 
 typedef struct _RECT { LONG left, top, right, bottom; } RECT, *LPRECT;
+typedef struct _RECT tagRECT;
 typedef struct _POINT { LONG x, y; } POINT, *LPPOINT;
+typedef struct _POINT tagPOINT;
 typedef struct tagMSG {
     HWND hwnd;
     UINT message;

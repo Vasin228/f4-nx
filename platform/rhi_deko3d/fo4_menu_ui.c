@@ -315,7 +315,7 @@ void fo4_menu_render(uint32_t* rgba,
             draw_text(rgba, w, h, rx + 24, ry + 232, 2, "BOOT CHAIN (FO4_BOOT_SLICE.DLL):", 230u, 244u, 232u, 255u);
             draw_text(rgba, w, h, rx + 24, ry + 260, 2, "WINMAIN 3/3  RENDERER 5/5  MEM 5/5", 130u, 235u, 150u, 255u);
             draw_text(rgba, w, h, rx + 24, ry + 288, 2, "GAMEINIT 126/129  GAMEDATA 25/25", 130u, 235u, 150u, 255u);
-            draw_text(rgba, w, h, rx + 24, ry + 312, 2, "STARTCELL 7/21  MAINLOOP 11/11", 130u, 235u, 150u, 255u);
+            draw_text(rgba, w, h, rx + 24, ry + 312, 2, "STARTCELL 21/21  MAINLOOP 11/11", 130u, 235u, 150u, 255u);
             snprintf(buf, sizeof(buf), "PE DAT:%u/%u  BOOT DAT:%u/%u  IAT:%u/%u",
                      d->dat_ok, d->dat_total, d->boot_dat_ok, d->boot_dat_total, d->iat_bound, d->iat_total);
             draw_text(rgba, w, h, rx + 24, ry + 340, 2, buf, 208u, 226u, 212u, 255u);
