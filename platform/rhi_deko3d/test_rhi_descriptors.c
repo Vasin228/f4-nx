@@ -153,16 +153,14 @@ static void test_shader_pack_pair(const char* path) {
         fn_sh_t f_cvs = (fn_sh_t)(uintptr_t)dvt[12];
         fn_sh_t f_cps = (fn_sh_t)(uintptr_t)dvt[15];
         fn_set_sh_t f_svs = (fn_set_sh_t)(uintptr_t)cvt[11];
-        fn_set_sh_t f_sps = (fn_set_sh_t)(uintptr_t)cvt[9];
-        fn_clear_t f_clr = (fn_clear_t)(uintptr_t)cvt[50];
-        fn_pres_t f_pre = (fn_pres_t)(uintptr_t)(*(void***)sc)[8];
+        fn_clear_t f_clr = (fn_clear_t)(uintptr_t)cvt[7];
+        fn_pres_t f_pre = (fn_pres_t)(uintptr_t)(*(void***)sc)[7];
         void* dx_vs = NULL; void* dx_ps = NULL;
         assert(f_cvs(dev, vs_blob, vs->data_size, NULL, &dx_vs) == FO4_DX11_S_OK && dx_vs != NULL);
         assert(f_cps(dev, ps_blob, ps->data_size, NULL, &dx_ps) == FO4_DX11_S_OK && dx_ps != NULL);
         const float col[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
         f_clr(ctx, NULL, col);
         f_svs(ctx, dx_vs, NULL, 0u);
-        f_sps(ctx, dx_ps, NULL, 0u);
         assert(f_pre(sc, 1u, 0u) == FO4_DX11_S_OK);
         fo4_dx11_stats ds;
         fo4_dx11_shim_get_stats_v2(&ds);
@@ -306,8 +304,9 @@ static void test_dx11_shim(void) {
         uint32_t samp_desc[13] = { 0 };
         assert(f_cs(device, samp_desc, &samp) == FO4_DX11_S_OK && samp != NULL);
 
-        fn_set_res_t f_ps_srv = NULL, f_ps_samp = NULL;
-        fn_set_sh_t f_ps_sh = NULL, f_vs_sh = NULL;
+        typedef void (FO4_DX11_API *fn_clear_state_t)(void*);
+        fn_set_res_t f_ps_samp = NULL;
+        fn_set_sh_t f_vs_sh = NULL;
         fn_draw_idx_t f_di = NULL;
         fn_draw_t f_d = NULL;
         fn_set_ptr_t f_set_il = NULL;
@@ -317,21 +316,22 @@ static void test_dx11_shim(void) {
         fn_om_rts_t f_om_rts = NULL;
         fn_clear_rtv_t f_clear_rtv = NULL;
         fn_clear_dsv_t f_clear_dsv = NULL;
+        fn_clear_state_t f_clear_state = NULL;
         fn_present_t f_present = NULL;
-        assert(get_vtable_slot(context, 8u, &f_ps_srv, sizeof(f_ps_srv)) == 0);
-        assert(get_vtable_slot(context, 9u, &f_ps_sh, sizeof(f_ps_sh)) == 0);
+        /* p099: compiled Renderer::Begin/DrawTriShape ABI (minimal d3d11.h): slots 3..9. */
+        assert(get_vtable_slot(context, 3u, &f_di, sizeof(f_di)) == 0);
+        assert(get_vtable_slot(context, 4u, &f_d, sizeof(f_d)) == 0);
+        assert(get_vtable_slot(context, 5u, &f_set_vbs, sizeof(f_set_vbs)) == 0);
+        assert(get_vtable_slot(context, 6u, &f_set_ib, sizeof(f_set_ib)) == 0);
+        assert(get_vtable_slot(context, 7u, &f_clear_rtv, sizeof(f_clear_rtv)) == 0);
+        assert(get_vtable_slot(context, 8u, &f_clear_dsv, sizeof(f_clear_dsv)) == 0);
+        assert(get_vtable_slot(context, 9u, &f_clear_state, sizeof(f_clear_state)) == 0);
         assert(get_vtable_slot(context, 10u, &f_ps_samp, sizeof(f_ps_samp)) == 0);
         assert(get_vtable_slot(context, 11u, &f_vs_sh, sizeof(f_vs_sh)) == 0);
-        assert(get_vtable_slot(context, 12u, &f_di, sizeof(f_di)) == 0);
-        assert(get_vtable_slot(context, 13u, &f_d, sizeof(f_d)) == 0);
         assert(get_vtable_slot(context, 17u, &f_set_il, sizeof(f_set_il)) == 0);
-        assert(get_vtable_slot(context, 18u, &f_set_vbs, sizeof(f_set_vbs)) == 0);
-        assert(get_vtable_slot(context, 19u, &f_set_ib, sizeof(f_set_ib)) == 0);
         assert(get_vtable_slot(context, 24u, &f_set_topo, sizeof(f_set_topo)) == 0);
         assert(get_vtable_slot(context, 33u, &f_om_rts, sizeof(f_om_rts)) == 0);
-        assert(get_vtable_slot(context, 50u, &f_clear_rtv, sizeof(f_clear_rtv)) == 0);
-        assert(get_vtable_slot(context, 53u, &f_clear_dsv, sizeof(f_clear_dsv)) == 0);
-        assert(get_vtable_slot(swapchain, 8u, &f_present, sizeof(f_present)) == 0);
+        assert(get_vtable_slot(swapchain, 7u, &f_present, sizeof(f_present)) == 0);
 
         const float clear_col[4] = { 0.0f, 0.2f, 0.1f, 1.0f };
         const uint32_t stride = 24u, offset = 0u;
@@ -343,11 +343,10 @@ static void test_dx11_shim(void) {
         f_set_vbs(context, 0u, 1u, &vb, &stride, &offset);
         f_set_ib(context, ib, 57u, 0u);
         f_vs_sh(context, vs, NULL, 0u);
-        f_ps_sh(context, ps, NULL, 0u);
-        f_ps_srv(context, 0u, 1u, &srv);
         f_ps_samp(context, 0u, 1u, &samp);
         f_d(context, 6u, 0u);
         f_di(context, 6u, 0u, 0);
+        f_clear_state(context);
         assert(f_present(swapchain, 1u, 0u) == FO4_DX11_S_OK);
 
         fo4_dx11_stats ds;
@@ -378,19 +377,18 @@ static void test_dx11_shim(void) {
         fn_get_buf_t f_gb = NULL; fn_resize_t f_rz = NULL;
         fn_create_st_t f_bs = NULL, f_dss = NULL, f_rs = NULL, f_q = NULL;
         fn_map_t f_map = NULL; fn_unmap_t f_unmap = NULL;
-        fn_set_cbs_t f_vs_cbs = NULL, f_ps_cbs = NULL;
+        fn_set_cbs_t f_ps_cbs = NULL;
         fn_set_blend_t f_om_bs = NULL; fn_set_ds_t f_om_ds = NULL;
         fn_set_rs_t f_rs_st = NULL; fn_set_vps_t f_rs_vp = NULL, f_rs_sc = NULL;
         fn_copy_t f_cpy = NULL; fn_upd_t f_upd = NULL;
         fn_di_inst_t f_di_inst = NULL; fn_d_inst_t f_d_inst = NULL;
 
-        assert(get_vtable_slot(swapchain, 9u, &f_gb, sizeof(f_gb)) == 0);
-        assert(get_vtable_slot(swapchain, 13u, &f_rz, sizeof(f_rz)) == 0);
+        assert(get_vtable_slot(swapchain, 8u, &f_gb, sizeof(f_gb)) == 0);
+        assert(get_vtable_slot(swapchain, 12u, &f_rz, sizeof(f_rz)) == 0);
         assert(get_vtable_slot(device, 20u, &f_bs, sizeof(f_bs)) == 0);
         assert(get_vtable_slot(device, 21u, &f_dss, sizeof(f_dss)) == 0);
         assert(get_vtable_slot(device, 22u, &f_rs, sizeof(f_rs)) == 0);
         assert(get_vtable_slot(device, 24u, &f_q, sizeof(f_q)) == 0);
-        assert(get_vtable_slot(context, 7u, &f_vs_cbs, sizeof(f_vs_cbs)) == 0);
         assert(get_vtable_slot(context, 14u, &f_map, sizeof(f_map)) == 0);
         assert(get_vtable_slot(context, 15u, &f_unmap, sizeof(f_unmap)) == 0);
         assert(get_vtable_slot(context, 16u, &f_ps_cbs, sizeof(f_ps_cbs)) == 0);
@@ -422,7 +420,6 @@ static void test_dx11_shim(void) {
         assert(f_map(context, vb, 0u, 4u, 0u, mapped) == FO4_DX11_S_OK);
         f_unmap(context, vb, 0u);
         f_clear_rtv(context, b_rtv, clear_col);
-        f_vs_cbs(context, 0u, 1u, &vb);
         f_ps_cbs(context, 0u, 1u, &vb);
         f_om_bs(context, bs, clear_col, 0xFFFFFFFFu);
         f_om_ds(context, dss, 0u);
@@ -440,7 +437,7 @@ static void test_dx11_shim(void) {
         fo4_dx11_shim_get_stats_v2(&ds);
         assert(ds.get_buffers == 1u && ds.resizes == 1u);
         assert(ds.blend_states == 1u && ds.ds_states == 1u && ds.rast_states == 1u && ds.queries == 1u);
-        assert(ds.maps == 1u && ds.cb_binds == 2u && ds.viewports == 1u && ds.scissors == 1u);
+        assert(ds.maps == 1u && ds.cb_binds == 1u && ds.viewports == 1u && ds.scissors == 1u);
         assert(ds.draws == 2u && ds.draws_indexed == 2u && ds.presents == 2u);
     }
 

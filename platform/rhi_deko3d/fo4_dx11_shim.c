@@ -281,9 +281,6 @@ static void fo4_dx11_bind_cbs(fo4_rhi_shader_stage stage, uint32_t start_slot, u
         }
     }
 }
-static void FO4_DX11_API fo4_dx11_ctx_vs_set_cbs(void* self, uint32_t s, uint32_t n, void* const* b) {
-    (void)self; fo4_dx11_bind_cbs(FO4_RHI_STAGE_VERT, s, n, b);
-}
 static void FO4_DX11_API fo4_dx11_ctx_ps_set_cbs(void* self, uint32_t s, uint32_t n, void* const* b) {
     (void)self; fo4_dx11_bind_cbs(FO4_RHI_STAGE_FRAG, s, n, b);
 }
@@ -617,40 +614,6 @@ static int32_t FO4_DX11_API fo4_dx11_device_create_sampler(
     return FO4_DX11_S_OK;
 }
 
-/* ID3D11DeviceContext::PSSetShaderResources (vtable slot 8 -> stubs[5]) */
-static void FO4_DX11_API fo4_dx11_ctx_ps_set_srvs(
-    void* self, uint32_t start_slot, uint32_t num_views, void* const* srvs) {
-    (void)self;
-    if (!g_shim_rhi || !srvs || num_views == 0u) return;
-    for (uint32_t i = 0u; i < num_views; ++i) {
-        if (!srvs[i]) continue;
-        const fo4_dx11_object* obj = (const fo4_dx11_object*)srvs[i];
-        if (obj->kind != FO4_DX11_OBJ_SRV) continue;
-        const uint32_t bind_slot = start_slot + i;
-        if (bind_slot < FO4_RHI_MAX_IMAGE_DESCRIPTORS) {
-            (void)fo4_rhi_bind_texture_slot(g_shim_rhi, FO4_RHI_STAGE_FRAG, bind_slot, 0u, 0u);
-        }
-    }
-}
-
-/* ID3D11DeviceContext::PSSetShader (vtable slot 9 -> stubs[6]) */
-static void FO4_DX11_API fo4_dx11_ctx_ps_set_shader(
-    void* self, void* ps, void* const* class_instances, uint32_t num_instances) {
-    (void)self; (void)class_instances; (void)num_instances;
-    if (!ps) {
-        g_bound_ps = NULL;
-        return;
-    }
-    const fo4_dx11_object* obj = (const fo4_dx11_object*)ps;
-    if (obj->kind != FO4_DX11_OBJ_PS) return;
-    g_bound_ps = (const fo4_dx11_shader_obj*)obj;
-    if (g_shim_rhi && g_bound_ps->has_rhi_shader) {
-        (void)fo4_rhi_bind_shaders(g_shim_rhi,
-            (g_bound_vs && g_bound_vs->has_rhi_shader) ? &g_bound_vs->rhi_shader : NULL,
-            &g_bound_ps->rhi_shader);
-    }
-}
-
 /* ID3D11DeviceContext::PSSetSamplers (vtable slot 10 -> stubs[7]) */
 static void FO4_DX11_API fo4_dx11_ctx_ps_set_samplers(
     void* self, uint32_t start_slot, uint32_t num_samplers, void* const* samplers) {
@@ -757,6 +720,20 @@ static void FO4_DX11_API fo4_dx11_ctx_clear_dsv(
     (void)self; (void)dsv; (void)clear_flags; (void)depth; (void)stencil;
 }
 
+/* ID3D11DeviceContext::ClearState (compiled game ABI slot 9 -> stubs[6]) */
+static void FO4_DX11_API fo4_dx11_ctx_clear_state(void* self) {
+    (void)self;
+    g_bound_vs = NULL;
+    g_bound_ps = NULL;
+    g_bound_layout = NULL;
+    g_bound_rtv = NULL;
+    g_bound_dsv = NULL;
+    g_bound_blend = NULL;
+    g_bound_ds = NULL;
+    g_bound_rast = NULL;
+    g_bound_topology = 0u;
+}
+
 /* ID3D11DeviceContext::ClearRenderTargetView (vtable slot 50 -> stubs[47]) */
 static void FO4_DX11_API fo4_dx11_ctx_clear_rtv(void* self, void* rtv, const float color_rgba[4]) {
     (void)self;
@@ -781,9 +758,10 @@ static void fo4_dx11_objects_init(void) {
     fo4_dx11_copy_bytes(&g_device_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
     fo4_dx11_copy_bytes(&g_context_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
 
-    g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
-    g_swapchain_vtable.stubs[6] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_buffer;
-    g_swapchain_vtable.stubs[10] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_buffers;
+    /* IDXGISwapChain real DXGI ABI: Present=7, GetBuffer=8, ResizeBuffers=12. */
+    g_swapchain_vtable.stubs[4] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
+    g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_buffer;
+    g_swapchain_vtable.stubs[9] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_buffers;
 
     g_device_vtable.stubs[0]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_buffer;
     g_device_vtable.stubs[2]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_texture2d;
@@ -799,9 +777,19 @@ static void fo4_dx11_objects_init(void) {
     g_device_vtable.stubs[20]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_sampler;
     g_device_vtable.stubs[21]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_query;
 
-    g_context_vtable.stubs[4]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_vs_set_cbs;
-    g_context_vtable.stubs[5]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ps_set_srvs;
-    g_context_vtable.stubs[6]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ps_set_shader;
+    /* The decompiled Renderer units are compiled against the minimal
+     * platform/include/d3d11.h ID3D11DeviceContext layout, so their virtual
+     * calls land at slots 3..9: DrawIndexed, Draw, IASetVertexBuffers,
+     * IASetIndexBuffer, ClearRenderTargetView, ClearDepthStencilView,
+     * ClearState. Align the shim to that ABI; real-D3D slots 10+ below stay
+     * available as harmless aliases. */
+    g_context_vtable.stubs[0]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw_indexed;
+    g_context_vtable.stubs[1]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw;
+    g_context_vtable.stubs[2]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ia_set_vbs;
+    g_context_vtable.stubs[3]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ia_set_ib;
+    g_context_vtable.stubs[4]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_rtv;
+    g_context_vtable.stubs[5]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_dsv;
+    g_context_vtable.stubs[6]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_state;
     g_context_vtable.stubs[7]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ps_set_samplers;
     g_context_vtable.stubs[8]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_vs_set_shader;
     g_context_vtable.stubs[9]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw_indexed;
