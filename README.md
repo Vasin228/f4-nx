@@ -28,7 +28,7 @@ Confirmed on physical Nintendo Switch (Tegra X1) via `bringup.log` (`fo4-nx.nro`
 | **Full-game link surface (`/demangle:no`)** | **`264,206 -> 253,214 -> 59,130`** unique undefs (**`-77.6%`**) with `60,307` canonical `DAT_<va>` (`f4_code_FUN`: **`1,372 -> 1,165`, `-207`!**) |
 | **Canonical data verification** | **`60,176 / 60,236` (`99.90%`)** `DAT_<va>` addresses verified live inside `Fallout4.exe` |
 | **Offline Maxwell `.dksh` shaders** | **`3,893 / 3,932` (`99.01%`)** compiled (`DXBC -> vkd3d -> spirv-cross -> uam`), packed into **`12.27 MiB`** `fo4_shaders.pack` (`VS/HS/DS` **`100%`**, `PS` `98.5%`, `CS` `96.2%`) |
-| **82-obj `WinMain` boot PE (`fo4_boot_slice.dll`)** | **`407,040` B**, **`0` undef**, **`213 KiB`** `.text`, **`159`** IAT trampolines, **`601`** data slots (**`560 / 571 = 98.07%`** populated live from `Fallout4.exe`) |
+| **127-obj `WinMain` boot PE (`fo4_boot_slice.dll`)** | **`618,496` B**, **`0` undef**, **`316 KiB`** `.text`, **`159`** IAT trampolines, **`951`** data slots (**`871 / 885 = 98.42%`** populated live from `Fallout4.exe`) |
 | **Plain actionable Win32 / RHI undefs** | **`0`** Win32, **`0`** D3D11/DXGI (`fo4_dx11_shim.c`), **`11`** MSVC CRT/EH/RTTI remaining |
 
 ## Legal & Hygiene Rules

@@ -73,6 +73,19 @@
 | Part 57 | `p057-38obj-boot-pe` | Built & Pushed | Added 15 curated `MemoryManager`/`BSTArrayBase`/`BSResource` `.obj`s -> **`38` real game `.obj`s** (`268,800` B, `rc=0 undef=0`, **`code_traps` `824 -> 768` (`-56`!)**, `DIR64=295`, **`159` IAT**); **`BOOT_DAT_LIVE: ok=445/454 (98.02%)`**; `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`692,280` B, `SHA256=773EB061...47EE`)**! |
 | Part 58 | `p058-bsresource-82obj-pe` | **Verified on HW (`p058b`)** | Added remaining 44 curated `0x141b*` `BSResource`/`MemoryManager` `.obj`s -> **`82` real game `.obj`s** (`407,040` B, `rc=0 undef=0`, `DIR64=389`, **`159` IAT**, **`213 KB`** live AArch64 MSVC `.text`!); **`BOOT_DAT_LIVE: ok=560/571 (98.07%)`** |
 | Part 58b | `p058b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=560/571`**, **`[PE-EXEC] OK dir64=389 text_rel=126 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=86/86`**! |
+| Part 59 | `p059-127obj-boot-pe` | Built & Deployed | Added 45 curated `0x140d*`/`Settings`/`BSResource` `.obj`s -> **`127` real game `.obj`s** (`618,496` B, `rc=0 undef=0`, **`316 KiB`** `.text`!, `DIR64=428`, **`159` IAT**); **`BOOT_DAT_LIVE: ok=871/885 (98.42%)`** (`+311` live globals!); `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`696,376` B, `SHA256=89B2FA32...C9C2`)**! |
+
+---
+
+## `2026-12-30` — Part 59 (`p059-127obj-boot-pe`): **127-Obj** Boot PE (`316 KiB` Live Code, **`871 / 885`** Live `DAT_<va>`)
+
+- **Expanded `tools/build_boot_pe.py` (`82 -> 127` real game `.obj`s)**:
+  - Added 45 curated `0x140d*`/`Settings`/`BSResource` objects.
+  - `build/p032/fo4_boot_slice.dll`: **`618,496` B**, **`rc=0 undef=0`**, **`DIR64=428`**, **`159` IAT slots**.
+- **Verified**:
+  - `BOOT_DAT_LIVE`: **`ok=871 missing=14 total=885 (98.42%)`** (`+311` live globals!).
+  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=638976 text_rva=0x1000 text_sz=323560 rx=1 secs=5 dir64=428 pad=2`**.
+  - `[BUILD PROOF]` `build_nro.sh` `exit 0`: **`build/switch_app/fo4-nx.nro` `696,376` B**, `SHA256=89B2FA32000A68948CD5557015865C1CB44A5C6EFFA0B6460D95EB29C5D9C9C2`.
 
 ---
 
