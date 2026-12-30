@@ -1,17 +1,13 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p065-1021obj-boot-pe` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **Current tag**: `p065b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **`p065` 1,021-Object Boot PE + Expanded DX11 (`p060`–`p065`, built `exit 0` `-Wall -Wextra -Werror`)**:
+- **`p065b` 1,021-Object Boot PE + Full `[DX11-LIVE]` — HW-VERIFIED ON SWITCH (`bringup.log`)**:
   - `build/p032/fo4_boot_slice.dll`: **`1,021` real game `.obj`s**, **`3,493,888` B** (`3.33 MiB`, `SHA256=A60ABF6E...28B2`), **`rc=0 undef=0`**, **`DIR64=2,908`**, **`166` IAT slots**, **`2.18 MiB`** live AArch64 MSVC `.text` (`text_sz=2,282,712` B, `secs=7`).
-  - Live `Fallout4.exe` verification: **`BOOT_DAT_LIVE: ok=2905 missing=35 total=2940 (98.81%)`** (**`+2,034` live globals vs `p059`!**).
-  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=3530752 text_rva=0x1000 text_sz=2282712 rx=1 secs=7 dir64=2908 pad=24`**.
-  - `fo4_rhi` + `fo4_dx11_shim` (`p060`+`p064`): added `bind_index_buffer`, `draw_indexed`, `CreateSRV/RTV/DSV/InputLayout/VS/PS/SamplerState`, `PSSetSRVs/Shader/Samplers`, `VSSetShader`, `DrawIndexed`, `IASetInputLayout/IndexBuffer/PrimitiveTopology`, `OMSetRenderTargets`, `ClearDSV`, `get_stats_v2`; real Fallout 4 `DKSH` blobs (`VS 3642` + `PS 3647`) verified end-to-end; host/COFF/`devkitA64` all PASS.
+  - Live Switch `bringup.log`: **`[BOOT-DAT] ok=2905 missing=35 total=2940`** (`98.81%`), **`[PE-EXEC] OK dir64=2908 text_rel=1239 bound=166/166`**, **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf=0/1 tex=0/1 rtv=0/1 srv=0/1 dsv=0/1 il=0/1 sh=0,0/2 samp=0/1`**, **`[RHI-DRAW] frames_presented=68 draw_ok_frames=68 draw_fail_frames=0 ready=1`**, **`[RHI] shutdown frames=68`**.
   - `build/switch_app/fo4-nx.nro`: **`737,336` B**, SHA-256 `DA4F2679CED9B1DB1DD7903BAB747CB5B02AEBBF879ABB97D6C72A8942D0CAEF`.
 - **COFF Compilation (`p043`–`p064`)**: **`25,494 / 27,045` (`94.3%`)**; DirectXMath `27x -> 0`, `_Wrap_alloc` `13x -> 0`, `template<>` `114x -> 99x`.
-- **Previous HW-Verified Baseline (`p059b`, live `bringup.log`)**:
-  - **`[BOOT-DAT] ok=871/885`**, **`[PE-EXEC] OK dir64=428 text_rel=143 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=386/386`**.
-- **Exact next step (`p066`)**: Verify **`1,021`-obj `p065`** + expanded `[DX11-LIVE]` on Switch (`[BOOT-DAT] ok=2905/2940`, `bound=166/166`, all `DX11-LIVE` `rc=0`), then wire live `BSResource::InitSDM` / `Settings` execution in `fo4_boot_slice.dll` (`P2`).
+- **Exact next step (`p066`)**: Wire live `BSResource::InitSDM` / `Settings` execution in `fo4_boot_slice.dll` (`P2`) and continue expanding `fo4_dx11_shim` / boot PE toward real `BSGraphics::Renderer` -> `deko3d`.
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

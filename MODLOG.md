@@ -80,7 +80,20 @@
 | Part 62 | `p062-271obj-boot-pe` | Built & Deployed | Expanded `fo4_boot_slice.dll` **`127 -> 271` real game `.obj`s** (`1,165,824` B = **`1.11 MiB`**, **`665 KiB`** live AArch64 MSVC `.text`, `rc=0 undef=0`, `DIR64=808`, **`166` IAT**); **`BOOT_DAT_LIVE: ok=1333/1356 (98.30%)`** (`+462` live globals!); `test_pe_exec` **OK**; upgraded `[DX11-LIVE]` in `main.c`; rebuilt **`fo4-nx.nro` (`712,760` B, `SHA256=41968359...AF42B`)** |
 | Part 63 | `p063-521obj-boot-pe` | Built & Deployed | Added `std::_Wrap_alloc` (`fo4_nx_compat.h`) + **250 more real game `.obj`s** (`tools/build_boot_pe.py`): **`521` real game `.obj`s** (`1,964,544` B = **`1.87 MiB`**, **`1.18 MiB`** live AArch64 MSVC `.text`, `rc=0 undef=0`, `DIR64=1,478`, **`166` IAT**); **`BOOT_DAT_LIVE: ok=1857/1883 (98.62%)`** (`+986` live globals vs `p059`!); `test_pe_exec` **OK** (`secs=7`); rebuilt **`fo4-nx.nro` (`720,952` B, `SHA256=992F182E...F012`)** |
 | Part 64 | `p064-coff-25494-and-dksh-dx11` | Verified | COFF rebuild with `std::_Wrap_alloc`: **`+4` new `.obj` (`25,490 -> 25,494 / 27,045 = 94.3%`)**, `_Wrap_alloc` gone from top-20; added real Fallout 4 `DKSH` (`VS 3642` + `PS 3647`) end-to-end test through `CreateVS/CreatePS/VSSetShader/PSSetShader/Present` in `test_rhi_descriptors.c` (host + COFF + `devkitA64` all PASS `-Wall -Wextra -Werror`) |
-| Part 65 | `p065-1021obj-boot-pe` | Built & Deploying | **BROKE 1,000+ REAL `.obj`s!** Added **500 more real game `.obj`s** (`tools/build_boot_pe.py`): **`1,021` real game `.obj`s** (`3,493,888` B = **`3.33 MiB`**, **`2.18 MiB`** live AArch64 MSVC `.text`, `rc=0 undef=0`, `DIR64=2,908`, **`166` IAT**); **`BOOT_DAT_LIVE: ok=2905/2940 (98.81%)`** (**`+2,034` live globals vs `p059`!**); `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`737,336` B, `SHA256=DA4F2679...CAEF`)** |
+| Part 65 | `p065-1021obj-boot-pe` | **Verified on HW (`p065b`)** | **BROKE 1,000+ REAL `.obj`s!** Added **500 more real game `.obj`s** (`tools/build_boot_pe.py`): **`1,021` real game `.obj`s** (`3,493,888` B = **`3.33 MiB`**, **`2.18 MiB`** live AArch64 MSVC `.text`, `rc=0 undef=0`, `DIR64=2,908`, **`166` IAT**); **`BOOT_DAT_LIVE: ok=2905/2940 (98.81%)`** (**`+2,034` live globals vs `p059`!**); `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`737,336` B, `SHA256=DA4F2679...CAEF`)** |
+| Part 65b | `p065b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=2905/2940`**, **`[PE-EXEC] OK dir64=2908 text_rel=1239 bound=166/166`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf=0/1 tex=0/1 rtv=0/1 srv=0/1 dsv=0/1 il=0/1 sh=0,0/2 samp=0/1`**, **`frames_presented=68/68`**! |
+
+---
+
+## `2026-12-30` — Part 65b (`p065b-hw-verified`): **1,021-Obj** Boot PE (`2.18 MiB` Live Code, `2,905 / 2,940` `DAT_<va>`, `bound=166/166`) + Full `[DX11-LIVE]` Confirmed on Switch
+
+- **Live Switch `bringup.log` (`fo4-nx.nro` `737,336` B `da4f2679...caef` + `fo4_boot_slice.dll` `3,493,888` B `a60abf6e...28b2`)**:
+  - **`[BOOT-DAT] ok=2905 missing=35 total=2940`**
+  - **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**
+  - **`[PE-EXEC] OK dir64=2908 text_rel=1239 bound=166/166 co_init=0 find_win=0x0 active_hwnd=0x10b4d2a01c`**
+  - **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf=0/1 tex=0/1 rtv=0/1 srv=0/1 dsv=0/1 il=0/1 sh=0,0/2 samp=0/1`**
+  - **`[RHI-DRAW] frames_presented=68 draw_ok_frames=68 draw_fail_frames=0 ready=1`**
+  - **`[RHI] shutdown frames=68`**
 
 ---
 
