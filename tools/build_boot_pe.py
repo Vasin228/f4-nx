@@ -1151,6 +1151,9 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_142570000_1_o2.cpp.obj",
     "src_f4staging_f4blk_142860000_e_o2.cpp.obj",
     "src_f4staging_f4blk_142890000_c_f4.cpp.obj",
+    # p088 (Stage 10): BSGraphics::Renderer::Init + Main::PerformGameReset
+    "src_f4global_f4g_141d09da0.cpp.obj",
+    "src_f4staging_f4blk_140d30000_b_f4.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1208,6 +1211,9 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_140d3eff0@f4m_140d360a0@@YAXXZ"] = "?Main_InitGameData@fo4_anon_f4blk_140d30000_e_o2_1@f4m_140d3eff0@@YAXXZ"
     overrides["FUN_140d3eff0"] = "?Main_InitGameData@fo4_anon_f4blk_140d30000_e_o2_1@f4m_140d3eff0@@YAXXZ"
     overrides["FUN_140d3e910"] = "?Main_PostInitTES@fo4_anon_f4blk_140d30000_e_o2_0@f4m_140d3e910@@YAXXZ"
+    # p088 (Stage 10): Renderer::Init + PerformGameReset
+    overrides["?Init@Renderer@BSGraphics@f4m_140d42310@@QEAAXAEBURendererInitOSData@23@AEBUApplicationWindowProperties@23@AEAURendererInitReturn@23@@Z"] = "?Init@Renderer@BSGraphics@@QEAAXAEBURendererInitOSData@2@AEBUApplicationWindowProperties@2@AEAURendererInitReturn@2@@Z"
+    overrides["?PerformGameReset@Main@f4m_140d36d50@@QEAAXXZ"] = "?PerformGameReset@Main@f4m_140d3b800@@QEAAXXZ"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []

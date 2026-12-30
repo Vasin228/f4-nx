@@ -6,6 +6,7 @@
  */
 #include "windows.h"
 #include "dxgiformat.h"
+#include "dxgi.h"
 
 #ifndef FO4_NX_D3D11_H
 #define FO4_NX_D3D11_H
@@ -37,11 +38,12 @@ struct ID3D11ComputeShader;
 struct ID3D11Query;
 struct ID3D11Predicate;
 struct ID3D11Counter;
-struct ID3D11Device;
+struct ID3D11Device {
+    virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;
+    virtual ULONG AddRef() = 0;
+    virtual ULONG Release() = 0;
+};
 struct ID3D11DeviceContext;
-struct IDXGISwapChain;
-struct IDXGIAdapter;
-struct IDXGIFactory;
 struct ID3D10Blob;
 typedef ID3D10Blob ID3DBlob;
 #else
@@ -128,10 +130,14 @@ typedef enum D3D11_CPU_ACCESS_FLAG {
     D3D11_CPU_ACCESS_READ  = 0x20000
 } D3D11_CPU_ACCESS_FLAG;
 
-typedef struct DXGI_SAMPLE_DESC {
-    UINT Count;
-    UINT Quality;
-} DXGI_SAMPLE_DESC;
+typedef enum D3D_PRIMITIVE_TOPOLOGY {
+    D3D_PRIMITIVE_TOPOLOGY_UNDEFINED     = 0,
+    D3D_PRIMITIVE_TOPOLOGY_POINTLIST     = 1,
+    D3D_PRIMITIVE_TOPOLOGY_LINELIST      = 2,
+    D3D_PRIMITIVE_TOPOLOGY_LINESTRIP     = 3,
+    D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST  = 4,
+    D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP = 5
+} D3D_PRIMITIVE_TOPOLOGY;
 
 typedef struct D3D11_BUFFER_DESC {
     UINT        ByteWidth;
