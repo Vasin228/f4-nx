@@ -1,28 +1,53 @@
 # fo4-nx — Native Nintendo Switch Port of Fallout 4
 
-Experimental native ARM64 (`aarch64`) Nintendo Switch port scaffold built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction of **Fallout 4 PC `1.10.163.0`**.
+Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `1.10.163.0`**, built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction and a custom Switch platform layer (`libnx` + `deko3d`).
 
-> **Status: `p008-crt-and-data-bridge` (Switch Bringup NRO Verified Green, `100%` Data-Symbol Coverage Audit & `MSVCR110` CRT Bridge)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, loaders, build/audit scripts, and architecture docs.
+> **Status: `p046-boot-dat-bridge-179` (`p039b` Hardware-Verified `bound=154/154` Live IAT + Real Maxwell `.dksh` Shader Draws on Switch)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
+
+## Live Nintendo Switch Hardware Highlights (`p031b` / `p038b` / `p039b`)
+
+Confirmed on physical Nintendo Switch (Tegra X1) via `bringup.log` and live screenshot capture (`fo4-nx.nro` `684,088` B, SHA-256 `7A48282F0C20229203A3E55B33A1087F2C1D73E3A85EB1686F3F0865BFDA19FA`):
+
+- **Runtime core**: `qpf=19200000`, `ram_mb=3285`, `cores=4`, `tls_ok=1`, `crt_ok=1`
+- **PE32+ data loader**: `Fallout4.exe` mapped **`59.13 MiB`**, **`260,313 / 260,313` `DIR64` relocations** (`88,899` data rebased + `171,414` code patched, **`unresolved=0`**), **`[DAT] ok=9701 missing=10 total=9711`**
+- **Live AArch64 MSVC PE32+ execution (`fo4_pe_exec` W^X `jitCreate`)**:
+  - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0x56c9b6a01c`**
+  - **All `154 / 154`** `fo4_*` Win32/CRT/middleware/RHI IAT trampolines bound and executed live inside the Switch NRO
+- **Native `deko3d` RHI + real Fallout 4 shaders**:
+  - **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**
+  - **`[RHI-DRAW] pack_rc=0 count=3893`** — real Fallout 4 **`VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders** loaded from `fo4_shaders.pack`, rendering a crisp RGBY quad + white border over green PE-OK clear (**`142/142` frames** in `p039b`, **`2,647/2,647`** in `p038b`, **`0` failures**, clean `+` exit)
+
+## Current Engineering Metrics (`p046`)
+
+| Area | Verified Metric |
+|---|---|
+| **Locked ABI** | `clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64` (`0` `static_assert` fails, exact `LLP64`, `30/30` MSVC symbol match) |
+| **Game C++ COFF compilation** | **`25,271 / 27,045` (`93.4%`)** units compiled (`1,774` remaining; `+260` across `p043`–`p045`) |
+| **Full-game link surface (`/demangle:no`)** | **`264,206 -> 253,214 -> 58,340`** unique undefs (**`-77.9%`**) with `60,285` canonical `DAT_<va>` (`f4_code_FUN`: **`1,372 -> 1,216`**) |
+| **Canonical data verification** | **`60,176 / 60,236` (`99.90%`)** `DAT_<va>` addresses verified live inside `Fallout4.exe` |
+| **Offline Maxwell `.dksh` shaders** | **`3,893 / 3,932` (`99.01%`)** compiled (`DXBC -> vkd3d -> spirv-cross -> uam`), packed into **`12.27 MiB`** `fo4_shaders.pack` (`VS/HS/DS` **`100%`**, `PS` `98.5%`, `CS` `96.2%`) |
+| **6-unit `WinMain` boot PE (`fo4_boot_slice.dll`)** | **`84,992` B**, **`0` undef**, **`154`** distance-independent IAT trampolines, **`185`** data slots (**`179 / 183 = 97.81%`** populated live from `Fallout4.exe`) |
+| **Plain actionable Win32 / RHI undefs** | **`0`** Win32, **`0`** D3D11/DXGI (`fo4_dx11_shim.c`), **`11`** MSVC CRT/EH/RTTI remaining |
 
 ## Legal & Hygiene Rules
 
-- **Zero copyrighted code or assets** are committed here. `vendor/`, `private/`, `build/`, `.exe`, `.dll`, `.ba2`, `.esm`, `.fos`, `.nro`, `.elf`, and generated objects/shaders are gitignored.
-- Supply your own legally owned copy of **Fallout 4 GOTY PC `1.10.163.0`**.
+- **Zero copyrighted code or assets** are committed here. `vendor/`, `private/`, `build/`, `.exe`, `.dll`, `.ba2`, `.esm`, `.esp`, `.fos`, `.nro`, `.elf`, `.o`, `.obj`, `.lib`, `.pdb`, and generated objects/shaders are gitignored.
+- Supply your own legally owned copy of **Fallout 4 GOTY PC `1.10.163.0`** (`Fallout4.exe` SHA-256 `5B2A58004F1856E51235132AB304B20C1434017067703E4282E8B0D5BC539623`).
 - Pinned upstream references are recorded in [deps.lock.json](deps.lock.json).
 
-## Verified `p000-recon` Facts
+## Architecture & Repository Layout
 
-- **Target EXE**: `Fallout4.exe` `1.10.163.0` (`65,319,936` B, SHA-256 `5B2A58004F1856E51235132AB304B20C1434017067703E4282E8B0D5BC539623`), **16/16** `f4_decomp` probes matched.
-- **Data sections** (loaded from user's own `Fallout4.exe` at boot): `.rdata` `10.70 MiB`, `.data` `48.42 MiB` virtual (`2.01 MiB` raw initialized), `.tls` `13 KiB`, `260,313` `DIR64` relocations (`other=0`).
-- **Import surface**: `692` imports across `26` DLLs — `d3d11.dll` has **1** import, `dxgi.dll` has **1** import (see [docs/PE_IMPORTS.md](docs/PE_IMPORTS.md)).
-- **`f4_decomp` audit** (`27,169` files, `15,085,532` lines, `435.5 MiB`, `19` `build/units/*.json`): **0** inline asm, **0** AVX `_mm256_*`, **0** `__declspec(naked)`, only **11** `__try` (5 files), **51** D3D11/DXGI header includes — see [docs/F4_DECOMP_AUDIT.md](docs/F4_DECOMP_AUDIT.md).
-- **First AArch64 slice**: **`28/30` (`93.3%`)** on `aarch64-none-elf`; **`180/200` (`90.0%`)** on **`aarch64-pc-windows-msvc` + `lld-link-18`** (exact MSVC struct layout, `0` `static_assert` fails, **`30/30`** exact 1:1 MSVC symbol match vs `build/units/003.json`).
-- **Build index** ([docs/F4_UNITS_INDEX.md](docs/F4_UNITS_INDEX.md)): `27,045` units, `269,826` unique functions (`0` dups), `168` unresolved code VAs (`99.80%` closed).
+- `platform/include/` — ARM64/MSVC compatibility headers (`fo4_nx_compat.h`, `windows.h`, `d3d11.h`, `new.h`, `excpt.h`, `intrin.h`, `fo4_sse2neon.h`, `xmmintrin.h`..`nmmintrin.h`, `directxmath.h`, `sal.h`).
+- `platform/pe_loader/` — PE32+ data loader (`fo4_pe_loader.{h,c}`), W^X executable image mapper & dual-base `DIR64` relocator (`fo4_pe_exec.{h,c}`), IAT/DAT binders and live verification tests.
+- `platform/win32_compat/` — Switch `libnx` implementations of Win32 core (`CRITICAL_SECTION`, `SRWLOCK`, `TLS`, `QPC`/`QPF`, `VirtualAlloc`), buffered SD I/O & threads, FS enumeration/sync, `XINPUT1_3` + `WINMM`, COFF shim, and disabled optional PC middleware (`Bink2`, `GFSDK`, `SteamAPI`, `WinHttp`, `NvFlex`, `WSA`, `X3DAudio`).
+- `platform/crt_compat/` — `MSVCR110` CRT bridge and AArch64 COFF CRT ABI exports (`fo4_crt_bridge.{h,c}`, `fo4_crt_abi.c`).
+- `platform/rhi_deko3d/` — Native `deko3d` RHI (linear GPU pool, `RGBA8`/`BC1–BC7` textures, image/sampler descriptor sets, draw pipeline), `F4SH` shader pack loader (`fo4_shader_pack.{h,c}`), and D3D11/DXGI shim (`fo4_dx11_shim.{h,c}`).
+- `platform/switch_app/` — Homebrew bringup NRO (`main.c`, `build_nro.sh`) producing `fo4-nx.nro` for `hbmenu`.
+- `tools/` — Parallel WSL COFF builder (`build_f4_obj_wsl.py`), lexer-safe source normalizer (`prepare_f4_src.py`), `DXBC -> .dksh` shader pipeline (`dxbc_to_dksh.py`, `pack_dksh_shaders.py`), link/alias/override generators (`dry_run_full_link.py`, `gen_alias_overrides.py`, `gen_data_aliases.py`), and boot-PE builder/binders (`build_boot_pe.py`, `gen_boot_iat_header.py`, `gen_boot_dat_loader.py`).
+- `docs/` — [FULL_LINK_AUDIT.md](docs/FULL_LINK_AUDIT.md), [BOOT_PE_PROTOTYPE.md](docs/BOOT_PE_PROTOTYPE.md), [BOOT_CHAIN_MAP.md](docs/BOOT_CHAIN_MAP.md), [SHADERS_AUDIT.md](docs/SHADERS_AUDIT.md), [IMPORT_DISPATCH_PLAN.md](docs/IMPORT_DISPATCH_PLAN.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [ROADMAP.md](docs/ROADMAP.md).
 
-## Layout
+## Next Milestones
 
-- `platform/include/` — ARM64 shims (`intrin.h`, `fo4_sse2neon.h`, `xmmintrin.h`..`nmmintrin.h`, `fo4_nx_compat.h`).
-- `tools/audit_f4_decomp.py` — Parallel static portability scanner.
-- `tools/inspect_pe_imports.py` — Extracts PE32+ sections, relocations, and imports (keeps full IAT map in gitignored `private/`).
-- `tools/test_batch_compile.sh` — 30-file spread AArch64 compilation smoke harness.
-- `docs/` — [F4_DECOMP_AUDIT.md](docs/F4_DECOMP_AUDIT.md), [PE_IMPORTS.md](docs/PE_IMPORTS.md), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [ROADMAP.md](docs/ROADMAP.md).
+1. **`p047`**: Link `fo4_boot_dat_bind.c` into `build_nro.sh` + `main.c` and verify `[BOOT-DAT] ok=179/183` on live Switch hardware with the `84,992` B `fo4_boot_slice.dll`.
+2. **Headless `WinMain` (`P2`)**: Step into real `WinMain` (`FUN_140d35930`) -> `GameInit` (`FUN_140d360a0`) -> `Main_InitRenderer` (`FUN_140d42310`) -> `Main_InitGameData` (`FUN_140d3eff0`, RAM gate `<= 2.0 GiB`).
+3. **First game frame (`P3`)**: Wire `BSGraphics::Renderer` -> `fo4_rhi` (`deko3d`) + `fo4_shaders.pack`, stage `Data\Fallout4*` (`~12 GB`) on SD, and render `MainMenu.swf`.
