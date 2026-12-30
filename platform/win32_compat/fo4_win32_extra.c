@@ -1,4 +1,5 @@
 #include "fo4_win32_extra.h"
+#include "fo4_win32_abi.h"
 #include "fo4_win32_core.h"
 
 #include <pthread.h>
@@ -409,4 +410,29 @@ int32_t fo4_co_create_instance(const void* clsid, void* outer, uint32_t cls_ctx,
 int32_t fo4_co_set_proxy_blanket(void* proxy, uint32_t authn_svc, uint32_t authz_svc, void* server_princ_name, uint32_t authn_level, uint32_t imp_level, void* auth_info, uint32_t capabilities) {
     (void)proxy; (void)authn_svc; (void)authz_svc; (void)server_princ_name; (void)authn_level; (void)imp_level; (void)auth_info; (void)capabilities;
     return (int32_t)0x80004005u; /* E_FAIL: no proxy object exists */
+}
+
+int32_t fo4_global_memory_status_ex(void* out_status) {
+    if (!out_status) return 0;
+    fo4_memory_status_ex* ms = (fo4_memory_status_ex*)out_status;
+    uint32_t len = ms->dwLength;
+    if (len < (uint32_t)sizeof(fo4_memory_status_ex)) return 0;
+    memset(ms, 0, sizeof(*ms));
+    ms->dwLength = len;
+    ms->dwMemoryLoad = 30u;
+    /* Report Switch 2 GiB game memory budget cleanly so MemoryManager accepts it. */
+    ms->ullTotalPhys     = 2048ULL * 1024ULL * 1024ULL;
+    ms->ullAvailPhys     = 1536ULL * 1024ULL * 1024ULL;
+    ms->ullTotalPageFile = 2048ULL * 1024ULL * 1024ULL;
+    ms->ullAvailPageFile = 1536ULL * 1024ULL * 1024ULL;
+    ms->ullTotalVirtual  = 4096ULL * 1024ULL * 1024ULL;
+    ms->ullAvailVirtual  = 3072ULL * 1024ULL * 1024ULL;
+    return 1;
+}
+
+int32_t fo4_message_box_a(void* hwnd, const char* text, const char* caption, uint32_t type) {
+    (void)hwnd; (void)type;
+    if (caption) fo4_output_debug_string(caption);
+    if (text) fo4_output_debug_string(text);
+    return 1; /* IDOK */
 }

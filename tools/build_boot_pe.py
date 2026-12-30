@@ -1160,6 +1160,13 @@ def build_aliases() -> tuple[int, int]:
     overrides["FUN_141b82a50"] = _mk
     overrides["?FUN_141b83860@f4m_141b7d1f0@@YAXPEAX0@Z"] = _un
     overrides["FUN_141b83860"] = _un
+    # p084 (Stage 6): anon-ns GetBucketTable (FUN_141b42ef0) -> real fo4_anon symbol
+    _gb = "?GetBucketTable@fo4_anon_f4blk_141b40000_2_o2_0@f4m_141b42ef0@@YAAEAVBucketTable@A0xa4725341@2@XZ"
+    overrides["FUN_141b42ef0"] = _gb
+    overrides["?FUN_141b42ef0@f4m_141b42fd0@@YAAEAUBucketTable@1@XZ"] = _gb
+    overrides["?FUN_141b42ef0@@YAPEAUBucketTable_141b43db0@@XZ"] = _gb
+    overrides["?FUN_141b42ef0@f4m_141b43190@@YAPEAPEAVEntry@BSStringPool@1@XZ"] = _gb
+    overrides["?FUN_141b42ef0@f4m_141b432d0@@YAPEAPEAUStringEntry_141b432d0@1@XZ"] = _gb
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []

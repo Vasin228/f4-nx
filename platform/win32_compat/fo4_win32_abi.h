@@ -118,6 +118,18 @@ typedef struct fo4_by_handle_file_information {
     uint32_t nFileIndexLow;
 } fo4_by_handle_file_information;
 
+typedef struct fo4_memory_status_ex {
+    uint32_t dwLength;
+    uint32_t dwMemoryLoad;
+    uint64_t ullTotalPhys;
+    uint64_t ullAvailPhys;
+    uint64_t ullTotalPageFile;
+    uint64_t ullAvailPageFile;
+    uint64_t ullTotalVirtual;
+    uint64_t ullAvailVirtual;
+    uint64_t ullAvailExtendedVirtual;
+} fo4_memory_status_ex;
+
 typedef struct fo4_file_basic_info {
     int64_t CreationTime;
     int64_t LastAccessTime;

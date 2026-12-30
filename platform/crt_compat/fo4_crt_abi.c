@@ -321,6 +321,9 @@ void _wassert(const uint16_t* expr, const uint16_t* file, uint32_t line) { fo4_w
 void _purecall(void) { fo4_purecall(); }
 void _CxxThrowException(void* obj, void* info) { fo4_throw_exception(obj, info); }
 void __std_terminate(void) { __builtin_trap(); }
+#if defined(_WIN32)
+void exit(int code) { (void)code; __builtin_trap(); }
+#endif
 
 /* Real hardware virtual counter read on AArch64 (19.2 MHz on Nintendo Switch). */
 uint64_t fo4_rdtsc(void) {

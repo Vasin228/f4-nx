@@ -77,6 +77,9 @@ int16_t  fo4_get_async_key_state(int32_t vkey);
 int32_t  fo4_co_create_instance(const void* clsid, void* outer, uint32_t cls_ctx, const void* riid, void** out_obj);
 int32_t  fo4_co_set_proxy_blanket(void* proxy, uint32_t authn_svc, uint32_t authz_svc, void* server_princ_name, uint32_t authn_level, uint32_t imp_level, void* auth_info, uint32_t capabilities);
 
+int32_t  fo4_global_memory_status_ex(void* out_status);
+int32_t  fo4_message_box_a(void* hwnd, const char* text, const char* caption, uint32_t type);
+
 /* WinMain boot-chain window / COM / message-pump helpers */
 int32_t  fo4_co_initialize(void* reserved);
 void     fo4_co_uninitialize(void);
