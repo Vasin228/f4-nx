@@ -1202,6 +1202,12 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_140d3f5c0@f4m_140d360a0@@YA_NPEAPEAX@Z"] = "?Main_InitStartCell@fo4_anon_f4blk_140d30000_f_o2_mnipoint3_1@f4m_140d3f5c0@@YA_NAEAPEAVTESObjectCELL@2@@Z"
     # p086: MemoryManager::SpecifyMemoryLayout -> real f4g_140d0c160
     overrides["?SpecifyMemoryLayout@MemoryManager@f4m_141b0ee10@@IEAAXXZ"] = "?FUN_140d0c160@@YAXPEAUHeapManager@@@Z"
+    # p087 (Stages 8 & 9): Main_InitRenderer + Main_InitGameData + Main_PostInitTES (recompiled w/ scope-aware anon-ns)
+    overrides["?FUN_140d42310@f4m_140d360a0@@YAXPEAPEAX@Z"] = "?Main_InitRenderer@fo4_anon_f4blk_140d40000_2_o2_0@f4m_140d42310@@YAXAEAURendererInitReturn@BSGraphics@2@@Z"
+    overrides["FUN_140d42310"] = "?Main_InitRenderer@fo4_anon_f4blk_140d40000_2_o2_0@f4m_140d42310@@YAXAEAURendererInitReturn@BSGraphics@2@@Z"
+    overrides["?FUN_140d3eff0@f4m_140d360a0@@YAXXZ"] = "?Main_InitGameData@fo4_anon_f4blk_140d30000_e_o2_1@f4m_140d3eff0@@YAXXZ"
+    overrides["FUN_140d3eff0"] = "?Main_InitGameData@fo4_anon_f4blk_140d30000_e_o2_1@f4m_140d3eff0@@YAXXZ"
+    overrides["FUN_140d3e910"] = "?Main_PostInitTES@fo4_anon_f4blk_140d30000_e_o2_0@f4m_140d3e910@@YAXXZ"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
