@@ -23,6 +23,7 @@
 #include "../pe_loader/fo4_pe_exec.h"
 #include "../pe_loader/fo4_pe_loader.h"
 #include "../rhi_deko3d/fo4_dx11_shim.h"
+#include "../rhi_deko3d/fo4_menu_ui.h"
 #include "../rhi_deko3d/fo4_rhi.h"
 #include "../rhi_deko3d/fo4_shader_pack.h"
 #include "../win32_compat/fo4_input_time.h"
@@ -49,21 +50,20 @@ static void log_line(fo4_handle_t logh, const char* msg) {
     fo4_write_file(logh, msg, (fo4_dword_t)strlen(msg), &written);
 }
 
-/* p031 draw: real Fallout 4 VS (shader index 3642) + PS (index 3647) from
- * the F4SH pack. The pair expects: VS inputs location 0 = vec4 position and
- * location 1 = vec2 uv (stride 24 B), VS output location 1 = uv, and PS
- * sampling the combined t0s0 handle (image descriptor 0 + sampler 0). */
+/* p090: Fullscreen 1280x720 quad for real Fallout 4 VS (3642) + PS (3647)
+ * from the F4SH pack. V is flipped (1.0 bottom -> 0.0 top) so row 0 of the
+ * RGBA8 framebuffer renders right-side up at the top of the Switch screen. */
 #define FO4_DRAW_VS_FXP_OFFSET 0xBBED40u
 #define FO4_DRAW_PS_FXP_OFFSET 0xBC0D44u
 #define FO4_DRAW_TEX_DIM 32u
 
 static const float g_draw_quad[6][6] = {
-    { -0.8f, -0.8f, 0.5f, 1.0f, 0.0f, 0.0f },
-    {  0.8f, -0.8f, 0.5f, 1.0f, 1.0f, 0.0f },
-    {  0.8f,  0.8f, 0.5f, 1.0f, 1.0f, 1.0f },
-    { -0.8f, -0.8f, 0.5f, 1.0f, 0.0f, 0.0f },
-    {  0.8f,  0.8f, 0.5f, 1.0f, 1.0f, 1.0f },
-    { -0.8f,  0.8f, 0.5f, 1.0f, 0.0f, 1.0f },
+    { -1.0f, -1.0f, 0.5f, 1.0f, 0.0f, 1.0f },
+    {  1.0f, -1.0f, 0.5f, 1.0f, 1.0f, 1.0f },
+    {  1.0f,  1.0f, 0.5f, 1.0f, 1.0f, 0.0f },
+    { -1.0f, -1.0f, 0.5f, 1.0f, 0.0f, 1.0f },
+    {  1.0f,  1.0f, 0.5f, 1.0f, 1.0f, 0.0f },
+    { -1.0f,  1.0f, 0.5f, 1.0f, 0.0f, 0.0f },
 };
 
 int main(int argc, char** argv) {
@@ -71,12 +71,18 @@ int main(int argc, char** argv) {
     (void)argv;
 
     fo4_rhi_buffer draw_vb = {0};
+    fo4_rhi_buffer menu_staging = {0};
     fo4_rhi_texture draw_tex = {0};
     fo4_rhi_shader draw_vs = {0};
     fo4_rhi_shader draw_ps = {0};
     int draw_ready = 0;
     uint64_t draw_ok_frames = 0;
     uint64_t draw_fail_frames = 0;
+    fo4_menu_data menu_data;
+    memset(&menu_data, 0, sizeof(menu_data));
+    fo4_menu_state menu_state;
+    fo4_menu_init(&menu_state);
+    uint32_t* menu_fb = NULL;
 
     fo4_i64_t qpf = 0, t_start = 0;
     fo4_qpf(&qpf);
@@ -147,6 +153,9 @@ int main(int argc, char** argv) {
                  "[DAT] ok=%zu missing=%zu total=%zu\n",
                  dat_ok, dat_miss, fo4_dat_binding_count);
         log_line(logh, line);
+        menu_data.pe_ok = 1;
+        menu_data.dat_ok = (uint32_t)dat_ok;
+        menu_data.dat_total = (uint32_t)fo4_dat_binding_count;
 
         /* ---- p080 Stage 4: real BA2/ESM SD archive probe (2 GiB RAM budget) ---- */
         {
@@ -168,6 +177,8 @@ int main(int argc, char** argv) {
                      sh_rc, sh_rc == 0 ? sh_arc.file_count : 0u, fxp_idx,
                      (unsigned long long)(total_ram / 1024ULL));
             log_line(logh, line);
+            menu_data.esm_mb = (uint32_t)(esm.file_size / (1024ULL * 1024ULL));
+            menu_data.iface_files = (if_rc == 0) ? iface_arc.file_count : 0u;
             if (if_rc == 0 && mm_idx >= 0) {
                 uint8_t* mm_buf = NULL;
                 size_t mm_read = 0u;
@@ -225,6 +236,23 @@ int main(int argc, char** argv) {
                                  si.symbol_saved > 0u ? si.symbols[0].name : "",
                                  si.import_count, si.import_url, si.export_count);
                         log_line(logh, swf_line);
+                        menu_data.swf_fws_len = (uint32_t)fws_len;
+                        menu_data.swf_tags = si.tag_count;
+                        menu_data.swf_abc_bytes = si.abc_bytes;
+                        menu_data.swf_syms = si.symbol_count;
+                        menu_data.swf_sprites = si.sprite_tags;
+                        menu_data.swf_shapes = si.shape_tags;
+                        menu_data.swf_texts = si.text_tags;
+                        if (si.symbol_saved > 0u) {
+                            snprintf(menu_data.sym0_name, sizeof(menu_data.sym0_name), "%.47s", si.symbols[0].name);
+                        }
+                        snprintf(menu_data.import_url, sizeof(menu_data.import_url), "%.47s", si.import_url);
+                        menu_data.sym_preview_count = 0u;
+                        for (uint32_t sk = 0u; sk < si.symbol_saved && sk < 4u; ++sk) {
+                            snprintf(menu_data.sym_preview[sk], sizeof(menu_data.sym_preview[sk]),
+                                     "%u: %.30s", (unsigned)si.symbols[sk].char_id, si.symbols[sk].name);
+                            menu_data.sym_preview_count++;
+                        }
                         free(fws);
                     } else {
                         snprintf(line, sizeof(line), "[SWF-INFLATE] rc=%d\n", inf_rc);
@@ -303,6 +331,8 @@ int main(int argc, char** argv) {
                          "[SWF-FONTS] hits=%u first_idx=%d rc=%d inf_rc=%d parse_rc=%d fws_len=%zu tags=%u fnt=%u names=%s\n",
                          font_hits, first_font_swf, f_rc, f_inf_rc, f_p_rc, f_fws_len, f_tags, f_fnt, font_list);
                 log_line(logh, fline);
+                menu_data.font_hits = font_hits;
+                menu_data.font_fnt = f_fnt;
             }
             if (if_rc == 0) fo4_ba2_close(&iface_arc);
             if (sh_rc == 0) fo4_ba2_close(&sh_arc);
@@ -327,11 +357,15 @@ int main(int argc, char** argv) {
                      "[BOOT-DAT] ok=%zu missing=%zu total=%zu\n",
                      bdat_ok, bdat_miss, fo4_boot_dat_total());
             log_line(logh, line);
+            menu_data.boot_dat_ok = (uint32_t)bdat_ok;
+            menu_data.boot_dat_total = (uint32_t)fo4_boot_dat_total();
         }
         int rx_rc = fo4_pe_exec_make_executable(&boot_img);
         if (rx_rc == 0) {
             size_t bound = fo4_boot_iat_bind_all(&boot_img);
             size_t total_slots = fo4_boot_iat_slot_count();
+            menu_data.iat_bound = (uint32_t)bound;
+            menu_data.iat_total = (uint32_t)total_slots;
             typedef int32_t (*pfn_coinit_t)(void*);
             typedef void*   (*pfn_findw_t)(const char*, const char*);
             typedef void*   (*pfn_getaw_t)(void);
@@ -478,29 +512,15 @@ int main(int argc, char** argv) {
             fo4_shader_pack_free(&pack);
         }
         vbuf_rc = fo4_rhi_create_buffer(rhi, sizeof(g_draw_quad), g_draw_quad, &draw_vb);
-        tex_rc = fo4_rhi_create_texture_2d(rhi, FO4_DRAW_TEX_DIM, FO4_DRAW_TEX_DIM, 1u, FO4_RHI_FMT_RGBA8_UNORM, &draw_tex);
-        if (tex_rc == 0) {
-            uint32_t rgba8[FO4_DRAW_TEX_DIM * FO4_DRAW_TEX_DIM];
-            for (uint32_t y = 0u; y < FO4_DRAW_TEX_DIM; ++y) {
-                for (uint32_t x = 0u; x < FO4_DRAW_TEX_DIM; ++x) {
-                    const uint32_t qx = x / (FO4_DRAW_TEX_DIM / 2u);
-                    const uint32_t qy = y / (FO4_DRAW_TEX_DIM / 2u);
-                    uint32_t argb = 0xFF000000u; /* opaque black */
-                    if (x < 2u || y < 2u || x >= FO4_DRAW_TEX_DIM - 2u || y >= FO4_DRAW_TEX_DIM - 2u) {
-                        argb = 0xFFFFFFFFu; /* white border */
-                    } else if (qx == 0u && qy == 0u) {
-                        argb = 0xFF0000FFu; /* red */
-                    } else if (qx == 1u && qy == 0u) {
-                        argb = 0xFF00FF00u; /* green */
-                    } else if (qx == 0u && qy == 1u) {
-                        argb = 0xFFFF0000u; /* blue */
-                    } else {
-                        argb = 0xFF00FFFFu; /* yellow */
-                    }
-                    rgba8[y * FO4_DRAW_TEX_DIM + x] = argb;
-                }
-            }
-            upload_rc = fo4_rhi_upload_texture_rgba8(rhi, &draw_tex, rgba8, FO4_DRAW_TEX_DIM * 4u);
+        menu_data.shader_count = pack_count;
+        menu_fb = (uint32_t*)calloc((size_t)FO4_MENU_W * FO4_MENU_H, sizeof(uint32_t));
+        tex_rc = fo4_rhi_create_texture_2d(rhi, FO4_MENU_W, FO4_MENU_H, 1u, FO4_RHI_FMT_RGBA8_UNORM, &draw_tex);
+        if (tex_rc == 0 && menu_fb) {
+            fo4_menu_render(menu_fb, FO4_MENU_W, FO4_MENU_H, &menu_state, &menu_data);
+            int stg_rc = fo4_rhi_create_buffer(rhi, (uint64_t)FO4_MENU_W * FO4_MENU_H * 4u, NULL, &menu_staging);
+            upload_rc = (stg_rc == 0)
+                ? fo4_rhi_update_texture_rgba8(rhi, &draw_tex, &menu_staging, menu_fb, FO4_MENU_W * 4u)
+                : stg_rc;
             imgdesc_rc = fo4_rhi_image_descriptor_initialize(rhi, 0u, &draw_tex);
             fo4_rhi_sampler_desc sdesc;
             fo4_rhi_sampler_desc_defaults(&sdesc);
@@ -618,9 +638,17 @@ int main(int argc, char** argv) {
         fo4_xinput_state xst;
         int first_draw_logged = 0;
         while (appletMainLoop()) {
-            if (fo4_xinput_get_state(0u, &xst) == FO4_ERROR_SUCCESS &&
-                (xst.Gamepad.wButtons & FO4_XINPUT_GAMEPAD_START)) {
-                break;
+            if (fo4_xinput_get_state(0u, &xst) == FO4_ERROR_SUCCESS) {
+                fo4_menu_update(&menu_state, xst.Gamepad.wButtons, xst.Gamepad.sThumbLY);
+                if (menu_state.want_exit) {
+                    break;
+                }
+            } else {
+                fo4_menu_update(&menu_state, 0u, 0);
+            }
+            if (draw_ready && menu_fb && menu_staging.cpu_ptr) {
+                fo4_menu_render(menu_fb, FO4_MENU_W, FO4_MENU_H, &menu_state, &menu_data);
+                (void)fo4_rhi_update_texture_rgba8(rhi, &draw_tex, &menu_staging, menu_fb, FO4_MENU_W * 4u);
             }
             if (fo4_rhi_begin_frame(rhi, cr, cg, cb, 1.0f) == 0) {
                 if (draw_ready) {
@@ -674,6 +702,7 @@ int main(int argc, char** argv) {
         fo4_rhi_shutdown(rhi);
     }
 
+    free(menu_fb);
     if (pe_rc == 0) {
         fo4_pe_free(&pe);
     }

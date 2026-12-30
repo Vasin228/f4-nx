@@ -243,6 +243,52 @@ int fo4_rhi_upload_texture_rgba8(fo4_rhi_context* ctx, fo4_rhi_texture* tex, con
     return 0;
 }
 
+int fo4_rhi_update_texture_rgba8(fo4_rhi_context* ctx, const fo4_rhi_texture* tex, const fo4_rhi_buffer* staging, const void* pixels, uint32_t row_pitch_bytes) {
+    if (!ctx || !tex || !staging || !pixels || tex->width == 0u || tex->height == 0u ||
+        tex->format != FO4_RHI_FMT_RGBA8_UNORM) {
+        return -1;
+    }
+    const uint32_t min_pitch = tex->width * 4u;
+    if (row_pitch_bytes == 0u) row_pitch_bytes = min_pitch;
+    if (row_pitch_bytes < min_pitch) return -2;
+    if ((tex->usage_flags & FO4_RHI_TEX_USAGE_SAMPLED) == 0u) return -3;
+    const uint64_t total = (uint64_t)row_pitch_bytes * (uint64_t)tex->height;
+    if (staging->size < total || !staging->cpu_ptr) return -4;
+#if defined(__SWITCH__)
+    if (row_pitch_bytes == min_pitch) {
+        memcpy(staging->cpu_ptr, pixels, (size_t)total);
+    } else {
+        const uint8_t* src = (const uint8_t*)pixels;
+        uint8_t* dst = (uint8_t*)staging->cpu_ptr;
+        for (uint32_t y = 0u; y < tex->height; ++y) {
+            memcpy(dst + (size_t)y * row_pitch_bytes, src + (size_t)y * row_pitch_bytes, min_pitch);
+        }
+    }
+    DkImageView view;
+    dkImageViewDefaults(&view, (const DkImage*)tex->dk_image);
+    DkCopyBuf copy_src = { staging->gpu_addr, 0u, 0u };
+    DkImageRect copy_dst = { 0u, 0u, 0u, tex->width, tex->height, 1u };
+    const int own_list = !ctx->frame_open;
+    if (own_list) {
+        dkCmdBufClear(ctx->cmd_buf);
+        dkCmdBufAddMemory(ctx->cmd_buf, ctx->cmd_mem, 0, ctx->cfg.cmd_mem_bytes);
+    }
+    dkCmdBufCopyBufferToImage(ctx->cmd_buf, &copy_src, &view, &copy_dst, 0u);
+    dkCmdBufBarrier(ctx->cmd_buf, DkBarrier_Full, DkInvalidateFlags_Image);
+    if (own_list) {
+        DkCmdList list = dkCmdBufFinishList(ctx->cmd_buf);
+        dkQueueSubmitCommands(ctx->queue, list);
+        dkQueueFlush(ctx->queue);
+        dkQueueWaitIdle(ctx->queue);
+        dkCmdBufClear(ctx->cmd_buf);
+        dkCmdBufAddMemory(ctx->cmd_buf, ctx->cmd_mem, 0, ctx->cfg.cmd_mem_bytes);
+    }
+#else
+    (void)row_pitch_bytes;
+#endif
+    return 0;
+}
+
 int fo4_rhi_image_descriptor_initialize(fo4_rhi_context* ctx, uint32_t slot, const fo4_rhi_texture* tex) {
     if (!ctx || !tex || slot >= FO4_RHI_MAX_IMAGE_DESCRIPTORS || tex->width == 0u || tex->height == 0u) {
         return -1;

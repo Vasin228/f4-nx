@@ -41,6 +41,7 @@ SRCS=(
   "$ROOT/platform/crt_compat/fo4_crt_bridge.c"
   "$ROOT/platform/crt_compat/fo4_crt_abi.c"
   "$ROOT/platform/rhi_deko3d/fo4_rhi.c"
+  "$ROOT/platform/rhi_deko3d/fo4_menu_ui.c"
   "$ROOT/platform/rhi_deko3d/fo4_shader_pack.c"
   "$ROOT/platform/rhi_deko3d/fo4_dx11_shim.c"
   "$ROOT/build/generated/fo4_boot_iat_bind.c"

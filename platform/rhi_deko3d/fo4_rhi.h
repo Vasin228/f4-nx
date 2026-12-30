@@ -147,6 +147,7 @@ int  fo4_rhi_create_texture_2d(fo4_rhi_context* ctx, uint32_t width, uint32_t he
 int  fo4_rhi_upload_texture_rgba8(fo4_rhi_context* ctx, fo4_rhi_texture* tex, const void* pixels, uint32_t row_pitch_bytes);
 
 /* Fill image descriptor slot [0..FO4_RHI_MAX_IMAGE_DESCRIPTORS) from a texture. */
+int  fo4_rhi_update_texture_rgba8(fo4_rhi_context* ctx, const fo4_rhi_texture* tex, const fo4_rhi_buffer* staging, const void* pixels, uint32_t row_pitch_bytes);
 int  fo4_rhi_image_descriptor_initialize(fo4_rhi_context* ctx, uint32_t slot, const fo4_rhi_texture* tex);
 
 /* Fill default sampler description (nearest/nearest, no mip, clamp to edge). */
