@@ -10,3 +10,13 @@
 #ifndef SO_REUSEADDR
 #define SO_REUSEADDR 0x0004
 #endif
+#ifndef SOL_SOCKET
+#define SOL_SOCKET 0xffff
+#endif
+#ifdef __cplusplus
+extern "C" {
+#endif
+int setsockopt(unsigned long long s, int level, int optname, const char* optval, int optlen);
+#ifdef __cplusplus
+}
+#endif

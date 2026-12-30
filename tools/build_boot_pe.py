@@ -1163,6 +1163,12 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_141b40000_e_o2.cpp.obj",
     "src_f4staging_f4blk_141b50000_0_o2.cpp.obj",
     "src_f4staging_f4blk_1412a0000_1_o2.cpp.obj",
+    # p093 (GameInit 121/129 -> 126/129 = 97.7%!)
+    "src_f4staging_f4blk_1406a0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_140130000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_141b60000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142860000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142480000_5_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1237,6 +1243,12 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_141b50720@f4m_140d360a0@@YAXP6AXXZ@Z"] = "?FUN_141b50720@f4m_141b50720@@YAXPEAX@Z"
     overrides["?FUN_141b50730@f4m_140d360a0@@YAXP6AXXZ@Z"] = "?FUN_141b50730@f4m_141b50730@@YAXPEAX@Z"
     overrides["?FUN_141b48000@f4m_140d360a0@@YAX_N@Z"] = "?FUN_141b48000@f4m_141b48000@@YAX_N@Z"
+    # p093: final 5 GameInit units -> 126/129 (97.7%)
+    overrides["?FUN_1406a2d10@f4m_140d360a0@@YAPEAXPEAX@Z"] = "?FUN_1406a2d10@f4m_1406a2d10@@YA_K_K@Z"
+    overrides["?FUN_1401375a0@f4m_140d360a0@@YAXXZ"] = "?InitSDM@TESModelDB@f4m_1401375a0@@YAXXZ"
+    overrides["?FUN_141b62e60@f4m_140d360a0@@YAPEAXPEAXH@Z"] = "FUN_141b62e60"
+    overrides["?FUN_142860570@f4m_140d360a0@@YAX_N@Z"] = "?FUN_142860570@f4m_142860570@@YAXD@Z"
+    overrides["?FUN_142485670@f4m_140d360a0@@YAXPEAURenderer_FUN@1@@Z"] = "FUN_142485670"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []

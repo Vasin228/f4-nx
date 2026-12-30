@@ -256,11 +256,13 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
                 out.append(f'{prefix}{head}{tail} __asm__("{sym}"){semi}{eol}')
                 continue
             # Preserve C linkage on non-FUN_/DAT_ top-level declarations (e.g., Win32/CRT imports)
+            # Never prepend extern "C" to struct/class member fields!
             if (
                 ";" in line
                 and "{" not in line
                 and "}" not in line
                 and not re.match(r"^\s*(?://|/\*|#|typedef|using|struct|class|enum)", line)
+                and not re.match(r"^\s*(?:void\*|uint64_t\s*\(\*|int\s*\(\*|unsigned)", line)
                 and not line.lstrip().startswith('extern "C"')
             ):
                 stripped_l = line.lstrip()
@@ -534,6 +536,24 @@ def rewrite_bstarray_const_alloc(text: str) -> str:
     return text.replace(old, new, 1)
 
 
+def rewrite_misc_msvc_quirks(text: str) -> str:
+    """Fix small MSVC-accepted C++ idioms rejected by Clang (-fms-compatibility)."""
+    if "throw()" in text and "typedef" in text:
+        text = re.sub(
+            r"(typedef\s+[^;\n]*\([^;\n]*\)\s*)throw\s*\(\s*\)\s*;",
+            r"\1;",
+            text,
+        )
+    if "enum SeekMode" in text and "SEEK_END" in text:
+        text = text.replace("enum SeekMode", "#undef SEEK_END\nenum SeekMode", 1)
+    if "CompareExchange(const volatile unsigned int&" in text:
+        text = text.replace(
+            "CompareExchange(const volatile unsigned int& aExpected, const volatile unsigned int& aNew)",
+            "CompareExchange(unsigned int aExpected, unsigned int aNew)",
+        )
+    return text
+
+
 def prepare_file(
     src: pathlib.Path,
     dst: pathlib.Path,
@@ -550,6 +570,7 @@ def prepare_file(
         text = rewrite_m128_fields(text)
         text = rewrite_scaleform_fwd_decls(text)
         text = rewrite_missing_template_spec(text)
+        text = rewrite_misc_msvc_quirks(text)
         if is_staging:
             text = rewrite_extern_c_f4_syms(text)
             text = rewrite_interlocked_decls(text)

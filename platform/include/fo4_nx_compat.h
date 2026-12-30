@@ -322,6 +322,17 @@ template <size_t N>
 static inline int wcscat_s(wchar_t (&dest)[N], const wchar_t* src) {
     return wcscat_s(dest, N, src);
 }
+static inline int _itow_s(int value, wchar_t* buffer, size_t size_in_words, int radix) {
+    if (!buffer || size_in_words == 0u || radix != 10) return EINVAL;
+    char tmp[32];
+    int n = snprintf(tmp, sizeof(tmp), "%d", value);
+    if (n < 0 || (size_t)n >= size_in_words) {
+        buffer[0] = 0;
+        return ERANGE;
+    }
+    for (int i = 0; i <= n; ++i) buffer[i] = (wchar_t)(unsigned char)tmp[i];
+    return 0;
+}
 #endif
 
 #endif
