@@ -55,6 +55,18 @@
 | Part 44 | `p044-plus110-obj-25236` | Verified & Pushed | Fixed split return-type `template<>` rewrite (`155x -> 114x`), `BSTArrayBase::AddUninitialized` const `IAllocatorFunctor&` (`55x -> 0`), and staging `TlsGetValue(unsigned long)` (`19x -> 0`); **rebuilt `1,919` failing units in `195.3 s` -> `+110` new `.obj` (`25,236 / 27,045 = 93.3%`, `+225` in 2 passes!)**; `f4_code_FUN` **`1,278 -> 1,219` (`-118` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,686 -> 58,380`**! |
 | Part 45 | `p045-asm-label-fix-25271` | Verified & Pushed | Kept top-level `extern "C"` intact before first `namespace f4m_*` in `prepare_f4_src.py` (`asm label after first use` **`42x -> 0`**!); **rebuilt `1,809` failing units in `186.5 s` -> `+35` new `.obj` (`25,271 / 27,045 = 93.4%`, `+260` in 3 passes!)**; `f4_code_FUN` **`1,219 -> 1,216` (`-121` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,380 -> 58,340`**, `pe_data_DAT` **`15 -> 7`**! |
 | Part 46 | `p046-boot-dat-bridge-179` | Verified & Pushed | Collapsed `fo4_boot_slice.dll` data placeholders **`276 -> 185` (`-91` dupes)** via canonical `DAT_<va>` replace-in-place aliases -> **`84,992` B (`-23 KB`, `rc=0 undef=0`)**; added `tools/gen_boot_dat_loader.py` + `test_boot_dat_bind.c` -> live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=179 missing=4 total=183 (97.81%)`**, Switch **`ARM64_BOOT_DAT_BIND_CC=OK`**! |
+| Part 47 | `p047-boot-dat-switch-nro` | Built & Pushed (Switch asleep) | Linked `fo4_boot_dat_bind.c` into `build_nro.sh` + called `fo4_boot_dat_populate_from_pe()` in `main.c` (logs `[BOOT-DAT] ok=...`); rebuilt **`fo4-nx.nro` (`684,088` B, `SHA256=91E9B4A8...6099E`, `exit 0` `-Wall -Wextra -Werror`)**; one-shot deploy skipped (Switch asleep). |
+
+---
+
+## `2026-12-30` — Part 47 (`p047-boot-dat-switch-nro`): `fo4_boot_dat_bind.c` Linked Into `fo4-nx.nro`
+
+- **Changes (`platform/switch_app/build_nro.sh`, `platform/switch_app/main.c`)**:
+  - Linked `build/generated/fo4_boot_dat_bind.c` into `fo4-nx.nro`.
+  - Calls `fo4_boot_dat_populate_from_pe(&boot_img, &pe, &bdat_miss)` right after `fo4_pe_exec_load()` when `Fallout4.exe` is mapped, logging `[BOOT-DAT] ok=%zu missing=%zu total=%zu`.
+- **Build Proof (`exit 0`, `-Wall -Wextra -Werror`)**:
+  - `build/switch_app/fo4-nx.nro`: **`684,088` B**, `SHA256=91E9B4A8C16986758DA9BEDA526522E45B1C8997BF75A0505716DD1B2356099E`.
+- **Deploy**: one-shot `discover.py` returned unreachable (Switch asleep); ready to upload both `fo4-nx.nro` and `84,992` B `fo4_boot_slice.dll` when awake.
 
 ---
 

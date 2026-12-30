@@ -29,6 +29,8 @@
 
 extern const size_t fo4_dat_binding_count;
 extern size_t fo4_dat_check_all(const fo4_pe_image* pe, size_t* out_missing);
+extern size_t fo4_boot_dat_total(void);
+extern size_t fo4_boot_dat_populate_from_pe(fo4_pe_exec_image* exec, const fo4_pe_image* pe, size_t* out_missing);
 
 static uint64_t bringup_code_sentinel(uint64_t pc_va, void* user) {
     (void)user;
@@ -154,6 +156,14 @@ int main(int argc, char** argv) {
     memset(&boot_img, 0, sizeof(boot_img));
     int exec_rc = fo4_pe_exec_load("sdmc:/switch/fo4-nx/fo4_boot_slice.dll", &boot_img);
     if (exec_rc == 0) {
+        if (pe_rc == 0) {
+            size_t bdat_miss = 0;
+            size_t bdat_ok = fo4_boot_dat_populate_from_pe(&boot_img, &pe, &bdat_miss);
+            snprintf(line, sizeof(line),
+                     "[BOOT-DAT] ok=%zu missing=%zu total=%zu\n",
+                     bdat_ok, bdat_miss, fo4_boot_dat_total());
+            log_line(logh, line);
+        }
         int rx_rc = fo4_pe_exec_make_executable(&boot_img);
         if (rx_rc == 0) {
             size_t bound = fo4_boot_iat_bind_all(&boot_img);
