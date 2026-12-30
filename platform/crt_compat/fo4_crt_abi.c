@@ -54,6 +54,15 @@ int sprintf_s(char* buf, size_t buf_sz, const char* fmt, ...) {
     va_end(ap);
     return r;
 }
+#if defined(_WIN32)
+int sprintf(char* buf, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = fo4_vsnprintf_s(buf, 4096u, (size_t)-1, fmt, ap);
+    va_end(ap);
+    return r;
+}
+#endif
 int vsprintf_s(char* buf, size_t buf_sz, const char* fmt, va_list ap) { return fo4_vsprintf_s(buf, buf_sz, fmt, ap); }
 
 /* ---- time.h family ---- */

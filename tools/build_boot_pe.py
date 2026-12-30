@@ -85,6 +85,7 @@ def build_aliases() -> tuple[int, int]:
             if line.startswith("/alternatename:") and "=" in line:
                 lhs, rhs = line[len("/alternatename:"):].split("=", 1)
                 overrides[lhs] = rhs
+    overrides["?FormatTextBuffer@f4m_140d3ec60@@YAHPEAD_KPEBDZZ"] = "sprintf_s"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []

@@ -46,6 +46,9 @@ struct fo4_dx11_object {
 };
 
 static fo4_dx11_vtable g_shim_vtable;
+static fo4_dx11_vtable g_swapchain_vtable;
+static fo4_dx11_vtable g_device_vtable;
+static fo4_dx11_vtable g_context_vtable;
 static fo4_dx11_object g_swapchain_obj;
 static fo4_dx11_object g_device_obj;
 static fo4_dx11_object g_context_obj;
@@ -53,8 +56,21 @@ static fo4_dx11_object g_factory_obj;
 static int g_shim_objects_ready;
 static int g_factory_created;
 static fo4_rhi_context* g_shim_rhi;
+static int g_shim_owns_rhi;
 static uint32_t g_shim_width;
 static uint32_t g_shim_height;
+static uint32_t g_stat_buffers;
+static uint32_t g_stat_clears;
+static uint32_t g_stat_presents;
+
+#define FO4_DX11_MAX_BUFFERS 64u
+#define FO4_DX11_OBJ_BUFFER  5u
+typedef struct fo4_dx11_buffer_obj {
+    fo4_dx11_object base;
+    fo4_rhi_buffer  rhi_buf;
+    uint32_t        in_use;
+} fo4_dx11_buffer_obj;
+static fo4_dx11_buffer_obj g_dx11_buffers[FO4_DX11_MAX_BUFFERS];
 
 static int32_t FO4_DX11_API fo4_dx11_query_interface(void* self, const void* riid, void** out) {
     fo4_dx11_object* obj = (fo4_dx11_object*)self;
@@ -91,6 +107,67 @@ static int32_t FO4_DX11_API fo4_dx11_stub(void* self) {
     return FO4_DX11_E_NOTIMPL;
 }
 
+/* IDXGISwapChain::Present (vtable slot 8 -> stubs[5]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_present(void* self, uint32_t sync_interval, uint32_t flags) {
+    (void)self;
+    (void)sync_interval;
+    (void)flags;
+    if (!g_shim_rhi) return FO4_DX11_E_FAIL;
+    int rc = fo4_rhi_end_frame(g_shim_rhi);
+    if (rc == 0) g_stat_presents++;
+    return (rc == 0) ? FO4_DX11_S_OK : FO4_DX11_E_FAIL;
+}
+
+/* ID3D11Device::CreateBuffer (vtable slot 3 -> stubs[0]) */
+static int32_t FO4_DX11_API fo4_dx11_device_create_buffer(
+    void* self, const void* desc, const void* initial_data, void** out_buffer) {
+    (void)self;
+    if (!desc || !out_buffer) return FO4_DX11_E_POINTER;
+    if (!g_shim_rhi) return FO4_DX11_E_FAIL;
+
+    /* D3D11_BUFFER_DESC starts with UINT ByteWidth. */
+    uint32_t byte_width = 0u;
+    fo4_dx11_copy_bytes(&byte_width, desc, sizeof(byte_width));
+    if (byte_width == 0u) return FO4_DX11_E_INVALIDARG;
+
+    /* D3D11_SUBRESOURCE_DATA starts with const void* pSysMem. */
+    const void* init_ptr = NULL;
+    if (initial_data) {
+        fo4_dx11_copy_bytes(&init_ptr, initial_data, (uint32_t)sizeof(init_ptr));
+    }
+
+    fo4_dx11_buffer_obj* slot = NULL;
+    for (uint32_t i = 0u; i < FO4_DX11_MAX_BUFFERS; ++i) {
+        if (!g_dx11_buffers[i].in_use) {
+            slot = &g_dx11_buffers[i];
+            break;
+        }
+    }
+    if (!slot) return FO4_DX11_E_FAIL;
+
+    fo4_dx11_zero_bytes(slot, (uint32_t)sizeof(*slot));
+    int rc = fo4_rhi_create_buffer(g_shim_rhi, (uint64_t)byte_width, init_ptr, &slot->rhi_buf);
+    if (rc != 0) return FO4_DX11_E_FAIL;
+
+    slot->base.vtable = &g_shim_vtable;
+    slot->base.refcount = 1u;
+    slot->base.kind = FO4_DX11_OBJ_BUFFER;
+    slot->in_use = 1u;
+    *out_buffer = &slot->base;
+    g_stat_buffers++;
+    return FO4_DX11_S_OK;
+}
+
+/* ID3D11DeviceContext::ClearRenderTargetView (vtable slot 50 -> stubs[47]) */
+static void FO4_DX11_API fo4_dx11_ctx_clear_rtv(void* self, void* rtv, const float color_rgba[4]) {
+    (void)self;
+    (void)rtv;
+    if (!g_shim_rhi || !color_rgba) return;
+    if (fo4_rhi_begin_frame(g_shim_rhi, color_rgba[0], color_rgba[1], color_rgba[2], color_rgba[3]) == 0) {
+        g_stat_clears++;
+    }
+}
+
 static void fo4_dx11_objects_init(void) {
     if (g_shim_objects_ready) {
         return;
@@ -101,10 +178,19 @@ static void fo4_dx11_objects_init(void) {
     for (uint32_t i = 0u; i < FO4_DX11_STUB_SLOTS; ++i) {
         g_shim_vtable.stubs[i] = fo4_dx11_stub;
     }
+    fo4_dx11_copy_bytes(&g_swapchain_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
+    fo4_dx11_copy_bytes(&g_device_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
+    fo4_dx11_copy_bytes(&g_context_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
+
+    g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
+    g_device_vtable.stubs[0]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_buffer;
+    g_context_vtable.stubs[47]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_rtv;
+
     fo4_dx11_object* objs[4] = { &g_swapchain_obj, &g_device_obj, &g_context_obj, &g_factory_obj };
+    const fo4_dx11_vtable* vtbls[4] = { &g_swapchain_vtable, &g_device_vtable, &g_context_vtable, &g_shim_vtable };
     const uint32_t kinds[4] = { FO4_DX11_OBJ_SWAPCHAIN, FO4_DX11_OBJ_DEVICE, FO4_DX11_OBJ_CONTEXT, FO4_DX11_OBJ_FACTORY };
     for (uint32_t i = 0u; i < 4u; ++i) {
-        objs[i]->vtable = &g_shim_vtable;
+        objs[i]->vtable = vtbls[i];
         objs[i]->refcount = 1u;
         objs[i]->kind = kinds[i];
     }
@@ -159,6 +245,7 @@ int32_t FO4_DX11_API D3D11CreateDeviceAndSwapChain(
             return FO4_DX11_E_FAIL;
         }
         g_shim_rhi = ctx;
+        g_shim_owns_rhi = 1;
         g_shim_width = width;
         g_shim_height = height;
     }
@@ -191,6 +278,20 @@ fo4_rhi_context* fo4_dx11_shim_get_rhi(void) {
     return g_shim_rhi;
 }
 
+void fo4_dx11_shim_attach_rhi(fo4_rhi_context* ctx, uint32_t width, uint32_t height) {
+    fo4_dx11_objects_init();
+    g_shim_rhi = ctx;
+    g_shim_owns_rhi = 0;
+    g_shim_width = width;
+    g_shim_height = height;
+}
+
+void fo4_dx11_shim_get_stats(uint32_t* out_buffers, uint32_t* out_clears, uint32_t* out_presents) {
+    if (out_buffers) *out_buffers = g_stat_buffers;
+    if (out_clears) *out_clears = g_stat_clears;
+    if (out_presents) *out_presents = g_stat_presents;
+}
+
 int fo4_dx11_shim_get_swap_size(uint32_t* out_width, uint32_t* out_height) {
     if (!g_shim_rhi || !out_width || !out_height) {
         return -1;
@@ -201,11 +302,15 @@ int fo4_dx11_shim_get_swap_size(uint32_t* out_width, uint32_t* out_height) {
 }
 
 int fo4_dx11_shim_shutdown(void) {
-    if (g_shim_rhi) {
+    if (g_shim_rhi && g_shim_owns_rhi) {
         fo4_rhi_shutdown(g_shim_rhi);
-        g_shim_rhi = NULL;
     }
+    g_shim_rhi = NULL;
+    g_shim_owns_rhi = 0;
     g_shim_width = 0u;
     g_shim_height = 0u;
+    g_stat_buffers = 0u;
+    g_stat_clears = 0u;
+    g_stat_presents = 0u;
     return 0;
 }

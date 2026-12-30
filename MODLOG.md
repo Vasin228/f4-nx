@@ -63,6 +63,20 @@
 | Part 51b | `p051b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=250 missing=7 total=257`**, **`[PE-EXEC] OK dir64=180 text_rel=15 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0xbfadc901c`**, **`[RHI-DRAW] frames_presented=293 draw_ok_frames=293 draw_fail_frames=0 ready=1`**, `shutdown frames=293`! |
 | Part 52 | `p052-gameinit-live-step` | **Verified on HW (`p052b`)** | Added `fo4_sh_get_folder_path_a()` (`SHGetFolderPathA` -> `sdmc:/switch/fo4-nx`) + `sprintf_s` in `fo4_crt_abi.c` -> **`155` IAT slots** (`126,464` B `fo4_boot_slice.dll`, `rc=0 undef=0`, `DIR64=182`); wired live `FUN_141b41a60()` call in `main.c`; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=481E26E9...8AFA`)**! |
 | Part 52b | `p052b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[GAMEINIT-LIVE] fun_141b41a60_ok=1`**, **`[BOOT-DAT] ok=250/257`**, **`[PE-EXEC] OK dir64=182 text_rel=16 bound=155/155 co_init=0 find_win=0x0 active_hwnd=0x78291b01c`**, **`[RHI-DRAW] frames_presented=65 draw_ok_frames=65 draw_fail_frames=0 ready=1`**, `shutdown frames=65`! |
+| Part 53 | `p053-big-nro-dx11-gameinit` | Built & Deployed | Wired `FormatTextBuffer` -> `sprintf_s` + COFF `sprintf` (`0` traps in `FUN_1401cea50` & `FUN_140d3ec60`!) -> **`158` IAT slots** (`127,488` B `fo4_boot_slice.dll`); split `fo4_dx11_shim` COM vtables with live **`Present` / `CreateBuffer` / `ClearRenderTargetView`** -> `fo4_rhi`; rebuilt **`fo4-nx.nro` (`692,280` B, `SHA256=F1AE2947...D430`)** testing ALL in one run! |
+
+---
+
+## `2026-12-30` — Part 53 (`p053-big-nro-dx11-gameinit`): Combined Switch NRO — `FUN_1401cea50` + `FUN_140d3ec60` + Live D3D11→`deko3d`
+
+- **Boot PE (`tools/build_boot_pe.py`, `platform/crt_compat/fo4_crt_abi.c`)**:
+  - Replace-in-place override `?FormatTextBuffer@f4m_140d3ec60@@YAHPEAD_KPEBDZZ=sprintf_s` + COFF `sprintf` -> `fo4_vsnprintf_s`.
+  - Disassembly verified **`0` `brk #0xf04` traps** inside both `FUN_1401cea50` and `FUN_140d3ec60`.
+  - `build/p032/fo4_boot_slice.dll`: **`127,488` B**, **`rc=0 undef=0`**, **`158` IAT slots**, `DIR64=185`.
+- **D3D11→`deko3d` Live COM Vtables (`platform/rhi_deko3d/fo4_dx11_shim.{h,c}`)**:
+  - Split into distinct `swapchain` / `device` / `context` / `factory` vtables with real **`IDXGISwapChain::Present` (`fo4_rhi_end_frame`)**, **`ID3D11Device::CreateBuffer` (`fo4_rhi_create_buffer`, `64`-slot pool)**, and **`ID3D11DeviceContext::ClearRenderTargetView` (`fo4_rhi_begin_frame`)**, plus `fo4_dx11_shim_attach_rhi()` & `fo4_dx11_shim_get_stats()`.
+- **Combined `main.c` Run**: tests `FUN_141b41a60()` + `FUN_1401cea50()` + `FUN_140d3ec60(save_path)` (`[GAMEINIT-LIVE]`), `D3D11CreateDeviceAndSwapChain` -> `CreateBuffer` (`[DX11-LIVE]`), `[BOOT-DAT] ok=250/257`, `bound=158/158`, and real Maxwell `.dksh` shader draws.
+- **Build Proof (`exit 0`, `-Wall -Wextra -Werror`)**: `build/switch_app/fo4-nx.nro` **`692,280` B**, `SHA256=F1AE29470DE026F3FF601703CE1495835343C1DDB77FCAE3DA76451A9991D430`.
 
 ---
 

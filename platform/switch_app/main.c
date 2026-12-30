@@ -19,6 +19,7 @@
 #include "../pe_loader/fo4_boot_iat.h"
 #include "../pe_loader/fo4_pe_exec.h"
 #include "../pe_loader/fo4_pe_loader.h"
+#include "../rhi_deko3d/fo4_dx11_shim.h"
 #include "../rhi_deko3d/fo4_rhi.h"
 #include "../rhi_deko3d/fo4_shader_pack.h"
 #include "../win32_compat/fo4_input_time.h"
@@ -182,15 +183,31 @@ int main(int argc, char** argv) {
                 if (fn_fw) r_fw = fn_fw("Fallout4", "Fallout4");
                 if (fn_aw) r_aw = fn_aw();
 
-                /* p052: live calls into REAL compiled Fallout 4 GameInit functions! */
+                /* p052/p053: live calls into REAL compiled Fallout 4 GameInit functions! */
                 typedef void (*pfn_void_t)(void);
-                pfn_void_t fn_nop = (pfn_void_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_FUN_141B41A60_RVA);
-                int gi_nop_ok = 0;
+                typedef void (*pfn_str_t)(char*);
+                pfn_void_t fn_nop  = (pfn_void_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_FUN_141B41A60_RVA);
+                pfn_void_t fn_user = (pfn_void_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_FUN_1401CEA50_RVA);
+                pfn_str_t  fn_path = (pfn_str_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_FUN_140D3EC60_RVA);
+                int gi_nop_ok = 0, gi_user_ok = 0, gi_path_ok = 0;
+                char gi_save_path[260];
+                memset(gi_save_path, 0, sizeof(gi_save_path));
                 if (fn_nop && FO4_BOOT_FUN_141B41A60_RVA != 0u) {
                     fn_nop();
                     gi_nop_ok = 1;
                 }
-                snprintf(line, sizeof(line), "[GAMEINIT-LIVE] fun_141b41a60_ok=%d\n", gi_nop_ok);
+                if (fn_user && FO4_BOOT_FUN_1401CEA50_RVA != 0u) {
+                    fn_user();
+                    gi_user_ok = 1;
+                }
+                if (fn_path && FO4_BOOT_FUN_140D3EC60_RVA != 0u) {
+                    fn_path(gi_save_path);
+                    gi_save_path[sizeof(gi_save_path) - 1u] = '\0';
+                    gi_path_ok = 1;
+                }
+                snprintf(line, sizeof(line),
+                         "[GAMEINIT-LIVE] fun_141b41a60_ok=%d fun_1401cea50_ok=%d fun_140d3ec60_ok=%d save_path=\"%s\"\n",
+                         gi_nop_ok, gi_user_ok, gi_path_ok, gi_save_path);
                 log_line(logh, line);
             }
             snprintf(line, sizeof(line),
@@ -237,6 +254,32 @@ int main(int argc, char** argv) {
                  rhi_rc, b_rc, t_rc,
                  (unsigned long long)tex.size,
                  (unsigned long long)st0.gpu_pool_used);
+        log_line(logh, line);
+
+        /* ---- p053: live D3D11 COM vtable -> deko3d CreateBuffer round-trip ---- */
+        fo4_dx11_shim_attach_rhi(rhi, FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H);
+        void* dx_sc = NULL;
+        void* dx_dev = NULL;
+        void* dx_ctx = NULL;
+        uint32_t dx_fl = 0u;
+        uint32_t dx_sc_desc[2] = { FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H };
+        int32_t dx_dev_rc = D3D11CreateDeviceAndSwapChain(
+            NULL, 1u, NULL, 0u, NULL, 0u, 7u, dx_sc_desc, &dx_sc, &dx_dev, &dx_fl, &dx_ctx);
+        int32_t dx_buf_rc = -1;
+        void* dx_buf = NULL;
+        if (dx_dev_rc == 0 && dx_dev) {
+            typedef int32_t (*pfn_create_buf_t)(void*, const void*, const void*, void**);
+            void** vtbl = *(void***)dx_dev;
+            pfn_create_buf_t fn_cb = (pfn_create_buf_t)(uintptr_t)vtbl[3];
+            uint32_t bdesc[6] = { 64u, 0u, 0u, 0u, 0u, 0u };
+            struct { const void* pSysMem; uint32_t pitch; uint32_t slice; } sdata = { quad_verts, 0u, 0u };
+            dx_buf_rc = fn_cb(dx_dev, bdesc, &sdata, &dx_buf);
+        }
+        uint32_t st_bufs = 0u, st_clears = 0u, st_pres = 0u;
+        fo4_dx11_shim_get_stats(&st_bufs, &st_clears, &st_pres);
+        snprintf(line, sizeof(line),
+                 "[DX11-LIVE] dev_rc=%d fl=0x%x buf_rc=%d buf=%p buffers=%u clears=%u presents=%u\n",
+                 (int)dx_dev_rc, (unsigned)dx_fl, (int)dx_buf_rc, dx_buf, st_bufs, st_clears, st_pres);
         log_line(logh, line);
 
         /* ---- p031: F4SH pack -> shaders, RGBA8 texture, descriptors ---- */

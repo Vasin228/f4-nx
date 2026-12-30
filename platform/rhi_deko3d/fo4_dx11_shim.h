@@ -49,7 +49,9 @@ int32_t FO4_DX11_API CreateDXGIFactory(const void* riid, void** out_factory);
 
 /* Shim-owned helpers (not Win32 exports). */
 fo4_rhi_context* fo4_dx11_shim_get_rhi(void);
+void fo4_dx11_shim_attach_rhi(fo4_rhi_context* ctx, uint32_t width, uint32_t height);
 int fo4_dx11_shim_get_swap_size(uint32_t* out_width, uint32_t* out_height);
+void fo4_dx11_shim_get_stats(uint32_t* out_buffers, uint32_t* out_clears, uint32_t* out_presents);
 int fo4_dx11_shim_shutdown(void);
 
 #ifdef __cplusplus
