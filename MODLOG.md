@@ -54,6 +54,23 @@
 | Part 43 | `p043-plus115-obj-25126` | Verified & Pushed | Added `platform/include/new.h` (`-25`), `std::_Xbad_function_call` (`-20`), `__RTDynamicCast` decl (`-19`), and `[...]` indexing in `M128_FIELD_RE` (`-45`); **rebuilt `2,034` failing units in `224.9 s` -> `+115` new `.obj` (`25,126 / 27,045 = 92.9%`!)**; `f4_code_FUN` dropped **`1,337 -> 1,278 (-59)`**; all 4 errors gone from top-10! |
 | Part 44 | `p044-plus110-obj-25236` | Verified & Pushed | Fixed split return-type `template<>` rewrite (`155x -> 114x`), `BSTArrayBase::AddUninitialized` const `IAllocatorFunctor&` (`55x -> 0`), and staging `TlsGetValue(unsigned long)` (`19x -> 0`); **rebuilt `1,919` failing units in `195.3 s` -> `+110` new `.obj` (`25,236 / 27,045 = 93.3%`, `+225` in 2 passes!)**; `f4_code_FUN` **`1,278 -> 1,219` (`-118` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,686 -> 58,380`**! |
 | Part 45 | `p045-asm-label-fix-25271` | Verified & Pushed | Kept top-level `extern "C"` intact before first `namespace f4m_*` in `prepare_f4_src.py` (`asm label after first use` **`42x -> 0`**!); **rebuilt `1,809` failing units in `186.5 s` -> `+35` new `.obj` (`25,271 / 27,045 = 93.4%`, `+260` in 3 passes!)**; `f4_code_FUN` **`1,219 -> 1,216` (`-121` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,380 -> 58,340`**, `pe_data_DAT` **`15 -> 7`**! |
+| Part 46 | `p046-boot-dat-bridge-179` | Verified & Pushed | Collapsed `fo4_boot_slice.dll` data placeholders **`276 -> 185` (`-91` dupes)** via canonical `DAT_<va>` replace-in-place aliases -> **`84,992` B (`-23 KB`, `rc=0 undef=0`)**; added `tools/gen_boot_dat_loader.py` + `test_boot_dat_bind.c` -> live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=179 missing=4 total=183 (97.81%)`**, Switch **`ARM64_BOOT_DAT_BIND_CC=OK`**! |
+
+---
+
+## `2026-12-30` — Part 46 (`p046-boot-dat-bridge-179`): Live `fo4_pe_loader` Data Bridge **`179 / 183` (`97.81%`)** for Boot PE
+
+- **Canonical `DAT_<va>` Collapse (`tools/build_boot_pe.py`)**:
+  - Loaded `build/link/data_aliases.rsp` + replace-in-place `?DAT_<va>@...=DAT_<va>` overrides in `boot_aliases.rsp`.
+  - `data_placeholders` dropped **`276 -> 185` (`-91` duplicate per-unit slots eliminated!)**.
+  - `build/p032/fo4_boot_slice.dll` shrunk **`108,032 -> 84,992` B (`-23 KB`)**, **`rc=0 undef=0`**, `relocs=[ABSOLUTE=1, DIR64=165]`.
+  - Exported exact `/map` RVAs for **`183` canonical `DAT_<va>` slots** -> `build/p032/fo4_boot_dat.json`.
+- **Live Data Binder (`tools/gen_boot_dat_loader.py`, `platform/pe_loader/test_boot_dat_bind.c`)**:
+  - Generated `build/generated/fo4_boot_dat_bind.c` (`fo4_boot_dat_populate_from_pe()`).
+  - Live host check against real `Fallout4.exe` (`1.10.163.0`) + `fo4_boot_slice.dll` (`-Wall -Wextra -Werror`):
+    - **`BOOT_DAT_LIVE: ok=179 missing=4 total=183 (97.81%)`**.
+  - Switch `devkitA64` (`-D__SWITCH__ -Wall -Wextra -Werror`): **`ARM64_BOOT_DAT_BIND_CC=OK`**.
+- **Next Step (`p047`)**: Wire `fo4_boot_dat_bind.c` into `build_nro.sh` + `main.c`, rebuild `fo4-nx.nro`, deploy both `fo4-nx.nro` + `84,992` B `fo4_boot_slice.dll`, and verify `[BOOT-DAT] ok=179/183` on live Switch hardware!
 
 ---
 
