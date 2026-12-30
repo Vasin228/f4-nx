@@ -323,6 +323,19 @@ void _CxxThrowException(void* obj, void* info) { fo4_throw_exception(obj, info);
 void __std_terminate(void) { __builtin_trap(); }
 #if defined(_WIN32)
 void exit(int code) { (void)code; __builtin_trap(); }
+int atoi(const char* s) {
+    if (!s) return 0;
+    while (*s == ' ' || *s == '\t' || *s == '\n' || *s == '\r' || *s == '\v' || *s == '\f') ++s;
+    int neg = 0;
+    if (*s == '-') { neg = 1; ++s; }
+    else if (*s == '+') { ++s; }
+    int val = 0;
+    while (*s >= '0' && *s <= '9') {
+        val = val * 10 + (*s - '0');
+        ++s;
+    }
+    return neg ? -val : val;
+}
 #endif
 
 /* Real hardware virtual counter read on AArch64 (19.2 MHz on Nintendo Switch). */

@@ -1169,6 +1169,19 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_141b60000_2_o2.cpp.obj",
     "src_f4staging_f4blk_142860000_0_o2.cpp.obj",
     "src_f4staging_f4blk_142480000_5_o2.cpp.obj",
+    # p094: 12 real cached .obj files for Main_InitGameData (9/25 -> ~22/25 = 88%!)
+    "src_f4staging_f4blk_140750000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_140760000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_140800000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140d30000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_140f40000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_140f90000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_141370000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_1424a0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_1424a0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_142530000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142530000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142530000_2_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1249,6 +1262,7 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_141b62e60@f4m_140d360a0@@YAPEAXPEAXH@Z"] = "FUN_141b62e60"
     overrides["?FUN_142860570@f4m_140d360a0@@YAX_N@Z"] = "?FUN_142860570@f4m_142860570@@YAXD@Z"
     overrides["?FUN_142485670@f4m_140d360a0@@YAXPEAURenderer_FUN@1@@Z"] = "FUN_142485670"
+    overrides["?FUN_140d3e910@f4m_140d3eff0@@YAXXZ"] = "?Main_PostInitTES@fo4_anon_f4blk_140d30000_e_o2_0@f4m_140d3e910@@YAXXZ"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
