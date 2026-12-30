@@ -67,6 +67,17 @@ static uint32_t g_stat_dsvs;
 static uint32_t g_stat_shaders;
 static uint32_t g_stat_samplers;
 static uint32_t g_stat_input_layouts;
+static uint32_t g_stat_blend_states;
+static uint32_t g_stat_ds_states;
+static uint32_t g_stat_rast_states;
+static uint32_t g_stat_queries;
+static uint32_t g_stat_maps;
+static uint32_t g_stat_updates;
+static uint32_t g_stat_cb_binds;
+static uint32_t g_stat_viewports;
+static uint32_t g_stat_scissors;
+static uint32_t g_stat_get_buffers;
+static uint32_t g_stat_resizes;
 static uint32_t g_stat_draws;
 static uint32_t g_stat_draws_indexed;
 static uint32_t g_stat_clears;
@@ -78,6 +89,7 @@ static uint32_t g_stat_presents;
 #define FO4_DX11_MAX_SHADERS  64u
 #define FO4_DX11_MAX_SAMPLERS 16u
 #define FO4_DX11_MAX_LAYOUTS  16u
+#define FO4_DX11_MAX_STATES   32u
 
 #define FO4_DX11_OBJ_BUFFER       5u
 #define FO4_DX11_OBJ_TEX2D        6u
@@ -88,6 +100,10 @@ static uint32_t g_stat_presents;
 #define FO4_DX11_OBJ_VS           11u
 #define FO4_DX11_OBJ_PS           12u
 #define FO4_DX11_OBJ_SAMPLER      13u
+#define FO4_DX11_OBJ_BLEND_STATE  14u
+#define FO4_DX11_OBJ_DS_STATE     15u
+#define FO4_DX11_OBJ_RAST_STATE   16u
+#define FO4_DX11_OBJ_QUERY        17u
 
 typedef struct fo4_dx11_buffer_obj {
     fo4_dx11_object base;
@@ -136,12 +152,18 @@ static fo4_dx11_view_obj    g_dx11_views[FO4_DX11_MAX_VIEWS];
 static fo4_dx11_shader_obj  g_dx11_shaders[FO4_DX11_MAX_SHADERS];
 static fo4_dx11_sampler_obj g_dx11_samplers[FO4_DX11_MAX_SAMPLERS];
 static fo4_dx11_layout_obj  g_dx11_layouts[FO4_DX11_MAX_LAYOUTS];
+static fo4_dx11_object      g_dx11_states[FO4_DX11_MAX_STATES];
+static uint32_t             g_dx11_state_count;
+static fo4_dx11_tex2d_obj   g_dx11_backbuffer;
 
 static const fo4_dx11_shader_obj*  g_bound_vs;
 static const fo4_dx11_shader_obj*  g_bound_ps;
 static const fo4_dx11_layout_obj*  g_bound_layout;
 static const fo4_dx11_view_obj*    g_bound_rtv;
 static const fo4_dx11_view_obj*    g_bound_dsv;
+static const fo4_dx11_object*      g_bound_blend;
+static const fo4_dx11_object*      g_bound_ds;
+static const fo4_dx11_object*      g_bound_rast;
 static uint32_t                    g_bound_topology;
 
 static int32_t FO4_DX11_API fo4_dx11_query_interface(void* self, const void* riid, void** out) {
@@ -188,6 +210,178 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_present(void* self, uint32_t sync
     int rc = fo4_rhi_end_frame(g_shim_rhi);
     if (rc == 0) g_stat_presents++;
     return (rc == 0) ? FO4_DX11_S_OK : FO4_DX11_E_FAIL;
+}
+
+/* IDXGISwapChain::GetBuffer (vtable slot 9 -> stubs[6]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_get_buffer(
+    void* self, uint32_t buffer_idx, const void* riid, void** out_surface) {
+    (void)self; (void)riid;
+    if (!out_surface) return FO4_DX11_E_POINTER;
+    if (buffer_idx != 0u) return FO4_DX11_E_INVALIDARG;
+    g_dx11_backbuffer.base.vtable = &g_shim_vtable;
+    g_dx11_backbuffer.base.refcount++;
+    g_dx11_backbuffer.base.kind = FO4_DX11_OBJ_TEX2D;
+    g_dx11_backbuffer.rhi_tex.width = g_shim_width;
+    g_dx11_backbuffer.rhi_tex.height = g_shim_height;
+    g_dx11_backbuffer.rhi_tex.mip_levels = 1u;
+    g_dx11_backbuffer.in_use = 1u;
+    *out_surface = &g_dx11_backbuffer.base;
+    g_stat_get_buffers++;
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGISwapChain::ResizeBuffers (vtable slot 13 -> stubs[10]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_resize_buffers(
+    void* self, uint32_t buf_count, uint32_t width, uint32_t height, uint32_t format, uint32_t flags) {
+    (void)self; (void)buf_count; (void)format; (void)flags;
+    if (width > 0u && width <= 8192u) g_shim_width = width;
+    if (height > 0u && height <= 8192u) g_shim_height = height;
+    g_stat_resizes++;
+    return FO4_DX11_S_OK;
+}
+
+/* Helper to allocate lightweight state/query COM objects (blend/DS/rast/query). */
+static int32_t fo4_dx11_alloc_state(uint32_t kind, const void* desc, void** out_obj) {
+    if (!desc || !out_obj) return FO4_DX11_E_POINTER;
+    if (g_dx11_state_count >= FO4_DX11_MAX_STATES) return FO4_DX11_E_FAIL;
+    fo4_dx11_object* obj = &g_dx11_states[g_dx11_state_count++];
+    obj->vtable = &g_shim_vtable;
+    obj->refcount = 1u;
+    obj->kind = kind;
+    *out_obj = obj;
+    if (kind == FO4_DX11_OBJ_BLEND_STATE) g_stat_blend_states++;
+    else if (kind == FO4_DX11_OBJ_DS_STATE) g_stat_ds_states++;
+    else if (kind == FO4_DX11_OBJ_RAST_STATE) g_stat_rast_states++;
+    else if (kind == FO4_DX11_OBJ_QUERY) g_stat_queries++;
+    return FO4_DX11_S_OK;
+}
+
+static int32_t FO4_DX11_API fo4_dx11_device_create_blend(void* self, const void* desc, void** out_obj) {
+    (void)self; return fo4_dx11_alloc_state(FO4_DX11_OBJ_BLEND_STATE, desc, out_obj);
+}
+static int32_t FO4_DX11_API fo4_dx11_device_create_ds(void* self, const void* desc, void** out_obj) {
+    (void)self; return fo4_dx11_alloc_state(FO4_DX11_OBJ_DS_STATE, desc, out_obj);
+}
+static int32_t FO4_DX11_API fo4_dx11_device_create_rast(void* self, const void* desc, void** out_obj) {
+    (void)self; return fo4_dx11_alloc_state(FO4_DX11_OBJ_RAST_STATE, desc, out_obj);
+}
+static int32_t FO4_DX11_API fo4_dx11_device_create_query(void* self, const void* desc, void** out_obj) {
+    (void)self; return fo4_dx11_alloc_state(FO4_DX11_OBJ_QUERY, desc, out_obj);
+}
+
+static void fo4_dx11_bind_cbs(fo4_rhi_shader_stage stage, uint32_t start_slot, uint32_t num_bufs, void* const* bufs) {
+    if (!g_shim_rhi || !bufs || num_bufs == 0u) return;
+    for (uint32_t i = 0u; i < num_bufs; ++i) {
+        if (!bufs[i]) continue;
+        const fo4_dx11_object* obj = (const fo4_dx11_object*)bufs[i];
+        if (obj->kind != FO4_DX11_OBJ_BUFFER) continue;
+        const fo4_dx11_buffer_obj* bo = (const fo4_dx11_buffer_obj*)obj;
+        if (fo4_rhi_bind_constant_buffer(g_shim_rhi, stage, start_slot + i, &bo->rhi_buf) == 0) {
+            g_stat_cb_binds++;
+        }
+    }
+}
+static void FO4_DX11_API fo4_dx11_ctx_vs_set_cbs(void* self, uint32_t s, uint32_t n, void* const* b) {
+    (void)self; fo4_dx11_bind_cbs(FO4_RHI_STAGE_VERT, s, n, b);
+}
+static void FO4_DX11_API fo4_dx11_ctx_ps_set_cbs(void* self, uint32_t s, uint32_t n, void* const* b) {
+    (void)self; fo4_dx11_bind_cbs(FO4_RHI_STAGE_FRAG, s, n, b);
+}
+
+typedef struct fo4_dx11_mapped_subres {
+    void*    pData;
+    uint32_t RowPitch;
+    uint32_t DepthPitch;
+} fo4_dx11_mapped_subres;
+
+/* ID3D11DeviceContext::Map (vtable slot 14 -> stubs[11]) */
+static int32_t FO4_DX11_API fo4_dx11_ctx_map(
+    void* self, void* resource, uint32_t subres, uint32_t map_type, uint32_t flags, void* out_mapped) {
+    (void)self; (void)subres; (void)map_type; (void)flags;
+    if (!resource || !out_mapped) return FO4_DX11_E_POINTER;
+    const fo4_dx11_object* obj = (const fo4_dx11_object*)resource;
+    if (obj->kind != FO4_DX11_OBJ_BUFFER) return FO4_DX11_E_NOTIMPL;
+    const fo4_dx11_buffer_obj* bo = (const fo4_dx11_buffer_obj*)obj;
+    fo4_dx11_mapped_subres m;
+    m.pData = bo->rhi_buf.cpu_ptr;
+    m.RowPitch = (uint32_t)bo->rhi_buf.size;
+    m.DepthPitch = (uint32_t)bo->rhi_buf.size;
+    fo4_dx11_copy_bytes(out_mapped, &m, (uint32_t)sizeof(m));
+    g_stat_maps++;
+    return FO4_DX11_S_OK;
+}
+
+/* ID3D11DeviceContext::Unmap (vtable slot 15 -> stubs[12]) */
+static void FO4_DX11_API fo4_dx11_ctx_unmap(void* self, void* resource, uint32_t subres) {
+    (void)self; (void)resource; (void)subres;
+}
+
+/* ID3D11DeviceContext::DrawIndexedInstanced (vtable slot 20 -> stubs[17]) */
+static void FO4_DX11_API fo4_dx11_ctx_draw_indexed_inst(
+    void* self, uint32_t idx_per_inst, uint32_t inst_count, uint32_t start_idx, int32_t base_vtx, uint32_t start_inst) {
+    (void)self; (void)start_inst;
+    if (!g_shim_rhi || idx_per_inst == 0u || inst_count == 0u) return;
+    if (fo4_rhi_draw_indexed(g_shim_rhi, idx_per_inst, start_idx, base_vtx) == 0) g_stat_draws_indexed++;
+}
+
+/* ID3D11DeviceContext::DrawInstanced (vtable slot 21 -> stubs[18]) */
+static void FO4_DX11_API fo4_dx11_ctx_draw_inst(
+    void* self, uint32_t vtx_per_inst, uint32_t inst_count, uint32_t start_vtx, uint32_t start_inst) {
+    (void)self; (void)start_inst;
+    if (!g_shim_rhi || vtx_per_inst == 0u || inst_count == 0u) return;
+    if (fo4_rhi_draw(g_shim_rhi, vtx_per_inst, start_vtx) == 0) g_stat_draws++;
+}
+
+static void FO4_DX11_API fo4_dx11_ctx_om_set_blend(void* self, void* state, const float factor[4], uint32_t mask) {
+    (void)self; (void)factor; (void)mask;
+    g_bound_blend = (const fo4_dx11_object*)state;
+}
+static void FO4_DX11_API fo4_dx11_ctx_om_set_ds(void* self, void* state, uint32_t stencil_ref) {
+    (void)self; (void)stencil_ref;
+    g_bound_ds = (const fo4_dx11_object*)state;
+}
+static void FO4_DX11_API fo4_dx11_ctx_rs_set_state(void* self, void* state) {
+    (void)self;
+    g_bound_rast = (const fo4_dx11_object*)state;
+}
+static void FO4_DX11_API fo4_dx11_ctx_rs_set_viewports(void* self, uint32_t count, const void* viewports) {
+    (void)self; (void)viewports;
+    if (count > 0u) g_stat_viewports++;
+}
+static void FO4_DX11_API fo4_dx11_ctx_rs_set_scissors(void* self, uint32_t count, const void* rects) {
+    (void)self; (void)rects;
+    if (count > 0u) g_stat_scissors++;
+}
+static void FO4_DX11_API fo4_dx11_ctx_copy_resource(void* self, void* dst_res, void* src_res) {
+    (void)self;
+    if (!dst_res || !src_res) return;
+    fo4_dx11_object* dobj = (fo4_dx11_object*)dst_res;
+    const fo4_dx11_object* sobj = (const fo4_dx11_object*)src_res;
+    if (dobj->kind == FO4_DX11_OBJ_BUFFER && sobj->kind == FO4_DX11_OBJ_BUFFER) {
+        fo4_dx11_buffer_obj* d = (fo4_dx11_buffer_obj*)dobj;
+        const fo4_dx11_buffer_obj* s = (const fo4_dx11_buffer_obj*)sobj;
+        if (d->rhi_buf.cpu_ptr && s->rhi_buf.cpu_ptr) {
+            uint64_t n = d->rhi_buf.size < s->rhi_buf.size ? d->rhi_buf.size : s->rhi_buf.size;
+            fo4_dx11_copy_bytes(d->rhi_buf.cpu_ptr, s->rhi_buf.cpu_ptr, (uint32_t)n);
+            g_stat_updates++;
+        }
+    }
+}
+static void FO4_DX11_API fo4_dx11_ctx_update_subres(
+    void* self, void* dst_res, uint32_t dst_subres, const void* dst_box,
+    const void* src_data, uint32_t src_row_pitch, uint32_t src_depth_pitch) {
+    (void)self; (void)dst_subres; (void)dst_box; (void)src_depth_pitch;
+    if (!dst_res || !src_data) return;
+    fo4_dx11_object* dobj = (fo4_dx11_object*)dst_res;
+    if (dobj->kind == FO4_DX11_OBJ_BUFFER) {
+        fo4_dx11_buffer_obj* d = (fo4_dx11_buffer_obj*)dobj;
+        if (d->rhi_buf.cpu_ptr) {
+            uint64_t n = (src_row_pitch > 0u && src_row_pitch < d->rhi_buf.size)
+                ? (uint64_t)src_row_pitch : d->rhi_buf.size;
+            fo4_dx11_copy_bytes(d->rhi_buf.cpu_ptr, src_data, (uint32_t)n);
+            g_stat_updates++;
+        }
+    }
 }
 
 /* ID3D11Device::CreateBuffer (vtable slot 3 -> stubs[0]) */
@@ -588,6 +782,8 @@ static void fo4_dx11_objects_init(void) {
     fo4_dx11_copy_bytes(&g_context_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
 
     g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
+    g_swapchain_vtable.stubs[6] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_buffer;
+    g_swapchain_vtable.stubs[10] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_buffers;
 
     g_device_vtable.stubs[0]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_buffer;
     g_device_vtable.stubs[2]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_texture2d;
@@ -597,19 +793,36 @@ static void fo4_dx11_objects_init(void) {
     g_device_vtable.stubs[8]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_input_layout;
     g_device_vtable.stubs[9]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_vs;
     g_device_vtable.stubs[12]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_ps;
+    g_device_vtable.stubs[17]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_blend;
+    g_device_vtable.stubs[18]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_ds;
+    g_device_vtable.stubs[19]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_rast;
     g_device_vtable.stubs[20]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_sampler;
+    g_device_vtable.stubs[21]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_query;
 
+    g_context_vtable.stubs[4]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_vs_set_cbs;
     g_context_vtable.stubs[5]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ps_set_srvs;
     g_context_vtable.stubs[6]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ps_set_shader;
     g_context_vtable.stubs[7]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ps_set_samplers;
     g_context_vtable.stubs[8]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_vs_set_shader;
     g_context_vtable.stubs[9]   = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw_indexed;
     g_context_vtable.stubs[10]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw;
+    g_context_vtable.stubs[11]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_map;
+    g_context_vtable.stubs[12]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_unmap;
+    g_context_vtable.stubs[13]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ps_set_cbs;
     g_context_vtable.stubs[14]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ia_set_input_layout;
     g_context_vtable.stubs[15]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ia_set_vbs;
     g_context_vtable.stubs[16]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ia_set_ib;
+    g_context_vtable.stubs[17]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw_indexed_inst;
+    g_context_vtable.stubs[18]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_draw_inst;
     g_context_vtable.stubs[21]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_ia_set_topology;
     g_context_vtable.stubs[30]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_om_set_rts;
+    g_context_vtable.stubs[32]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_om_set_blend;
+    g_context_vtable.stubs[33]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_om_set_ds;
+    g_context_vtable.stubs[40]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_rs_set_state;
+    g_context_vtable.stubs[41]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_rs_set_viewports;
+    g_context_vtable.stubs[42]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_rs_set_scissors;
+    g_context_vtable.stubs[44]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_copy_resource;
+    g_context_vtable.stubs[45]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_update_subres;
     g_context_vtable.stubs[47]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_rtv;
     g_context_vtable.stubs[50]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_dsv;
 
@@ -737,6 +950,17 @@ void fo4_dx11_shim_get_stats_v2(fo4_dx11_stats* out_stats) {
     out_stats->shaders = g_stat_shaders;
     out_stats->samplers = g_stat_samplers;
     out_stats->input_layouts = g_stat_input_layouts;
+    out_stats->blend_states = g_stat_blend_states;
+    out_stats->ds_states = g_stat_ds_states;
+    out_stats->rast_states = g_stat_rast_states;
+    out_stats->queries = g_stat_queries;
+    out_stats->maps = g_stat_maps;
+    out_stats->updates = g_stat_updates;
+    out_stats->cb_binds = g_stat_cb_binds;
+    out_stats->viewports = g_stat_viewports;
+    out_stats->scissors = g_stat_scissors;
+    out_stats->get_buffers = g_stat_get_buffers;
+    out_stats->resizes = g_stat_resizes;
     out_stats->draws = g_stat_draws;
     out_stats->draws_indexed = g_stat_draws_indexed;
     out_stats->clears = g_stat_clears;
@@ -768,6 +992,17 @@ int fo4_dx11_shim_shutdown(void) {
     g_stat_shaders = 0u;
     g_stat_samplers = 0u;
     g_stat_input_layouts = 0u;
+    g_stat_blend_states = 0u;
+    g_stat_ds_states = 0u;
+    g_stat_rast_states = 0u;
+    g_stat_queries = 0u;
+    g_stat_maps = 0u;
+    g_stat_updates = 0u;
+    g_stat_cb_binds = 0u;
+    g_stat_viewports = 0u;
+    g_stat_scissors = 0u;
+    g_stat_get_buffers = 0u;
+    g_stat_resizes = 0u;
     g_stat_draws = 0u;
     g_stat_draws_indexed = 0u;
     g_stat_clears = 0u;
@@ -777,12 +1012,18 @@ int fo4_dx11_shim_shutdown(void) {
     g_bound_layout = NULL;
     g_bound_rtv = NULL;
     g_bound_dsv = NULL;
+    g_bound_blend = NULL;
+    g_bound_ds = NULL;
+    g_bound_rast = NULL;
     g_bound_topology = 0u;
+    g_dx11_state_count = 0u;
     fo4_dx11_zero_bytes(g_dx11_buffers, (uint32_t)sizeof(g_dx11_buffers));
     fo4_dx11_zero_bytes(g_dx11_textures, (uint32_t)sizeof(g_dx11_textures));
     fo4_dx11_zero_bytes(g_dx11_views, (uint32_t)sizeof(g_dx11_views));
     fo4_dx11_zero_bytes(g_dx11_shaders, (uint32_t)sizeof(g_dx11_shaders));
     fo4_dx11_zero_bytes(g_dx11_samplers, (uint32_t)sizeof(g_dx11_samplers));
     fo4_dx11_zero_bytes(g_dx11_layouts, (uint32_t)sizeof(g_dx11_layouts));
+    fo4_dx11_zero_bytes(g_dx11_states, (uint32_t)sizeof(g_dx11_states));
+    fo4_dx11_zero_bytes(&g_dx11_backbuffer, (uint32_t)sizeof(g_dx11_backbuffer));
     return 0;
 }

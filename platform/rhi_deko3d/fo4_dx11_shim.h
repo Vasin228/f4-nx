@@ -60,6 +60,17 @@ typedef struct fo4_dx11_stats {
     uint32_t shaders;
     uint32_t samplers;
     uint32_t input_layouts;
+    uint32_t blend_states;
+    uint32_t ds_states;
+    uint32_t rast_states;
+    uint32_t queries;
+    uint32_t maps;
+    uint32_t updates;
+    uint32_t cb_binds;
+    uint32_t viewports;
+    uint32_t scissors;
+    uint32_t get_buffers;
+    uint32_t resizes;
     uint32_t draws;
     uint32_t draws_indexed;
     uint32_t clears;

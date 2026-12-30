@@ -395,18 +395,36 @@ int main(int argc, char** argv) {
                 dx_ps_rc = fn_cps(dx_dev, fake_bc, sizeof(fake_bc), NULL, &dx_ps);
                 uint32_t samp_desc[13] = { 0 };
                 dx_samp_rc = fn_cs(dx_dev, samp_desc, &dx_samp);
+                /* p079 Stage 3: exercise GetBuffer, Blend/DS/Rast states, Query */
+                typedef int32_t (*pfn_get_buf_t)(void*, uint32_t, const void*, void**);
+                typedef int32_t (*pfn_create_st_t)(void*, const void*, void**);
+                void* dx_bb = NULL; void* dx_bs = NULL; void* dx_dss = NULL; void* dx_rs = NULL; void* dx_q = NULL;
+                if (dx_sc) {
+                    pfn_get_buf_t fn_gb = (pfn_get_buf_t)(uintptr_t)(*(void***)dx_sc)[9];
+                    (void)fn_gb(dx_sc, 0u, NULL, &dx_bb);
+                }
+                pfn_create_st_t fn_bs = (pfn_create_st_t)(uintptr_t)vtbl[20];
+                pfn_create_st_t fn_ds = (pfn_create_st_t)(uintptr_t)vtbl[21];
+                pfn_create_st_t fn_rs = (pfn_create_st_t)(uintptr_t)vtbl[22];
+                pfn_create_st_t fn_q  = (pfn_create_st_t)(uintptr_t)vtbl[24];
+                uint32_t st_desc[16] = { 0 };
+                (void)fn_bs(dx_dev, st_desc, &dx_bs);
+                (void)fn_ds(dx_dev, st_desc, &dx_dss);
+                (void)fn_rs(dx_dev, st_desc, &dx_rs);
+                (void)fn_q(dx_dev, st_desc, &dx_q);
             }
             fo4_dx11_stats ds;
             memset(&ds, 0, sizeof(ds));
             fo4_dx11_shim_get_stats_v2(&ds);
             snprintf(line, sizeof(line),
                      "[DX11-LIVE] dev_rc=%d fl=0x%x buf=%d/%u tex=%d/%u rtv=%d/%u srv=%d/%u dsv=%d/%u "
-                     "il=%d/%u sh=%d,%d/%u samp=%d/%u\n",
+                     "il=%d/%u sh=%d,%d/%u samp=%d/%u bb=%u bs=%u ds=%u rs=%u q=%u\n",
                      (int)dx_dev_rc, (unsigned)dx_fl,
                      (int)dx_buf_rc, ds.buffers, (int)dx_tex_rc, ds.textures,
                      (int)dx_rtv_rc, ds.rtvs, (int)dx_srv_rc, ds.srvs, (int)dx_dsv_rc, ds.dsvs,
                      (int)dx_il_rc, ds.input_layouts, (int)dx_vs_rc, (int)dx_ps_rc, ds.shaders,
-                     (int)dx_samp_rc, ds.samplers);
+                     (int)dx_samp_rc, ds.samplers,
+                     ds.get_buffers, ds.blend_states, ds.ds_states, ds.rast_states, ds.queries);
             log_line(logh, line);
         }
         draw_ready = (pack_rc == 0 && vs_found && ps_found && vs_rc == 0 && ps_rc == 0 &&
