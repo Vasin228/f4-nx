@@ -305,6 +305,10 @@ static void test_dx11_shim(void) {
         assert(f_cs(device, samp_desc, &samp) == FO4_DX11_S_OK && samp != NULL);
 
         typedef void (FO4_DX11_API *fn_clear_state_t)(void*);
+        typedef void (FO4_DX11_API *fn_flush_t)(void*);
+        typedef int32_t (FO4_DX11_API *fn_get_data_t)(void*, void*, void*, uint32_t, uint32_t);
+        fn_flush_t f_flush = NULL;
+        fn_get_data_t f_get_data = NULL;
         fn_set_res_t f_ps_samp = NULL;
         fn_set_sh_t f_vs_sh = NULL;
         fn_draw_idx_t f_di = NULL;
@@ -326,8 +330,10 @@ static void test_dx11_shim(void) {
         assert(get_vtable_slot(context, 7u, &f_clear_rtv, sizeof(f_clear_rtv)) == 0);
         assert(get_vtable_slot(context, 8u, &f_clear_dsv, sizeof(f_clear_dsv)) == 0);
         assert(get_vtable_slot(context, 9u, &f_clear_state, sizeof(f_clear_state)) == 0);
-        assert(get_vtable_slot(context, 10u, &f_ps_samp, sizeof(f_ps_samp)) == 0);
-        assert(get_vtable_slot(context, 11u, &f_vs_sh, sizeof(f_vs_sh)) == 0);
+        assert(get_vtable_slot(context, 10u, &f_flush, sizeof(f_flush)) == 0);
+        assert(get_vtable_slot(context, 11u, &f_get_data, sizeof(f_get_data)) == 0);
+        assert(get_vtable_slot(context, 22u, &f_ps_samp, sizeof(f_ps_samp)) == 0);
+        assert(get_vtable_slot(context, 23u, &f_vs_sh, sizeof(f_vs_sh)) == 0);
         assert(get_vtable_slot(context, 17u, &f_set_il, sizeof(f_set_il)) == 0);
         assert(get_vtable_slot(context, 24u, &f_set_topo, sizeof(f_set_topo)) == 0);
         assert(get_vtable_slot(context, 33u, &f_om_rts, sizeof(f_om_rts)) == 0);
@@ -347,6 +353,9 @@ static void test_dx11_shim(void) {
         f_d(context, 6u, 0u);
         f_di(context, 6u, 0u, 0);
         f_clear_state(context);
+        f_flush(context);
+        uint64_t qdata = 123u;
+        assert(f_get_data(context, NULL, &qdata, 8u, 1u) == FO4_DX11_S_OK && qdata == 0u);
         assert(f_present(swapchain, 1u, 0u) == FO4_DX11_S_OK);
 
         fo4_dx11_stats ds;

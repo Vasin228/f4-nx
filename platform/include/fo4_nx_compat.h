@@ -244,6 +244,14 @@ static inline int _strlwr_s(char* str, size_t sz) {
 static inline void __stosq(uint64_t* dest, uint64_t data, size_t count) {
     for (size_t i = 0; i < count; ++i) dest[i] = data;
 }
+static inline int* _errno(void) { return __errno(); }
+static inline int sscanf_s(const char* buf, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = vsscanf(buf, fmt, ap);
+    va_end(ap);
+    return r;
+}
 
 uint64_t _strtoui64(const char* str, char** endptr, int base);
 size_t _msize(void* memblock);

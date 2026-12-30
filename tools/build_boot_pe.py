@@ -1348,6 +1348,16 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_142890000_c_o2.cpp.obj",
     "src_f4staging_f4blk_1428c0000_4_o2.cpp.obj",
     "src_f4staging_f4blk_1428c0000_6_o2.cpp.obj",
+
+    # p103: compile 8 source units for 10 source_uncompiled L2 traps
+    "src_f4global_f4g_141d48a90.cpp.obj",
+    "src_f4staging_f4blk_140130000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_1_f5_mnipoint3ops-nipoint3.cpp.obj",
+    "src_f4staging_f4blk_141b20000_a_f4_mbsfixedstring-bstarray.cpp.obj",
+    "src_f4staging_f4blk_141b50000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_141b60000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_141d00000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_141d10000_1_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1627,6 +1637,16 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_14289c380@f4m_140d36e50@@YAXXZ"] = "?FUN_14289c380@f4m_14289c380@@YAXXZ"
     overrides["?FUN_1428c4b50@f4m_14289c2b0@@YAXXZ"] = "?FUN_1428c4b50@f4m_1428c4b50@@YAXXZ"
     overrides["?FUN_1428c6560@f4m_14289c2b0@@YAXXZ"] = "?FUN_1428c6560@f4m_1428c6560@@YAXXZ"
+    # p103: compile 8 source units for 10 source_uncompiled L2 traps
+    overrides["??0BSFile@f4m_140112fb0@@QEAA@PEBDW4OpenMode@NiFile@1@_K_N@Z"] = "??0BSFile@f4m_141b54c50@@QEAA@PEBDW4OpenMode@NiFile@1@_K_N@Z"
+    overrides["?DoLoadControlMapFile@ControlMap@f4m_141b27830@@IEAAXPEBD@Z"] = "?DoLoadControlMapFile@ControlMap@f4m_141b2a1d0@@IEAAXPEBD@Z"
+    overrides["?FUN_141b63170@f4m_140d38e60@@YAXH@Z"] = "?FUN_141b63170@f4m_141b63170@@YAXH@Z"
+    overrides["?FUN_141d11c50@f4m_14282ee40@@YAXPEAX0@Z"] = "?FUN_141d11c50@f4m_141d11c50@@YAXPEAX0@Z"
+    overrides["?GetChunkData@TESFile@f4m_140112fb0@@QEAA_NPEAXI@Z"] = "?GetChunkData@TESFile@f4m_1401317f0@@QEAA_NPEAXI@Z"
+    overrides["?NextChunk@TESFile@f4m_140112fb0@@QEAA_NXZ"] = "?NextChunk@TESFile@f4m_140131730@@QEAA_NXZ"
+    overrides["?Update@BGSTerrainManager@f4m_1400f8250@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"] = "?Update@BGSTerrainManager@f4m_1407c1800@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"
+    overrides["?Update@BGSTerrainManager@f4m_1400fb360@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"] = "?Update@BGSTerrainManager@f4m_1407c1800@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"
+    overrides["?WindowSizeChanged@Renderer@BSGraphics@f4m_141d0b420@@QEAAXI@Z"] = "?WindowSizeChanged@Renderer@BSGraphics@f4m_141d0ac00@@QEAAXI@Z"
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
     ov_used = 0

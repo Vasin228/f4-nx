@@ -235,6 +235,7 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
         if in_ext_c:
             # Track braces/parens naively (ignoring line comments for simple decl blocks)
             stripped = re.sub(r"//.*", "", line)
+            depth_before = ext_c_depth
             ext_c_depth += stripped.count("{") - stripped.count("}")
             if ext_c_depth <= 0:
                 out.append("/* end-extern-c-isolated */\n")
@@ -242,7 +243,9 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
                 ext_c_depth = 0
                 paren_depth = 0
                 continue
-            was_top = paren_depth == 0
+            # Only lines directly inside the extern "C" block are top-level declarations;
+            # nested struct/class/function bodies must pass through untouched.
+            was_top = paren_depth == 0 and depth_before == 1 and ext_c_depth == 1
             paren_depth = max(0, paren_depth + stripped.count("(") - stripped.count(")"))
             if not was_top:
                 out.append(line)

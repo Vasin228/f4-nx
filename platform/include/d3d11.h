@@ -14,36 +14,43 @@
 typedef unsigned char UINT8;
 
 #ifdef __cplusplus
-struct IUnknown;
-struct ID3D11DeviceChild;
-struct ID3D11Resource;
-struct ID3D11Buffer;
-struct ID3D11Texture1D;
-struct ID3D11Texture2D;
-struct ID3D11Texture3D;
-struct ID3D11View;
-struct ID3D11ShaderResourceView;
-struct ID3D11RenderTargetView;
-struct ID3D11DepthStencilView;
-struct ID3D11UnorderedAccessView;
-struct ID3D11SamplerState;
-struct ID3D11BlendState;
-struct ID3D11RasterizerState;
-struct ID3D11DepthStencilState;
-struct ID3D11InputLayout;
-struct ID3D11VertexShader;
-struct ID3D11HullShader;
-struct ID3D11DomainShader;
-struct ID3D11GeometryShader;
-struct ID3D11PixelShader;
-struct ID3D11ComputeShader;
-struct ID3D11Query;
-struct ID3D11Predicate;
-struct ID3D11Counter;
+struct D3D11_BUFFER_DESC;
+struct D3D11_SUBRESOURCE_DATA;
+struct IUnknown {
+    virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;
+    virtual ULONG AddRef() = 0;
+    virtual ULONG Release() = 0;
+};
+struct ID3D11DeviceChild : IUnknown {};
+struct ID3D11Resource : ID3D11DeviceChild {};
+struct ID3D11Buffer : ID3D11Resource {};
+struct ID3D11Texture1D : ID3D11Resource {};
+struct ID3D11Texture2D : ID3D11Resource {};
+struct ID3D11Texture3D : ID3D11Resource {};
+struct ID3D11View : ID3D11DeviceChild {};
+struct ID3D11ShaderResourceView : ID3D11View {};
+struct ID3D11RenderTargetView : ID3D11View {};
+struct ID3D11DepthStencilView : ID3D11View {};
+struct ID3D11UnorderedAccessView : ID3D11View {};
+struct ID3D11SamplerState : ID3D11DeviceChild {};
+struct ID3D11BlendState : ID3D11DeviceChild {};
+struct ID3D11RasterizerState : ID3D11DeviceChild {};
+struct ID3D11DepthStencilState : ID3D11DeviceChild {};
+struct ID3D11InputLayout : ID3D11DeviceChild {};
+struct ID3D11VertexShader : ID3D11DeviceChild {};
+struct ID3D11HullShader : ID3D11DeviceChild {};
+struct ID3D11DomainShader : ID3D11DeviceChild {};
+struct ID3D11GeometryShader : ID3D11DeviceChild {};
+struct ID3D11PixelShader : ID3D11DeviceChild {};
+struct ID3D11ComputeShader : ID3D11DeviceChild {};
+struct ID3D11Query : ID3D11DeviceChild {};
+struct ID3D11Predicate : ID3D11Query {};
+struct ID3D11Counter : ID3D11DeviceChild {};
 struct ID3D11Device {
     virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;
     virtual ULONG AddRef() = 0;
     virtual ULONG Release() = 0;
+    virtual HRESULT CreateBuffer(const D3D11_BUFFER_DESC* pDesc, const D3D11_SUBRESOURCE_DATA* pInitialData, ID3D11Buffer** ppBuffer) = 0;
 };
 struct ID3D11DeviceContext {
     virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;
@@ -56,6 +63,8 @@ struct ID3D11DeviceContext {
     virtual void ClearRenderTargetView(ID3D11RenderTargetView* pRTV, const FLOAT colorRGBA[4]) = 0;
     virtual void ClearDepthStencilView(ID3D11DepthStencilView* pDSV, UINT clearFlags, FLOAT depth, UINT8 stencil) = 0;
     virtual void ClearState() = 0;
+    virtual void Flush() = 0;
+    virtual HRESULT GetData(ID3D11Query* pAsync, void* pData, UINT DataSize, UINT GetDataFlags) = 0;
 };
 struct ID3D10Blob;
 typedef ID3D10Blob ID3DBlob;
@@ -187,5 +196,9 @@ typedef struct D3D11_SUBRESOURCE_DATA {
     UINT        SysMemPitch;
     UINT        SysMemSlicePitch;
 } D3D11_SUBRESOURCE_DATA;
+
+typedef enum D3D11_ASYNC_GETDATA_FLAG {
+    D3D11_ASYNC_GETDATA_DONOTFLUSH = 0x1
+} D3D11_ASYNC_GETDATA_FLAG;
 
 #endif
