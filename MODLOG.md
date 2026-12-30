@@ -53,6 +53,22 @@
 | Part 42 | `p042-full-link-58k` | Verified & Pushed | Integrated `data_aliases.rsp` (`185,385` rules) into `tools/dry_run_full_link.py` (`570,409` total aliases); **measured full `25,015`-object `lld-link-18 /demangle:no` with `60,236` canonical `DAT_<va>` definitions: `264,206 -> 253,214 -> 58,115` (`-206,091` / `-78.0%`!!)** (`pe_data_DAT = 0`, `mangled_cpp = 55,833`, `f4_code_FUN = 1,337`, `dllimport_imp = 620`, `other = 171`, `fo4_* = 154`); deployed **`fo4-nx.nro` (`684,088` B, `p039`)** to Switch (100% SHA-256 match) |
 | Part 43 | `p043-plus115-obj-25126` | Verified & Pushed | Added `platform/include/new.h` (`-25`), `std::_Xbad_function_call` (`-20`), `__RTDynamicCast` decl (`-19`), and `[...]` indexing in `M128_FIELD_RE` (`-45`); **rebuilt `2,034` failing units in `224.9 s` -> `+115` new `.obj` (`25,126 / 27,045 = 92.9%`!)**; `f4_code_FUN` dropped **`1,337 -> 1,278 (-59)`**; all 4 errors gone from top-10! |
 | Part 44 | `p044-plus110-obj-25236` | Verified & Pushed | Fixed split return-type `template<>` rewrite (`155x -> 114x`), `BSTArrayBase::AddUninitialized` const `IAllocatorFunctor&` (`55x -> 0`), and staging `TlsGetValue(unsigned long)` (`19x -> 0`); **rebuilt `1,919` failing units in `195.3 s` -> `+110` new `.obj` (`25,236 / 27,045 = 93.3%`, `+225` in 2 passes!)**; `f4_code_FUN` **`1,278 -> 1,219` (`-118` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,686 -> 58,380`**! |
+| Part 45 | `p045-asm-label-fix-25271` | Verified & Pushed | Kept top-level `extern "C"` intact before first `namespace f4m_*` in `prepare_f4_src.py` (`asm label after first use` **`42x -> 0`**!); **rebuilt `1,809` failing units in `186.5 s` -> `+35` new `.obj` (`25,271 / 27,045 = 93.4%`, `+260` in 3 passes!)**; `f4_code_FUN` **`1,219 -> 1,216` (`-121` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,380 -> 58,340`**, `pe_data_DAT` **`15 -> 7`**! |
+
+---
+
+## `2026-12-30` — Part 45 (`p045-asm-label-fix-25271`): **`+35`** New AArch64 COFF Units (`25,271 / 27,045 = 93.4%`!), `asm label` **`42x -> 0`**
+
+- **Targeted Top-Error Fix (`tools/prepare_f4_src.py`)**:
+  - `rewrite_extern_c_f4_syms`: keeps top-level `extern "C"` declarations intact before the first `namespace f4m_*` so Clang never rejects `__asm__("DAT_*")` after header use (eliminated **`42x`** `cannot apply asm label to variable after its first use` from top-10!).
+- **Incremental Rebuild (`build_f4_obj_wsl.py --resume --reprepare --jobs 10`, `186.5 s`)**:
+  - **`ok=35 fail=1774 skipped=25236 total_obj=25,271 / 27,045 (93.4%)`**.
+  - Combined `p043`–`p045`: **`+260` new compiled AArch64 COFF game units**.
+- **Full-Link Measurement (`build/tmp_p042_proof.sh`, `lld-link-18 /demangle:no` + `60,285` `DAT_<va>`)**:
+  - **`WITH_DAT_BRIDGE_UNDEF_TOTAL = 58,340`** (down from `58,380`).
+  - **`f4_code_FUN`: `1,216`** (`-121` total vs `p042`!).
+  - `mangled_cpp=56,111`, `pe_data_DAT=7`, `dllimport_imp=677`, `other_c_win32_crt=175`, `fo4_runtime_refs=154`.
+- **Next Step (`p046`)**: Wire live `fo4_pe_loader` data bridge into `fo4_boot_slice.dll` (replace `boot_stubs.s`'s `276` data placeholders with real `Fallout4.exe` `DAT_<va>` pointers) to step into real `WinMain` (`FUN_140d35930`) on Switch.
 
 ---
 

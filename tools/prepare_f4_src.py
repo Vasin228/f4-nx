@@ -198,7 +198,14 @@ def normalize_long_and_ops(text: str) -> str:
 
 def rewrite_extern_c_f4_syms(text: str) -> str:
     # Single-line `extern "C" <type> FUN_xxx(...);` / `DAT_xxx[...];`
+    # Keep top-level `extern "C"` intact before the first `namespace f4m_*` so
+    # Clang never rejects `__asm__("DAT_*")` after header use (42x staging fails).
+    first_f4m_m = re.search(r"^[ \t]*namespace\s+f4m_[0-9A-Fa-f]+\s*\{", text, re.MULTILINE)
+    first_f4m_pos = first_f4m_m.start() if first_f4m_m else -1
+
     def repl_one(m: re.Match[str]) -> str:
+        if first_f4m_pos < 0 or m.start() < first_f4m_pos:
+            return m.group(0)
         indent, decl_head, sym, tail, semi = m.groups()
         # Only add `extern` if not already present (for data decls without parens)
         is_func = tail.lstrip().startswith("(")

@@ -1,22 +1,22 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p044-plus110-obj-25236` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
+- **Current tag**: `p045-asm-label-fix-25271` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
 - **FULLY CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p039b`, live `bringup.log` + `p031b` screenshot)**:
   - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0x56c9b6a01c`** — **ALL `154 / 154` live `fo4_*` IAT slots bound & called in AArch64 MSVC PE32+ on Switch!**
   - **`[RHI-DRAW] frames_presented=142 draw_ok_frames=142 draw_fail_frames=0 ready=1`** (`p038b`: `2,647/2,647`) — **real Fallout 4 `VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders!**
   - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `[RHI] shutdown frames=142`.
-- **COFF Compilation (`p043`–`p044`)**: **`25,236 / 27,045` (`93.3%`, `+225` new `.obj` in 2 passes!)**; eliminated `new.h`, `_Xbad_function_call`, `__RTDynamicCast`, `row[0].m128_f32`, `IAllocatorFunctor` (`55x`), and `TlsGetValue` (`19x`) from top-10!
-- **Whole-Game Link Surface (`p030` -> `p032a` -> `p040`–`p044`, `25,240` `.obj`, `/demangle:no`)**:
-  - `264,206 -> 253,214 -> 58,115 -> 58,686 ->` **`58,380`** with `60,272` `DAT_<va>` (`f4_code_FUN`: **`1,337 -> 1,278 -> 1,219`, `-118`!**):
-    - `pe_data_DAT`: **`15`** (was `36`)
-    - `mangled_cpp`: **`56,140`** (`-263` vs p043)
-    - `f4_code_FUN`: **`1,219`** (`-118` vs p042!)
+- **COFF Compilation (`p043`–`p045`)**: **`25,271 / 27,045` (`93.4%`, `+260` new `.obj` in 3 passes!)**; eliminated `new.h`, `_Xbad_function_call`, `__RTDynamicCast`, `row[0].m128_f32`, `IAllocatorFunctor` (`55x`), `TlsGetValue` (`19x`), and `asm label after first use` (`42x`) from top-10!
+- **Whole-Game Link Surface (`p030` -> `p032a` -> `p040`–`p045`, `25,275` `.obj`, `/demangle:no`)**:
+  - `264,206 -> 253,214 -> 58,115 -> 58,686 -> 58,380 ->` **`58,340`** with `60,285` `DAT_<va>` (`f4_code_FUN`: **`1,337 -> 1,216`, `-121`!**):
+    - `pe_data_DAT`: **`7`** (was `36`)
+    - `mangled_cpp`: **`56,111`** (`-292` vs p043)
+    - `f4_code_FUN`: **`1,216`** (`-121` vs p042!)
     - `dllimport_imp`: **`677`**
     - `other_c_win32_crt`: **`175`**
     - `fo4_runtime_refs`: **`154`** (**HW-confirmed `bound=154/154`!**)
 - **HW-verified Switch Build (`p039b`)**: `fo4-nx.nro` (`684,088` B, `SHA256=7A48282F0C20229203A3E55B33A1087F2C1D73E3A85EB1686F3F0865BFDA19FA`) + `fo4_boot_slice.dll` (`108,032` B) + `fo4_shaders.pack` (`12.27 MiB`).
-- **Exact next step (`p045`)**: Attack the next top-10 compile blockers (`template<>` `114x`, `inline undef FUN_*` `104x`, `expected unqualified-id` `51x`, `asm label after first use` `42x`), re-run `tools/gen_data_aliases.py` to collapse the new `@f4m_*` / `15` `DAT_*` refs, and implement `__RTDynamicCast` in `fo4_crt_abi.c` + live `fo4_pe_loader` data bridge!
+- **Exact next step (`p046`)**: Wire the **real live `fo4_pe_loader` data bridge** into `fo4_boot_slice.dll` (replace `boot_stubs.s`'s `276` data placeholders with real `Fallout4.exe` `DAT_<va>` pointers) so we can step into real `WinMain` (`FUN_140d35930`) / `GameInit` (`FUN_140d360a0`) on Switch! And keep chipping `template<>` (`114x`) / `inline undef FUN_*`/`DAT_*` (`145x`).
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.
