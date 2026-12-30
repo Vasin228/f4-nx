@@ -477,6 +477,18 @@ int fo4_rhi_bind_vertex_buffer(fo4_rhi_context* ctx, const fo4_rhi_buffer* vb, u
     return 0;
 }
 
+int fo4_rhi_bind_index_buffer(fo4_rhi_context* ctx, const fo4_rhi_buffer* ib, uint32_t offset, int is_uint32) {
+    if (!ctx || !ctx->frame_open || !ib || offset >= ib->size) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    dkCmdBufBindIdxBuffer(ctx->cmd_buf, is_uint32 ? DkIdxFormat_Uint32 : DkIdxFormat_Uint16, ib->gpu_addr + offset);
+#else
+    (void)is_uint32;
+#endif
+    return 0;
+}
+
 int fo4_rhi_draw(fo4_rhi_context* ctx, uint32_t vertex_count, uint32_t first_vertex) {
     if (!ctx || !ctx->frame_open || vertex_count == 0u) {
         return -1;
@@ -485,6 +497,18 @@ int fo4_rhi_draw(fo4_rhi_context* ctx, uint32_t vertex_count, uint32_t first_ver
     dkCmdBufDraw(ctx->cmd_buf, DkPrimitive_Triangles, vertex_count, 1u, first_vertex, 0u);
 #else
     (void)first_vertex;
+#endif
+    return 0;
+}
+
+int fo4_rhi_draw_indexed(fo4_rhi_context* ctx, uint32_t index_count, uint32_t first_index, int32_t vertex_offset) {
+    if (!ctx || !ctx->frame_open || index_count == 0u) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    dkCmdBufDrawIndexed(ctx->cmd_buf, DkPrimitive_Triangles, index_count, 1u, first_index, vertex_offset, 0u);
+#else
+    (void)first_index; (void)vertex_offset;
 #endif
     return 0;
 }

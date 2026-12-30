@@ -51,8 +51,24 @@ int32_t FO4_DX11_API CreateDXGIFactory(const void* riid, void** out_factory);
 fo4_rhi_context* fo4_dx11_shim_get_rhi(void);
 void fo4_dx11_shim_attach_rhi(fo4_rhi_context* ctx, uint32_t width, uint32_t height);
 int fo4_dx11_shim_get_swap_size(uint32_t* out_width, uint32_t* out_height);
+typedef struct fo4_dx11_stats {
+    uint32_t buffers;
+    uint32_t textures;
+    uint32_t rtvs;
+    uint32_t srvs;
+    uint32_t dsvs;
+    uint32_t shaders;
+    uint32_t samplers;
+    uint32_t input_layouts;
+    uint32_t draws;
+    uint32_t draws_indexed;
+    uint32_t clears;
+    uint32_t presents;
+} fo4_dx11_stats;
+
 void fo4_dx11_shim_get_stats(uint32_t* out_buffers, uint32_t* out_clears, uint32_t* out_presents);
 void fo4_dx11_shim_get_stats_ex(uint32_t* out_buffers, uint32_t* out_textures, uint32_t* out_draws, uint32_t* out_clears, uint32_t* out_presents);
+void fo4_dx11_shim_get_stats_v2(fo4_dx11_stats* out_stats);
 int fo4_dx11_shim_shutdown(void);
 
 #ifdef __cplusplus

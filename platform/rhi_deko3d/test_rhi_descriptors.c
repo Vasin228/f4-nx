@@ -95,6 +95,11 @@ static void test_rhi_core(void) {
     assert(fo4_rhi_bind_vertex_attribs(ctx, attribs, 2u, zero_stride, 1u) < 0);
     assert(fo4_rhi_bind_vertex_buffer(ctx, &vb, 0u, (uint32_t)sizeof(verts)) == 0);
     assert(fo4_rhi_bind_vertex_buffer(ctx, &vb, 0u, 0u) == 0);
+    fo4_rhi_buffer ib;
+    uint16_t indices[6] = { 0u, 1u, 2u, 0u, 2u, 3u };
+    assert(fo4_rhi_create_buffer(ctx, sizeof(indices), indices, &ib) == 0);
+    assert(fo4_rhi_bind_index_buffer(ctx, &ib, 0u, 0) == 0);
+    assert(fo4_rhi_bind_index_buffer(ctx, &ib, (uint32_t)sizeof(indices), 0) < 0);
     assert(fo4_rhi_bind_constant_buffer(ctx, FO4_RHI_STAGE_FRAG, 0u, &cb) == 0);
 
     fo4_rhi_shader vs;
@@ -104,10 +109,13 @@ static void test_rhi_core(void) {
     assert(fo4_rhi_create_shader_dksh(ctx, FO4_RHI_STAGE_VERT, fake_dksh, sizeof(fake_dksh), &vs) == 0);
     assert(fo4_rhi_create_shader_dksh(ctx, FO4_RHI_STAGE_FRAG, fake_dksh, sizeof(fake_dksh), &ps) == 0);
     assert(fo4_rhi_draw_shader_pair(ctx, &vs, &ps, 6u, 0u) == 0);
+    assert(fo4_rhi_draw_indexed(ctx, 6u, 0u, 0) == 0);
+    assert(fo4_rhi_draw_indexed(ctx, 0u, 0u, 0) < 0);
     assert(fo4_rhi_draw_shader_pair(ctx, &vs, &ps, 0u, 0u) < 0);
     assert(fo4_rhi_end_frame(ctx) == 0);
     assert(fo4_rhi_end_frame(ctx) == -1);
     assert(fo4_rhi_draw_shader_pair(ctx, &vs, &ps, 6u, 0u) == -1);
+    assert(fo4_rhi_draw_indexed(ctx, 6u, 0u, 0) == -1);
 
     fo4_rhi_stats st;
     fo4_rhi_get_stats(ctx, &st);
@@ -209,8 +217,118 @@ static void test_dx11_shim(void) {
     assert(feature_level2 == 0xB000u);
     assert(fo4_dx11_shim_get_swap_size(&w, &h) == 0 && w == 640u && h == 360u);
 
-    assert(fo4_rhi_begin_frame(rhi, 0.0f, 0.0f, 0.0f, 1.0f) == 0);
-    assert(fo4_rhi_end_frame(rhi) == 0);
+    /* p060: test expanded D3D11 device + context COM vtables */
+    {
+        typedef int32_t (FO4_DX11_API *fn_create_res_t)(void*, const void*, const void*, void**);
+        typedef int32_t (FO4_DX11_API *fn_create_view_t)(void*, void*, const void*, void**);
+        typedef int32_t (FO4_DX11_API *fn_create_il_t)(void*, const void*, uint32_t, const void*, uint64_t, void**);
+        typedef int32_t (FO4_DX11_API *fn_create_sh_t)(void*, const void*, uint64_t, void*, void**);
+        typedef int32_t (FO4_DX11_API *fn_create_samp_t)(void*, const void*, void**);
+        typedef void (FO4_DX11_API *fn_set_res_t)(void*, uint32_t, uint32_t, void* const*);
+        typedef void (FO4_DX11_API *fn_set_sh_t)(void*, void*, void* const*, uint32_t);
+        typedef void (FO4_DX11_API *fn_draw_t)(void*, uint32_t, uint32_t);
+        typedef void (FO4_DX11_API *fn_draw_idx_t)(void*, uint32_t, uint32_t, int32_t);
+        typedef void (FO4_DX11_API *fn_set_ptr_t)(void*, void*);
+        typedef void (FO4_DX11_API *fn_set_vbs_t)(void*, uint32_t, uint32_t, void* const*, const uint32_t*, const uint32_t*);
+        typedef void (FO4_DX11_API *fn_set_ib_t)(void*, void*, uint32_t, uint32_t);
+        typedef void (FO4_DX11_API *fn_set_u32_t)(void*, uint32_t);
+        typedef void (FO4_DX11_API *fn_om_rts_t)(void*, uint32_t, void* const*, void*);
+        typedef void (FO4_DX11_API *fn_clear_rtv_t)(void*, void*, const float[4]);
+        typedef void (FO4_DX11_API *fn_clear_dsv_t)(void*, void*, uint32_t, float, uint8_t);
+        typedef int32_t (FO4_DX11_API *fn_present_t)(void*, uint32_t, uint32_t);
+
+        fn_create_res_t f_cb = NULL, f_ct = NULL;
+        fn_create_view_t f_srv = NULL, f_rtv = NULL, f_dsv = NULL;
+        fn_create_il_t f_il = NULL;
+        fn_create_sh_t f_cvs = NULL, f_cps = NULL;
+        fn_create_samp_t f_cs = NULL;
+        assert(get_vtable_slot(device, 3u, &f_cb, sizeof(f_cb)) == 0);
+        assert(get_vtable_slot(device, 5u, &f_ct, sizeof(f_ct)) == 0);
+        assert(get_vtable_slot(device, 7u, &f_srv, sizeof(f_srv)) == 0);
+        assert(get_vtable_slot(device, 9u, &f_rtv, sizeof(f_rtv)) == 0);
+        assert(get_vtable_slot(device, 10u, &f_dsv, sizeof(f_dsv)) == 0);
+        assert(get_vtable_slot(device, 11u, &f_il, sizeof(f_il)) == 0);
+        assert(get_vtable_slot(device, 12u, &f_cvs, sizeof(f_cvs)) == 0);
+        assert(get_vtable_slot(device, 15u, &f_cps, sizeof(f_cps)) == 0);
+        assert(get_vtable_slot(device, 23u, &f_cs, sizeof(f_cs)) == 0);
+
+        uint32_t vb_desc[6] = { 96u, 0u, 0u, 0u, 0u, 0u };
+        uint32_t ib_desc[6] = { 12u, 0u, 0u, 0u, 0u, 0u };
+        uint32_t tex_desc[11] = { 32u, 32u, 1u, 1u, 28u, 1u, 0u, 0u, 8u, 0u, 0u };
+        uint8_t dummy_data[96]; memset(dummy_data, 0, sizeof(dummy_data));
+        struct { const void* p; uint32_t pitch; uint32_t slice; } sdata = { dummy_data, 0u, 0u };
+        void* vb = NULL; void* ib = NULL; void* tex = NULL;
+        void* srv = NULL; void* rtv = NULL; void* dsv = NULL;
+        void* il = NULL; void* vs = NULL; void* ps = NULL; void* samp = NULL;
+        assert(f_cb(device, vb_desc, &sdata, &vb) == FO4_DX11_S_OK && vb != NULL);
+        assert(f_cb(device, ib_desc, &sdata, &ib) == FO4_DX11_S_OK && ib != NULL);
+        assert(f_ct(device, tex_desc, NULL, &tex) == FO4_DX11_S_OK && tex != NULL);
+        assert(f_srv(device, tex, NULL, &srv) == FO4_DX11_S_OK && srv != NULL);
+        assert(f_rtv(device, tex, NULL, &rtv) == FO4_DX11_S_OK && rtv != NULL);
+        assert(f_dsv(device, tex, NULL, &dsv) == FO4_DX11_S_OK && dsv != NULL);
+        uint32_t il_desc[8] = { 0 };
+        uint8_t fake_bc[64]; memset(fake_bc, 0, sizeof(fake_bc));
+        assert(f_il(device, il_desc, 2u, fake_bc, sizeof(fake_bc), &il) == FO4_DX11_S_OK && il != NULL);
+        assert(f_il(device, il_desc, 0u, fake_bc, sizeof(fake_bc), &il) == FO4_DX11_E_INVALIDARG);
+        assert(f_cvs(device, fake_bc, sizeof(fake_bc), NULL, &vs) == FO4_DX11_S_OK && vs != NULL);
+        assert(f_cps(device, fake_bc, sizeof(fake_bc), NULL, &ps) == FO4_DX11_S_OK && ps != NULL);
+        uint32_t samp_desc[13] = { 0 };
+        assert(f_cs(device, samp_desc, &samp) == FO4_DX11_S_OK && samp != NULL);
+
+        fn_set_res_t f_ps_srv = NULL, f_ps_samp = NULL;
+        fn_set_sh_t f_ps_sh = NULL, f_vs_sh = NULL;
+        fn_draw_idx_t f_di = NULL;
+        fn_draw_t f_d = NULL;
+        fn_set_ptr_t f_set_il = NULL;
+        fn_set_vbs_t f_set_vbs = NULL;
+        fn_set_ib_t f_set_ib = NULL;
+        fn_set_u32_t f_set_topo = NULL;
+        fn_om_rts_t f_om_rts = NULL;
+        fn_clear_rtv_t f_clear_rtv = NULL;
+        fn_clear_dsv_t f_clear_dsv = NULL;
+        fn_present_t f_present = NULL;
+        assert(get_vtable_slot(context, 8u, &f_ps_srv, sizeof(f_ps_srv)) == 0);
+        assert(get_vtable_slot(context, 9u, &f_ps_sh, sizeof(f_ps_sh)) == 0);
+        assert(get_vtable_slot(context, 10u, &f_ps_samp, sizeof(f_ps_samp)) == 0);
+        assert(get_vtable_slot(context, 11u, &f_vs_sh, sizeof(f_vs_sh)) == 0);
+        assert(get_vtable_slot(context, 12u, &f_di, sizeof(f_di)) == 0);
+        assert(get_vtable_slot(context, 13u, &f_d, sizeof(f_d)) == 0);
+        assert(get_vtable_slot(context, 17u, &f_set_il, sizeof(f_set_il)) == 0);
+        assert(get_vtable_slot(context, 18u, &f_set_vbs, sizeof(f_set_vbs)) == 0);
+        assert(get_vtable_slot(context, 19u, &f_set_ib, sizeof(f_set_ib)) == 0);
+        assert(get_vtable_slot(context, 24u, &f_set_topo, sizeof(f_set_topo)) == 0);
+        assert(get_vtable_slot(context, 33u, &f_om_rts, sizeof(f_om_rts)) == 0);
+        assert(get_vtable_slot(context, 50u, &f_clear_rtv, sizeof(f_clear_rtv)) == 0);
+        assert(get_vtable_slot(context, 53u, &f_clear_dsv, sizeof(f_clear_dsv)) == 0);
+        assert(get_vtable_slot(swapchain, 8u, &f_present, sizeof(f_present)) == 0);
+
+        const float clear_col[4] = { 0.0f, 0.2f, 0.1f, 1.0f };
+        const uint32_t stride = 24u, offset = 0u;
+        f_om_rts(context, 1u, &rtv, dsv);
+        f_clear_rtv(context, rtv, clear_col);
+        f_clear_dsv(context, dsv, 1u, 1.0f, 0u);
+        f_set_il(context, il);
+        f_set_topo(context, 4u);
+        f_set_vbs(context, 0u, 1u, &vb, &stride, &offset);
+        f_set_ib(context, ib, 57u, 0u);
+        f_vs_sh(context, vs, NULL, 0u);
+        f_ps_sh(context, ps, NULL, 0u);
+        f_ps_srv(context, 0u, 1u, &srv);
+        f_ps_samp(context, 0u, 1u, &samp);
+        f_d(context, 6u, 0u);
+        f_di(context, 6u, 0u, 0);
+        assert(f_present(swapchain, 1u, 0u) == FO4_DX11_S_OK);
+
+        fo4_dx11_stats ds;
+        memset(&ds, 0, sizeof(ds));
+        fo4_dx11_shim_get_stats_v2(&ds);
+        assert(ds.buffers == 2u && ds.textures == 1u);
+        assert(ds.rtvs == 1u && ds.srvs == 1u && ds.dsvs == 1u);
+        assert(ds.shaders == 2u && ds.samplers == 1u && ds.input_layouts == 1u);
+        assert(ds.draws == 1u && ds.draws_indexed == 1u);
+        assert(ds.clears == 1u && ds.presents == 1u);
+    }
+
     fo4_rhi_stats st;
     fo4_rhi_get_stats(rhi, &st);
     assert(st.frames_presented == 1u);

@@ -167,11 +167,13 @@ int  fo4_rhi_bind_image_slot(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, u
 /* Bind vertex attribute layout (float32 components) and per-buffer strides. */
 int  fo4_rhi_bind_vertex_attribs(fo4_rhi_context* ctx, const fo4_rhi_vertex_attrib* attribs, uint32_t attrib_count, const uint32_t* buffer_strides, uint32_t buffer_count);
 
-/* Bind vertex/fragment shaders, vertex/constant buffers, and issue a draw call. */
+/* Bind vertex/fragment shaders, vertex/index/constant buffers, and issue draw calls. */
 int  fo4_rhi_bind_shaders(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, const fo4_rhi_shader* ps);
 int  fo4_rhi_bind_constant_buffer(fo4_rhi_context* ctx, fo4_rhi_shader_stage stage, uint32_t slot, const fo4_rhi_buffer* cb);
 int  fo4_rhi_bind_vertex_buffer(fo4_rhi_context* ctx, const fo4_rhi_buffer* vb, uint32_t offset, uint32_t size);
+int  fo4_rhi_bind_index_buffer(fo4_rhi_context* ctx, const fo4_rhi_buffer* ib, uint32_t offset, int is_uint32);
 int  fo4_rhi_draw(fo4_rhi_context* ctx, uint32_t vertex_count, uint32_t first_vertex);
+int  fo4_rhi_draw_indexed(fo4_rhi_context* ctx, uint32_t index_count, uint32_t first_index, int32_t vertex_offset);
 
 /* Bind a VS/PS pair and draw in one call. */
 int  fo4_rhi_draw_shader_pair(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, const fo4_rhi_shader* ps, uint32_t vertex_count, uint32_t first_vertex);
