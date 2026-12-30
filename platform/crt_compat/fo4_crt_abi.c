@@ -106,7 +106,23 @@ int32_t fo4_interlocked_compare_exchange(int32_t volatile* dest, int32_t exchang
 }
 #endif
 
-/* ---- MSVC fail-fast handlers ---- */
+/* ---- MSVC fail-fast handlers & AArch64 CRT primitives ---- */
 void _wassert(const uint16_t* expr, const uint16_t* file, uint32_t line) { fo4_wassert(expr, file, line); }
 void _purecall(void) { fo4_purecall(); }
 void _CxxThrowException(void* obj, void* info) { fo4_throw_exception(obj, info); }
+void __std_terminate(void) { __builtin_trap(); }
+
+/* Real hardware virtual counter read on AArch64 (19.2 MHz on Nintendo Switch). */
+uint64_t fo4_rdtsc(void) {
+#if defined(__aarch64__)
+    uint64_t v = 0;
+    __asm__ __volatile__("mrs %0, cntvct_el0" : "=r"(v));
+    return v;
+#else
+    return fo4_xtime_get_ticks();
+#endif
+}
+#if defined(__SWITCH__)
+uint64_t __rdtsc(void) { return fo4_rdtsc(); }
+void __chkstk(void) { /* Switch libnx uses mapped stacks, no Windows guard-page probe. */ }
+#endif

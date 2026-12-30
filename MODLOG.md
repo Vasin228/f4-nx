@@ -56,6 +56,21 @@
 | Part 45 | `p045-asm-label-fix-25271` | Verified & Pushed | Kept top-level `extern "C"` intact before first `namespace f4m_*` in `prepare_f4_src.py` (`asm label after first use` **`42x -> 0`**!); **rebuilt `1,809` failing units in `186.5 s` -> `+35` new `.obj` (`25,271 / 27,045 = 93.4%`, `+260` in 3 passes!)**; `f4_code_FUN` **`1,219 -> 1,216` (`-121` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,380 -> 58,340`**, `pe_data_DAT` **`15 -> 7`**! |
 | Part 46 | `p046-boot-dat-bridge-179` | Verified & Pushed | Collapsed `fo4_boot_slice.dll` data placeholders **`276 -> 185` (`-91` dupes)** via canonical `DAT_<va>` replace-in-place aliases -> **`84,992` B (`-23 KB`, `rc=0 undef=0`)**; added `tools/gen_boot_dat_loader.py` + `test_boot_dat_bind.c` -> live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=179 missing=4 total=183 (97.81%)`**, Switch **`ARM64_BOOT_DAT_BIND_CC=OK`**! |
 | Part 47 | `p047-boot-dat-switch-nro` | Built & Pushed (Switch asleep) | Linked `fo4_boot_dat_bind.c` into `build_nro.sh` + called `fo4_boot_dat_populate_from_pe()` in `main.c` (logs `[BOOT-DAT] ok=...`); rebuilt **`fo4-nx.nro` (`684,088` B, `SHA256=91E9B4A8...6099E`, `exit 0` `-Wall -Wextra -Werror`)**; one-shot deploy skipped (Switch asleep). |
+| Part 48 | `p048-crt-primitives-and-winmain-trace` | Verified & Pushed | Added real AArch64 `cntvct_el0` `__rdtsc`, fail-fast `__std_terminate`, and Switch `__chkstk` in `fo4_crt_abi.c` (host/COFF/devkitA64 all OK); traced `WinMain` (`0x1800016a0`, 64 B) -> `GameInit` (`0x180001880`, 167 branches / 129 unique): first 4 calls already live (`CoInitialize`, `FUN_140d3ec60`, `FindWindowA`, `SetForegroundWindow`), first trap = `FUN_1401cea50`! |
+
+---
+
+## `2026-12-30` — Part 48 (`p048-crt-primitives-and-winmain-trace`): AArch64 CRT Primitives + Exact `WinMain`/`GameInit` Call Trace
+
+- **CRT Primitives (`platform/crt_compat/fo4_crt_abi.c`, 3 targets `-Wall -Wextra -Werror` OK)**:
+  - `fo4_rdtsc()` / `__rdtsc()` reading AArch64 hardware `cntvct_el0` (`19.2 MHz` on Switch), `__std_terminate()` fail-fast `__builtin_trap()`, and Switch `__chkstk()`.
+  - `HOST_CRT_ABI_CC=OK`, `COFF_CRT_ABI_CC=OK`, `ARM64_SWITCH_CRT_ABI_CC=OK`.
+- **Disassembled `fo4_boot_slice.dll` (`build/tmp_p048.sh`)**:
+  - `WinMain` (`?FUN_140d35930@f4m_140d35930@@YAHPEAX00@Z` @ `0x1800016a0`, `64` B): calls `GameInit` (`0x180001880`), `MainLoop` (`0x180002670`), `Shutdown` (`0x180002780`).
+  - `GameInit` (`0x180001880..0x180002670`, `3,568` B, `167` external branches / `129` unique):
+    - First 4 calls already LIVE: `CoInitialize` (`0x180004700`), `FUN_140d3ec60` (`0x180003ec0`), `FindWindowA` (`0x180004720`), `SetForegroundWindow` (`0x180004740`).
+    - First unlinked `brk #0xF04` traps: `FUN_1401cea50`, `FUN_141b1afc0`, `FUN_141b41a60`, `FUN_140d246c0`, `FUN_141b7cf20`, `FUN_141b7d230`.
+- **Next Step (`p049`)**: Inspect those first 6 `GameInit` functions in `vendor/f4_decomp` and link/implement them to push `GameInit` deeper toward headless `WinMain` (`P2`).
 
 ---
 
