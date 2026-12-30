@@ -62,6 +62,7 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_140d20000_4_o2.cpp.obj",           # FUN_140d246c0
     "src_f4global_f4g_141b7cf20.cpp.obj",                   # BSResource::InitSDM
     "src_f4staging_f4blk_141b70000_d_o2.cpp.obj",           # FUN_141b7d230
+    "src_f4staging_f4blk_141c90000_5_o2.cpp.obj",           # FUN_141c952f0 (22 B, called by FUN_140d3ec60)
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")

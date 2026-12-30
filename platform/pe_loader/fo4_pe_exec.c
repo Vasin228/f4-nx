@@ -282,79 +282,70 @@ int fo4_pe_exec_make_executable(fo4_pe_exec_image* img) {
     }
 
 #if defined(__SWITCH__)
-    Jit* jit = (Jit*)calloc(1u, sizeof(*jit));
-    if (!jit) {
+    /* Single contiguous code+data virtual base via svcMapProcessCodeMemory so
+     * AArch64 ADRP instructions inside .text hit live RW .rdata/.data at exact RVAs. */
+    Handle own = envGetOwnProcessHandle();
+    if (!own) {
         return -3;
     }
-    Result rc = jitCreate(jit, sz);
-    if (R_FAILED(rc)) {
-        free(jit);
+    virtmemLock();
+    void* code_va = virtmemFindCodeMemory(img->size, 0x1000u);
+    VirtmemReservation* vres = code_va ? virtmemAddReservation(code_va, img->size) : NULL;
+    virtmemUnlock();
+    if (!code_va || !vres) {
         return -4;
     }
-    rc = jitTransitionToWritable(jit);
-    if (R_FAILED(rc)) {
-        jitClose(jit);
-        free(jit);
-        return -5;
-    }
-    uint8_t* rw = (uint8_t*)jitGetRwAddr(jit);
-    uint8_t* rx = (uint8_t*)jitGetRxAddr(jit);
-    memcpy(rw, img->base + rva, img->stats.text_size);
-    /* Patch any DIR64 literal-pool slots located INSIDE .text directly inside jit_rw_base! */
-    if (img->stats.reloc_rva != 0u && img->stats.reloc_size != 0u) {
-        uint32_t off = img->stats.reloc_rva;
-        uint32_t end = off + img->stats.reloc_size;
-        while (off + 8u <= end) {
-            uint32_t page_rva = rd_u32(img->base + off);
-            uint32_t blk_sz   = rd_u32(img->base + off + 4u);
-            if (blk_sz < 8u || off + blk_sz > end) break;
-            uint32_t n_ent = (blk_sz - 8u) / 2u;
-            for (uint32_t j = 0u; j < n_ent; ++j) {
-                uint16_t ent  = rd_u16(img->base + off + 8u + j * 2u);
-                if ((ent >> 12) != FO4_REL_DIR64) continue;
-                uint64_t slot_rva = (uint64_t)page_rva + (uint64_t)(ent & 0x0FFFu);
-                if (slot_rva >= (uint64_t)rva &&
-                    slot_rva + 8u <= (uint64_t)rva + (uint64_t)img->stats.text_size) {
-                    /* Value was already rebased to mapped_base in load(); if target is in .text, redirect to rx. */
-                    uint64_t cur = rd_u64(img->base + slot_rva);
-                    uint64_t tgt_rva = cur - img->stats.mapped_base;
-                    if (tgt_rva >= (uint64_t)rva && tgt_rva < (uint64_t)rva + (uint64_t)img->stats.text_size) {
-                        wr_u64(rw + (slot_rva - (uint64_t)rva), (uint64_t)(uintptr_t)rx + (tgt_rva - (uint64_t)rva));
-                    } else {
-                        wr_u64(rw + (slot_rva - (uint64_t)rva), cur);
-                    }
-                }
-            }
-            off += blk_sz;
-        }
-    }
-    rc = jitTransitionToExecutable(jit);
-    if (R_FAILED(rc)) {
-        jitClose(jit);
-        free(jit);
-        return -6;
-    }
-    armDCacheFlush(rx, sz);
-    armICacheInvalidate(rx, sz);
-    /* Rebase .text DIR64 targets inside data/rdata to the live jit_rx_base */
+    /* Pre-apply unified single-base DIR64 relocs inside RW heap BEFORE mapping as code! */
+    uint8_t* unified = (uint8_t*)code_va;
     uint32_t n_d64 = 0u, n_txt = 0u, n_pd = 0u;
     int rrc = apply_dir64_pass(
         img->base, img->size,
-        img->stats.mapped_base, img->stats.mapped_base,
-        (uint64_t)(uintptr_t)rx,
+        img->stats.mapped_base, (uint64_t)(uintptr_t)unified, (uint64_t)(uintptr_t)(unified + rva),
         img->stats.text_rva, img->stats.text_size,
         img->stats.reloc_rva, img->stats.reloc_size,
         &n_d64, &n_txt, &n_pd);
     if (rrc != 0) {
-        jitClose(jit);
-        free(jit);
+        virtmemLock();
+        virtmemRemoveReservation(vres);
+        virtmemUnlock();
         return rrc;
     }
+    armDCacheFlush(img->base, img->size);
+
+    Result rc = svcMapProcessCodeMemory(own, (u64)(uintptr_t)code_va, (u64)(uintptr_t)img->base, img->size);
+    if (R_FAILED(rc)) {
+        virtmemLock();
+        virtmemRemoveReservation(vres);
+        virtmemUnlock();
+        return -5;
+    }
+    /* Transition ONLY .text to RX; transition .rdata/.data tail to RW (one-way each, no Rw->Rx bounce!). */
+    rc = svcSetProcessMemoryPermission(own, (u64)(uintptr_t)(unified + rva), sz, Perm_Rx);
+    if (R_FAILED(rc)) {
+        svcUnmapProcessCodeMemory(own, (u64)(uintptr_t)code_va, (u64)(uintptr_t)img->base, img->size);
+        virtmemLock();
+        virtmemRemoveReservation(vres);
+        virtmemUnlock();
+        return (int)rc;
+    }
+    size_t tail_off = (size_t)rva + sz;
+    if (tail_off < img->size) {
+        rc = svcSetProcessMemoryPermission(own, (u64)(uintptr_t)(unified + tail_off), img->size - tail_off, Perm_Rw);
+        if (R_FAILED(rc)) {
+            svcUnmapProcessCodeMemory(own, (u64)(uintptr_t)code_va, (u64)(uintptr_t)img->base, img->size);
+            virtmemLock();
+            virtmemRemoveReservation(vres);
+            virtmemUnlock();
+            return (int)rc;
+        }
+    }
+    armICacheInvalidate(unified + rva, sz);
+    img->stats.mapped_base = (uint64_t)(uintptr_t)unified;
     img->stats.relocs_text_rebased = n_txt;
-    img->jit_impl = jit;
-    img->jit_rw_base = rw;
-    img->jit_rx_base = rx;
-    img->jit_size = sz;
+    img->vmem_res = vres;
+    img->jit_rx_base = unified;
+    img->jit_rw_base = unified;
+    img->jit_size = img->size;
     img->is_exec_mapped = 1;
     return 0;
 #elif defined(__linux__) || defined(__APPLE__)
@@ -373,10 +364,8 @@ void* fo4_pe_exec_rva(const fo4_pe_exec_image* img, uint32_t rva) {
         return NULL;
     }
 #if defined(__SWITCH__)
-    if (img->is_exec_mapped && img->jit_rx_base &&
-        rva >= img->stats.text_rva &&
-        rva < img->stats.text_rva + img->stats.text_size) {
-        return img->jit_rx_base + (rva - img->stats.text_rva);
+    if (img->is_exec_mapped && img->jit_rx_base) {
+        return img->jit_rx_base + rva;
     }
 #endif
     return img->base + rva;
@@ -387,9 +376,16 @@ void fo4_pe_exec_free(fo4_pe_exec_image* img) {
         return;
     }
 #if defined(__SWITCH__)
-    if (img->jit_impl) {
-        jitClose((Jit*)img->jit_impl);
-        free(img->jit_impl);
+    if (img->jit_rx_base && img->base) {
+        Handle own = envGetOwnProcessHandle();
+        if (own) {
+            svcUnmapProcessCodeMemory(own, (u64)(uintptr_t)img->jit_rx_base, (u64)(uintptr_t)img->base, img->size);
+        }
+    }
+    if (img->vmem_res) {
+        virtmemLock();
+        virtmemRemoveReservation((VirtmemReservation*)img->vmem_res);
+        virtmemUnlock();
     }
 #endif
     if (img->base) {

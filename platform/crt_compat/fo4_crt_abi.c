@@ -39,6 +39,83 @@ int strerror_s(char* buf, size_t buf_sz, int errnum) { return fo4_strerror_s(buf
 char* strtok_s(char* str, const char* delim, char** context) { return strtok_r(str, delim, context); }
 
 /* ---- stdio.h family ---- */
+#if defined(_WIN32)
+/* Minimal self-contained MSVC-ARM64 variadic formatter (avoids crossing the
+ * Windows ARM64 flat-char* va_list <-> GCC AAPCS64 struct va_list boundary). */
+static int fo4_coff_format(char* buf, size_t buf_sz, const char* fmt, va_list ap) {
+    if (!buf || buf_sz == 0u || !fmt) return -1;
+    size_t pos = 0u;
+    for (const char* p = fmt; *p && pos + 1u < buf_sz; ++p) {
+        if (*p != '%') {
+            buf[pos++] = *p;
+            continue;
+        }
+        ++p;
+        if (*p == '%') { buf[pos++] = '%'; continue; }
+        /* Skip optional width/length modifiers (e.g. %256s, %lld, %08x) */
+        while (*p == '-' || *p == '+' || *p == ' ' || *p == '#' || (*p >= '0' && *p <= '9')) ++p;
+        int is_long = 0;
+        while (*p == 'l' || *p == 'h' || *p == 'z' || *p == 'I') { if (*p == 'l') is_long++; ++p; }
+        if (!*p) break;
+        if (*p == 's') {
+            const char* s = va_arg(ap, const char*);
+            if (!s) s = "(null)";
+            while (*s && pos + 1u < buf_sz) buf[pos++] = *s++;
+        } else if (*p == 'c') {
+            int c = va_arg(ap, int);
+            buf[pos++] = (char)c;
+        } else if (*p == 'd' || *p == 'i') {
+            int64_t v = (is_long >= 2) ? va_arg(ap, int64_t) : (int64_t)va_arg(ap, int32_t);
+            char tmp[32]; size_t ti = 0u;
+            uint64_t uv = (v < 0) ? (uint64_t)(-(v + 1)) + 1u : (uint64_t)v;
+            if (v < 0 && pos + 1u < buf_sz) buf[pos++] = '-';
+            do { tmp[ti++] = (char)('0' + (uv % 10u)); uv /= 10u; } while (uv && ti < sizeof(tmp));
+            while (ti > 0u && pos + 1u < buf_sz) buf[pos++] = tmp[--ti];
+        } else if (*p == 'u' || *p == 'x' || *p == 'X' || *p == 'p') {
+            uint64_t uv = (*p == 'p' || is_long >= 2) ? (uint64_t)va_arg(ap, uintptr_t) : (uint64_t)va_arg(ap, uint32_t);
+            uint32_t base = (*p == 'u') ? 10u : 16u;
+            const char* digs = (*p == 'X') ? "0123456789ABCDEF" : "0123456789abcdef";
+            if (*p == 'p' && pos + 2u < buf_sz) { buf[pos++] = '0'; buf[pos++] = 'x'; }
+            char tmp[32]; size_t ti = 0u;
+            do { tmp[ti++] = digs[uv % base]; uv /= base; } while (uv && ti < sizeof(tmp));
+            while (ti > 0u && pos + 1u < buf_sz) buf[pos++] = tmp[--ti];
+        } else {
+            buf[pos++] = *p;
+        }
+    }
+    buf[pos] = '\0';
+    return (int)pos;
+}
+
+int _vsnprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, va_list ap) {
+    size_t lim = (count == (size_t)-1 || count + 1u > buf_sz) ? buf_sz : (count + 1u);
+    return fo4_coff_format(buf, lim, fmt, ap);
+}
+int _snprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = _vsnprintf_s(buf, buf_sz, count, fmt, ap);
+    va_end(ap);
+    return r;
+}
+int sprintf_s(char* buf, size_t buf_sz, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = fo4_coff_format(buf, buf_sz, fmt, ap);
+    va_end(ap);
+    return r;
+}
+int sprintf(char* buf, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = fo4_coff_format(buf, 4096u, fmt, ap);
+    va_end(ap);
+    return r;
+}
+int vsprintf_s(char* buf, size_t buf_sz, const char* fmt, va_list ap) {
+    return fo4_coff_format(buf, buf_sz, fmt, ap);
+}
+#else
 int _vsnprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, va_list ap) { return fo4_vsnprintf_s(buf, buf_sz, count, fmt, ap); }
 int _snprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, ...) {
     va_list ap;
@@ -54,16 +131,8 @@ int sprintf_s(char* buf, size_t buf_sz, const char* fmt, ...) {
     va_end(ap);
     return r;
 }
-#if defined(_WIN32)
-int sprintf(char* buf, const char* fmt, ...) {
-    va_list ap;
-    va_start(ap, fmt);
-    int r = fo4_vsnprintf_s(buf, 4096u, (size_t)-1, fmt, ap);
-    va_end(ap);
-    return r;
-}
-#endif
 int vsprintf_s(char* buf, size_t buf_sz, const char* fmt, va_list ap) { return fo4_vsprintf_s(buf, buf_sz, fmt, ap); }
+#endif
 
 /* ---- time.h family ---- */
 int64_t _time64(int64_t* out_time) { return fo4_time64(out_time); }

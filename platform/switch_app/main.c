@@ -217,7 +217,7 @@ int main(int argc, char** argv) {
                      bound, total_slots, (int)r_co, r_fw, r_aw);
             log_line(logh, line);
         } else {
-            snprintf(line, sizeof(line), "[PE-EXEC] make_executable FAIL rx_rc=%d\n", rx_rc);
+            snprintf(line, sizeof(line), "[PE-EXEC] make_executable FAIL rx_rc=0x%x\n", (unsigned)rx_rc);
             log_line(logh, line);
         }
         fo4_pe_exec_free(&boot_img);

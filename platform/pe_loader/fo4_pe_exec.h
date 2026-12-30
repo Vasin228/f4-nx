@@ -36,6 +36,7 @@ typedef struct fo4_pe_exec_image {
     fo4_pe_exec_stats  stats;
 #if defined(__SWITCH__)
     void*              jit_impl;
+    void*              vmem_res;
     uint8_t*           jit_rx_base;
     uint8_t*           jit_rw_base;
     size_t             jit_size;
