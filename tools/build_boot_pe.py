@@ -1156,6 +1156,13 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_140d30000_b_f4.cpp.obj",
     # p089 (Stage 10): BSGraphics::Renderer::Begin + DrawTriShape + FUN_141d0b390/b3b0
     "src_f4staging_f4blk_141d00000_b_o2.cpp.obj",
+    # p092 (Stage 7 finish push): Main ctor + InitializeStaticServices + JobSystem + PlayerStart
+    "src_f4staging_f4blk_140d30000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_140d30000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_141b40000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_141b40000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_141b50000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1412a0000_1_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1220,6 +1227,16 @@ def build_aliases() -> tuple[int, int]:
     overrides["?Begin@Renderer@BSGraphics@f4m_140d42310@@QEAAXI@Z"] = "?Begin@Renderer@BSGraphics@f4m_141d0b420@@QEAAXI@Z"
     overrides["?FUN_141d0b390@f4m_140d42310@@YAXPEAVRenderer@BSGraphics@1@@Z"] = "?FUN_141d0b390@f4m_141d0b390@@YAXPEAUObject@1@@Z"
     overrides["?FUN_141d0b3b0@f4m_140d42310@@YAXPEAVRenderer@BSGraphics@1@@Z"] = "?FUN_141d0b3b0@f4m_141d0b3b0@@YAXPEAUObject@1@@Z"
+    # p092: Main ctor, Main_InitPlayerStart, InitializeStaticServices, JobSystem, FUN_141b4ec90
+    overrides["?FUN_140d35c10@f4m_140d360a0@@YAPEAUGameMain_FUN@1@PEAX00@Z"] = "??0Main@f4m_140d35c10@@QEAA@PEAUHWND__@@PEAUHINSTANCE__@@@Z"
+    overrides["?FUN_140d3f900@f4m_140d360a0@@YAXPEAX@Z"] = "?Main_InitPlayerStart@fo4_anon_f4blk_140d30000_f_o2_0@f4m_140d3f900@@YAXPEAVTESObjectCELL@2@@Z"
+    overrides["?FUN_140d3ce10@f4m_140d360a0@@YAXXZ"] = "?InitializeStaticServices@f4m_140d3ce10@@YAXXZ"
+    overrides["?FUN_140d3c5a0@f4m_140d360a0@@YAXPEAUGameMain_FUN@1@_N@Z"] = "?FUN_140d3c5a0@f4m_140d3c5a0@@YAXPEAUDebugOutput_140d3c5a0@1@E@Z"
+    overrides["?FUN_141b4ec90@f4m_140d360a0@@YAXPEAX0HH@Z"] = "?FUN_141b4ec90@f4m_141b4ec90@@YAPEAXPEAX00_N@Z"
+    overrides["?FUN_141b50690@f4m_140d360a0@@YAXHHH@Z"] = "?FUN_141b50690@JobSystem@f4m_141b50690@@QEAAXII@Z"
+    overrides["?FUN_141b50720@f4m_140d360a0@@YAXP6AXXZ@Z"] = "?FUN_141b50720@f4m_141b50720@@YAXPEAX@Z"
+    overrides["?FUN_141b50730@f4m_140d360a0@@YAXP6AXXZ@Z"] = "?FUN_141b50730@f4m_141b50730@@YAXPEAX@Z"
+    overrides["?FUN_141b48000@f4m_140d360a0@@YAX_N@Z"] = "?FUN_141b48000@f4m_141b48000@@YAX_N@Z"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
