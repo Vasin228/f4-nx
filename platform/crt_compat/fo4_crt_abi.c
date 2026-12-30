@@ -47,6 +47,13 @@ int _snprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, ...) {
     va_end(ap);
     return r;
 }
+int sprintf_s(char* buf, size_t buf_sz, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = fo4_vsprintf_s(buf, buf_sz, fmt, ap);
+    va_end(ap);
+    return r;
+}
 int vsprintf_s(char* buf, size_t buf_sz, const char* fmt, va_list ap) { return fo4_vsprintf_s(buf, buf_sz, fmt, ap); }
 
 /* ---- time.h family ---- */

@@ -33,6 +33,7 @@ void     fo4_set_module_file_name_a(const char* path);
 uint32_t fo4_get_drive_type_a(const char* root_path);
 uint32_t fo4_get_logical_drive_strings_a(uint32_t buf_len, char* out_buf);
 int32_t  fo4_get_user_name_a(char* out_buf, uint32_t* inout_size);
+int32_t  fo4_sh_get_folder_path_a(void* hwnd, int32_t csidl, void* token, uint32_t flags, char* out_path);
 
 /* ---- UTF-8 <-> UTF-16 helpers ---- */
 int32_t  fo4_utf8_to_utf16(const char* src, uint16_t* dst, int32_t dst_cap);

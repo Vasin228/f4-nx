@@ -589,6 +589,19 @@ int32_t fo4_get_user_name_a(char* out_buf, uint32_t* inout_size) {
     return 1;
 }
 
+int32_t fo4_sh_get_folder_path_a(void* hwnd, int32_t csidl, void* token, uint32_t flags, char* out_path) {
+    (void)hwnd; (void)csidl; (void)token; (void)flags;
+    if (!out_path) return (int32_t)0x80070057u; /* E_INVALIDARG */
+#if defined(__SWITCH__)
+    const char* dir = "sdmc:/switch/fo4-nx";
+#else
+    const char* dir = "/tmp/fo4-nx";
+#endif
+    size_t len = strlen(dir) + 1u;
+    memcpy(out_path, dir, len);
+    return 0; /* S_OK */
+}
+
 /* ---- Time ---- */
 static void now_utc(int64_t* out_sec, uint32_t* out_ms) {
     struct timespec ts;

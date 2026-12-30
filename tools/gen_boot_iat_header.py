@@ -23,6 +23,9 @@ def main() -> int:
     entries: dict[str, int] = data["entries"]
 
     winmain_rva = next((v for k, v in entries.items() if "FUN_140d35930" in k), 0)
+    fun_141b41a60_rva = next((v for k, v in entries.items() if "FUN_141b41a60" in k), 0)
+    fun_140d3ec60_rva = next((v for k, v in entries.items() if "FUN_140d3ec60" in k), 0)
+    fun_1401cea50_rva = next((v for k, v in entries.items() if "FUN_1401cea50" in k), 0)
     coinit_rva = entries.get("CoInitialize", 0)
     findwin_rva = entries.get("FindWindowA", 0)
     getact_rva = entries.get("GetActiveWindow", 0)
@@ -34,6 +37,9 @@ def main() -> int:
         "#include <stdint.h>",
         "",
         f"#define FO4_BOOT_WINMAIN_RVA         0x{winmain_rva:08x}u",
+        f"#define FO4_BOOT_FUN_141B41A60_RVA   0x{fun_141b41a60_rva:08x}u",
+        f"#define FO4_BOOT_FUN_140D3EC60_RVA   0x{fun_140d3ec60_rva:08x}u",
+        f"#define FO4_BOOT_FUN_1401CEA50_RVA   0x{fun_1401cea50_rva:08x}u",
         f"#define FO4_BOOT_COINITIALIZE_RVA    0x{coinit_rva:08x}u",
         f"#define FO4_BOOT_FINDWINDOWA_RVA     0x{findwin_rva:08x}u",
         f"#define FO4_BOOT_GETACTIVEWINDOW_RVA 0x{getact_rva:08x}u",

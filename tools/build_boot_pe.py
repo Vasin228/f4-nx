@@ -113,6 +113,13 @@ def build_aliases() -> tuple[int, int]:
                     seen.add(lhs)
                     kept.append(line)
                     data_added += 1
+    for extra in (
+        "/alternatename:?FormatTextBuffer@f4m_140d3ec60@@YAHPEAD_KPEBDZZ=sprintf_s",
+    ):
+        lhs = extra[len("/alternatename:"):].split("=", 1)[0]
+        if lhs not in seen:
+            seen.add(lhs)
+            kept.append(extra)
     ALIAS_TMP.write_text("\n".join(kept) + "\n", encoding="utf-8")
     return len(kept), ov_used + data_added
 
@@ -363,7 +370,9 @@ def main() -> int:
                     iat_rvas[sym[len("__fo4_iat_"):]] = rva
                 elif dat_va_re.match(sym):
                     dat_rvas[sym] = rva
-                elif sym in ("CoInitialize", "FindWindowA", "GetActiveWindow", "FUN_140d35930") or sym.startswith("?FUN_140d35930@"):
+                elif sym in ("CoInitialize", "FindWindowA", "GetActiveWindow", "FUN_140d35930") or any(
+                    sym.startswith(p) for p in ("?FUN_140d35930@", "?FUN_141b41a60@", "?FUN_140d3ec60@", "?FUN_1401cea50@")
+                ):
                     entry_rvas[sym] = rva
 
     import json as _json

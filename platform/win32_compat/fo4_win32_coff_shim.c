@@ -173,3 +173,4 @@ int32_t  GetDeviceCaps(void* hdc, int32_t index) { return fo4_get_device_caps(hd
 int16_t  GetAsyncKeyState(int32_t vkey) { return fo4_get_async_key_state(vkey); }
 int32_t  CoCreateInstance(const void* clsid, void* outer, uint32_t cls_ctx, const void* riid, void** out_obj) { return fo4_co_create_instance(clsid, outer, cls_ctx, riid, out_obj); }
 int32_t  CoSetProxyBlanket(void* proxy, uint32_t authn_svc, uint32_t authz_svc, void* server_princ_name, uint32_t authn_level, uint32_t imp_level, void* auth_info, uint32_t capabilities) { return fo4_co_set_proxy_blanket(proxy, authn_svc, authz_svc, server_princ_name, authn_level, imp_level, auth_info, capabilities); }
+int32_t  SHGetFolderPathA(void* hwnd, int32_t csidl, void* token, uint32_t flags, char* out_path) { return fo4_sh_get_folder_path_a(hwnd, csidl, token, flags, out_path); }

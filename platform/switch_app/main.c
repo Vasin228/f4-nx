@@ -181,6 +181,17 @@ int main(int argc, char** argv) {
                 if (fn_co) r_co = fn_co(NULL);
                 if (fn_fw) r_fw = fn_fw("Fallout4", "Fallout4");
                 if (fn_aw) r_aw = fn_aw();
+
+                /* p052: live calls into REAL compiled Fallout 4 GameInit functions! */
+                typedef void (*pfn_void_t)(void);
+                pfn_void_t fn_nop = (pfn_void_t)fo4_pe_exec_rva(&boot_img, FO4_BOOT_FUN_141B41A60_RVA);
+                int gi_nop_ok = 0;
+                if (fn_nop && FO4_BOOT_FUN_141B41A60_RVA != 0u) {
+                    fn_nop();
+                    gi_nop_ok = 1;
+                }
+                snprintf(line, sizeof(line), "[GAMEINIT-LIVE] fun_141b41a60_ok=%d\n", gi_nop_ok);
+                log_line(logh, line);
             }
             snprintf(line, sizeof(line),
                      "[PE-EXEC] OK dir64=%u text_rel=%u bound=%zu/%zu co_init=%d find_win=%p active_hwnd=%p\n",

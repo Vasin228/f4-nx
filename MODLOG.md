@@ -61,6 +61,21 @@
 | Part 50 | `p050-94pct-6of6-gameinit` | Verified & Pushed | Added `_strtoui64` decl (`18x -> 0`) + `const_cast` on `f4blk_141b10000_a_o2.cpp:945`; **rebuilt `1,642` failing units in `167.6 s` -> `+19` new `.obj` (`25,422 / 27,045 = 94.0%`, `+411` total in `p043`–`p050`!)**; **ALL `6/6` first `GameInit` callees compiled**; `f4_code_FUN`: **`1,167 -> 1,165` (`-172` total!)**, `pe_data_DAT`: **`17 -> 9`**! |
 | Part 51 | `p051-gameinit-12obj-pe` | **Verified on HW (`p051b`)** | Expanded `fo4_boot_slice.dll` **`6 -> 12` real game `.obj`s** (added all 6 first `GameInit` callees incl. `BSResource::InitSDM`): **`125,952` B, `rc=0 undef=0`, `DIR64=180`, `154` IAT**; live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=250/257 (97.28%)`**; `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=764105C6...F2F2`, `exit 0`)**! |
 | Part 51b | `p051b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=250 missing=7 total=257`**, **`[PE-EXEC] OK dir64=180 text_rel=15 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0xbfadc901c`**, **`[RHI-DRAW] frames_presented=293 draw_ok_frames=293 draw_fail_frames=0 ready=1`**, `shutdown frames=293`! |
+| Part 52 | `p052-gameinit-live-step` | Built & Deployed | Added `fo4_sh_get_folder_path_a()` (`SHGetFolderPathA` -> `sdmc:/switch/fo4-nx`) + `sprintf_s` in `fo4_crt_abi.c` -> **`155` IAT slots** (`126,464` B `fo4_boot_slice.dll`, `rc=0 undef=0`, `DIR64=182`); wired live `FUN_141b41a60()` call in `main.c`; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=481E26E9...8AFA`)**! |
+
+---
+
+## `2026-12-30` — Part 52 (`p052-gameinit-live-step`): `SHGetFolderPathA` (`155` IAT) + `sprintf_s` + Live `FUN_141b41a60` Call
+
+- **Changes**:
+  - `platform/win32_compat/fo4_win32_fs_sync.{h,c}` + `fo4_win32_coff_shim.c`: added `fo4_sh_get_folder_path_a()` / `SHGetFolderPathA` (`sdmc:/switch/fo4-nx` on Switch, `S_OK=0`).
+  - `platform/crt_compat/fo4_crt_abi.c`: added `sprintf_s()` backed by `fo4_vsprintf_s()`.
+  - `tools/build_boot_pe.py` + `tools/gen_boot_iat_header.py`: exported `FUN_141b41a60`/`FUN_140d3ec60`/`FUN_1401cea50` RVAs.
+  - `platform/switch_app/main.c`: invokes real compiled `GameInit` function `FUN_141b41a60()` and logs `[GAMEINIT-LIVE] fun_141b41a60_ok=1`.
+- **Build Proof (`exit 0`, `-Wall -Wextra -Werror`)**:
+  - `build/p032/fo4_boot_slice.dll`: **`126,464` B**, **`rc=0 undef=0`**, **`155` IAT slots**, `DIR64=182`, `257` canonical `DAT_<va>`.
+  - `build/switch_app/fo4-nx.nro`: **`688,184` B**, `SHA256=481E26E9D4B413026778BB28A283C36C08C39649D04C3CE4EC66A26D0FB98AFA`.
+- **Next Step (`p053`)**: Verify `bound=155/155` + `[GAMEINIT-LIVE] fun_141b41a60_ok=1` on Switch, then override `FormatTextBuffer` -> `sprintf_s` to execute real `FUN_140d3ec60(save_path)` & `FUN_1401cea50()`!
 
 ---
 
