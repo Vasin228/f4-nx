@@ -370,6 +370,23 @@ def rewrite_missing_template_spec(text: str) -> str:
     explicit_classes = set(
         re.findall(r"template\s*<\s*>\s*(?:class|struct)\s+([A-Za-z_][A-Za-z0-9_]*)\s*<", text)
     )
+    # Also collect typedef aliases of template specializations:
+    # `typedef Foo<Bar<...>, Baz> Alias;` (1-3 lines)
+    typedef_aliases = set(
+        re.findall(
+            r"\btypedef\s+(?:typename\s+)?(?:[A-Za-z_][A-Za-z0-9_]*::)*[A-Za-z_][A-Za-z0-9_]*\s*<[^;]{1,300}>\s*([A-Za-z_][A-Za-z0-9_]*)\s*;",
+            text,
+        )
+    )
+    alias_def_re = (
+        re.compile(
+            r"^(?!(?:template|return|typedef|using|friend|class|struct|enum)\b)"
+            r"(?:[A-Za-z_][A-Za-z0-9_:*& \t]*?[ \t]+)"
+            r"((?:[A-Za-z_][A-Za-z0-9_]*::)*(" + "|".join(re.escape(a) for a in sorted(typedef_aliases)) + r"))\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*$"
+        )
+        if typedef_aliases
+        else None
+    )
     lines = text.splitlines(keepends=True)
     out: list[str] = []
     for i, line in enumerate(lines):
@@ -414,6 +431,20 @@ def rewrite_missing_template_spec(text: str) -> str:
                 if "{" in window and (";" not in window or window.find("{") < window.find(";")):
                     out.append("template<> " + line)
                     continue
+        if alias_def_re is not None and "==" not in raw and "->" not in raw:
+            am = alias_def_re.match(raw)
+            if am:
+                prev_sig = ""
+                for j in range(i - 1, max(-1, i - 4), -1):
+                    s = lines[j].strip()
+                    if s and not s.startswith("//"):
+                        prev_sig = s
+                        break
+                if not prev_sig.startswith("template"):
+                    window = "".join(lines[i : min(len(lines), i + 4)])
+                    if "{" in window and (";" not in window or window.find("{") < window.find(";")):
+                        out.append("template<> " + line)
+                        continue
         out.append(line)
     return "".join(out)
 

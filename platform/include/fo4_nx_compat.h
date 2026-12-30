@@ -173,6 +173,10 @@ static inline int _strnicmp(const char* a, const char* b, size_t n) { return str
 static inline int _strcmpi(const char* a, const char* b) { return strcasecmp(a, b); }
 static inline char* strtok_s(char* str, const char* delim, char** ctx) { return strtok_r(str, delim, ctx); }
 uint64_t _strtoui64(const char* str, char** endptr, int base);
+int atexit(void (*func)(void));
+#if defined(__clang__)
+static inline void __nop(void) { __asm__ volatile("nop"); }
+#endif
 
 #if defined(_MSC_VER) && defined(__clang__) && !defined(InterlockedExchangeAdd)
 static inline long InterlockedExchangeAdd(volatile long* addend, long value) {
@@ -188,6 +192,11 @@ void* __RTDynamicCast(void* inptr, long vfDelta, void* srcType, void* targetType
 }
 
 namespace std {
+template <class _Ty, size_t _Len>
+union _Align_type {
+    _Ty _Val;
+    char _Pad[_Len];
+};
 struct _Container_base0 {
     void _Orphan_all() noexcept {}
     void _Swap_all(_Container_base0&) noexcept {}

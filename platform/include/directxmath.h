@@ -7,3 +7,6 @@
 /* NEON enabled */
 #endif
 #include "../../vendor/DirectXMath/Inc/DirectXMath.h"
+#ifndef XM_PERMUTE_PS
+#define XM_PERMUTE_PS(v, c) _mm_shuffle_ps((v), (v), (c))
+#endif
