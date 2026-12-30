@@ -13,6 +13,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IN_JSON = ROOT / "build" / "p032" / "fo4_boot_iat.json"
+IN_DAT_JSON = ROOT / "build" / "p032" / "fo4_boot_dat.json"
 OUT_H = ROOT / "build" / "generated" / "fo4_boot_iat_bind.h"
 OUT_C = ROOT / "build" / "generated" / "fo4_boot_iat_bind.c"
 
@@ -21,6 +22,9 @@ def main() -> int:
     data = json.loads(IN_JSON.read_text(encoding="utf-8"))
     iat_rvas: dict[str, int] = data["iat_rvas"]
     entries: dict[str, int] = data["entries"]
+    dat_rvas: dict[str, int] = {}
+    if IN_DAT_JSON.is_file():
+        dat_rvas = json.loads(IN_DAT_JSON.read_text(encoding="utf-8")).get("dat_rvas", {})
 
     winmain_rva = next((v for k, v in entries.items() if "FUN_140d35930" in k), 0)
     fun_141b41a60_rva = next((v for k, v in entries.items() if "FUN_141b41a60" in k), 0)
@@ -36,6 +40,8 @@ def main() -> int:
     coinit_rva = entries.get("CoInitialize", 0)
     findwin_rva = entries.get("FindWindowA", 0)
     getact_rva = entries.get("GetActiveWindow", 0)
+    drawtrishape_rva = next((v for k, v in entries.items() if "DrawTriShape" in k), 0)
+    dat_14609bf80_rva = dat_rvas.get("DAT_14609bf80", 0)
 
     h_lines = [
         "#pragma once",
@@ -57,6 +63,8 @@ def main() -> int:
         f"#define FO4_BOOT_COINITIALIZE_RVA    0x{coinit_rva:08x}u",
         f"#define FO4_BOOT_FINDWINDOWA_RVA     0x{findwin_rva:08x}u",
         f"#define FO4_BOOT_GETACTIVEWINDOW_RVA 0x{getact_rva:08x}u",
+        f"#define FO4_BOOT_DRAWTRISHAPE_RVA    0x{drawtrishape_rva:08x}u",
+        f"#define FO4_BOOT_DAT_14609BF80_RVA   0x{dat_14609bf80_rva:08x}u",
         f"#define FO4_BOOT_IAT_SLOT_COUNT      {len(iat_rvas)}u",
         "",
         "typedef struct fo4_boot_iat_slot {",

@@ -19,6 +19,7 @@ CFLAGS=(
   -mtune=cortex-a57
   -mtp=soft
   -fPIE
+  -ffixed-x18
   -D__SWITCH__
   -I"$DEVKITPRO/libnx/include"
   -I"$DEVKITPRO/portlibs/switch/include"

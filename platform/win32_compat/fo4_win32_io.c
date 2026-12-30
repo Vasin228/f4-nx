@@ -258,6 +258,7 @@ fo4_bool_t fo4_write_file(fo4_handle_t h, const void* buf, fo4_dword_t bytes_to_
         fo4_set_last_error((fo4_dword_t)errno);
         return 0;
     }
+    fflush(obj->u.file.fp);
     return 1;
 }
 

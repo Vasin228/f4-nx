@@ -66,6 +66,60 @@ static const float g_draw_quad[6][6] = {
     { -1.0f,  1.0f, 0.5f, 1.0f, 0.0f, 0.0f },
 };
 
+/* ---- p105: compiled Renderer::DrawTriShape -> DX11 shim -> deko3d ---- */
+#define FO4_TLS_GAME_BLOCK_SIZE 0x180000u
+static uint8_t  g_game_teb[0x100] __attribute__((aligned(16)));
+static void*    g_game_tls_array[8];
+static uint8_t  g_game_vb_obj[0x50] __attribute__((aligned(16)));
+static uint8_t  g_game_ib_obj[0x50] __attribute__((aligned(16)));
+
+/* Overlay quad drawn by the real compiled game function (pos4 + uv2, CCW). */
+static const float g_game_quad[4][6] = {
+    {  0.10f, -0.90f, 0.5f, 1.0f, 0.0f, 1.0f },
+    {  0.90f, -0.90f, 0.5f, 1.0f, 1.0f, 1.0f },
+    {  0.90f, -0.10f, 0.5f, 1.0f, 1.0f, 0.0f },
+    {  0.10f, -0.10f, 0.5f, 1.0f, 0.0f, 0.0f },
+};
+static const uint16_t g_game_idx[6] = { 0u, 1u, 2u, 0u, 2u, 3u };
+
+typedef struct fo4_game_trishape {
+    uint64_t uiVertexDesc;
+    void*    pVB;
+    void*    pIB;
+    uint32_t uiRefCount;
+    uint32_t pad;
+} fo4_game_trishape;
+
+/* Call an MSVC-ABI (fixed x18) function with x18 pointed at our fake TEB. */
+extern void fo4_call_msvc_x18(uint64_t fn, uint64_t teb, uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3);
+__asm__(
+    ".text\n"
+    ".p2align 2\n"
+    ".type fo4_call_msvc_x18, %function\n"
+    "fo4_call_msvc_x18:\n"
+    "    stp x29, x30, [sp, #-16]!\n"
+    "    stp x18, x19, [sp, #-16]!\n"
+    "    mov x16, x0\n"
+    "    mov x18, x1\n"
+    "    mov x0, x2\n"
+    "    mov x1, x3\n"
+    "    mov x2, x4\n"
+    "    mov x3, x5\n"
+    "    mov x4, xzr\n"
+    "    blr x16\n"
+    "    ldp x18, x19, [sp], #16\n"
+    "    ldp x29, x30, [sp], #16\n"
+    "    ret\n"
+    ".size fo4_call_msvc_x18, .-fo4_call_msvc_x18\n"
+);
+
+static void fo4_put_u32(void* base, size_t off, uint32_t v) {
+    memcpy((uint8_t*)base + off, &v, sizeof(v));
+}
+static void fo4_put_u64(void* base, size_t off, uint64_t v) {
+    memcpy((uint8_t*)base + off, &v, sizeof(v));
+}
+
 int main(int argc, char** argv) {
     (void)argc;
     (void)argv;
@@ -78,6 +132,20 @@ int main(int argc, char** argv) {
     int draw_ready = 0;
     uint64_t draw_ok_frames = 0;
     uint64_t draw_fail_frames = 0;
+    uint64_t game_draw_frames = 0;
+    uint64_t game_draw_fail_frames = 0;
+    int game_draw_ready = 0;
+    int first_game_draw_logged = 0;
+    void* game_draw_fn = NULL;
+    void* game_dx_ctx = NULL;
+    void* game_vb = NULL;
+    void* game_ib = NULL;
+    uint8_t* game_tls_block = NULL;
+    uint8_t* game_rd = NULL;
+    void* game_owner_ptr = NULL;
+    void* game_queue_ptr = NULL;
+    fo4_game_trishape game_shape;
+    memset(&game_shape, 0, sizeof(game_shape));
     fo4_menu_data menu_data;
     memset(&menu_data, 0, sizeof(menu_data));
     fo4_menu_state menu_state;
@@ -348,6 +416,7 @@ int main(int argc, char** argv) {
     /* ---- p038: live AArch64 PE32+ round-trip call (NRO -> PE .text -> IAT -> Switch C -> return) ---- */
     fo4_pe_exec_image boot_img;
     memset(&boot_img, 0, sizeof(boot_img));
+    int boot_slice_live = 0;
     int exec_rc = fo4_pe_exec_load("sdmc:/switch/fo4-nx/fo4_boot_slice.dll", &boot_img);
     if (exec_rc == 0) {
         if (pe_rc == 0) {
@@ -362,6 +431,7 @@ int main(int argc, char** argv) {
         }
         int rx_rc = fo4_pe_exec_make_executable(&boot_img);
         if (rx_rc == 0) {
+            boot_slice_live = 1;
             size_t bound = fo4_boot_iat_bind_all(&boot_img);
             size_t total_slots = fo4_boot_iat_slot_count();
             menu_data.iat_bound = (uint32_t)bound;
@@ -439,7 +509,7 @@ int main(int argc, char** argv) {
             snprintf(line, sizeof(line), "[PE-EXEC] make_executable FAIL rx_rc=0x%x\n", (unsigned)rx_rc);
             log_line(logh, line);
         }
-        fo4_pe_exec_free(&boot_img);
+        /* p105: keep boot_img mapped for the live game draw path; freed at exit. */
     } else {
         snprintf(line, sizeof(line), "[PE-EXEC] load rc=%d\n", exec_rc);
         log_line(logh, line);
@@ -595,6 +665,17 @@ int main(int argc, char** argv) {
                 (void)fn_ds(dx_dev, st_desc, &dx_dss);
                 (void)fn_rs(dx_dev, st_desc, &dx_rs);
                 (void)fn_q(dx_dev, st_desc, &dx_q);
+                /* p105: game VB/IB owned by the DX11 shim, consumed by compiled DrawTriShape */
+                uint32_t gbdesc[6] = { (uint32_t)sizeof(g_game_quad), 0u, 0u, 0u, 0u, 0u };
+                struct { const void* pSysMem; uint32_t pitch; uint32_t slice; } gvb_data = { g_game_quad, 0u, 0u };
+                int32_t gvb_rc = fn_cb(dx_dev, gbdesc, &gvb_data, &game_vb);
+                uint32_t gibdesc[6] = { (uint32_t)sizeof(g_game_idx), 0u, 0u, 0u, 0u, 0u };
+                struct { const void* pSysMem; uint32_t pitch; uint32_t slice; } gib_data = { g_game_idx, 0u, 0u };
+                int32_t gib_rc = fn_cb(dx_dev, gibdesc, &gib_data, &game_ib);
+                game_dx_ctx = dx_ctx;
+                snprintf(line, sizeof(line), "[DX11-GAME] ctx=%p vb_rc=%d vb=%p ib_rc=%d ib=%p\n",
+                         dx_ctx, (int)gvb_rc, game_vb, (int)gib_rc, game_ib);
+                log_line(logh, line);
             }
             fo4_dx11_stats ds;
             memset(&ds, 0, sizeof(ds));
@@ -608,6 +689,57 @@ int main(int argc, char** argv) {
                      (int)dx_il_rc, ds.input_layouts, (int)dx_vs_rc, (int)dx_ps_rc, ds.shaders,
                      (int)dx_samp_rc, ds.samplers,
                      ds.get_buffers, ds.blend_states, ds.ds_states, ds.rast_states, ds.queries);
+            log_line(logh, line);
+        }
+
+        /* ---- p105: fake TEB/TLS + RendererData + owner patch for compiled DrawTriShape ---- */
+        game_draw_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_DRAWTRISHAPE_RVA) : NULL;
+        if (boot_slice_live && game_draw_fn && game_dx_ctx && game_vb && game_ib) {
+            game_tls_block = (uint8_t*)calloc(1u, FO4_TLS_GAME_BLOCK_SIZE);
+            game_rd = (uint8_t*)calloc(1u, 0x4000u);
+            game_owner_ptr = calloc(1u, 16u);
+            game_queue_ptr = calloc(1u, 0x99200u);
+            if (game_tls_block && game_rd && game_owner_ptr && game_queue_ptr) {
+                /* Compiled DrawTriShape reads RendererData* at TLS+0x17b740 and
+                 * ID3D11DeviceContext* at TLS+0x17b640 (_tls_index == 0). */
+                fo4_put_u64(game_tls_block, 0x17b740u, (uint64_t)(uintptr_t)game_rd);
+                fo4_put_u64(game_tls_block, 0x17b640u, (uint64_t)(uintptr_t)game_dx_ctx);
+                g_game_tls_array[0] = game_tls_block;
+                memset(g_game_teb, 0, sizeof(g_game_teb));
+                fo4_put_u64(g_game_teb, 0x58u, (uint64_t)(uintptr_t)g_game_tls_array);
+                /* RendererData: useLayout=1, topology=4, vertexDesc=0, dirty=0. */
+                game_rd[0x1b9au] = 1u;
+                fo4_put_u32(game_rd, 0x2218u, 4u);
+                fo4_put_u64(game_rd, 0x21f0u, 0u);
+                fo4_put_u32(game_rd, 0x1b70u, 0u);
+                fo4_put_u32(game_rd, 0x2480u, 0xffffffffu);
+                /* DAT_14609bf80->unk08 = empty Queue (head == 0 -> no-op flush). */
+                fo4_put_u64(game_owner_ptr, 8u, (uint64_t)(uintptr_t)game_queue_ptr);
+                void** owner_slot = (void**)fo4_pe_exec_rva(&boot_img, FO4_BOOT_DAT_14609BF80_RVA);
+                if (owner_slot) *owner_slot = game_owner_ptr;
+                fo4_put_u64(g_game_vb_obj, 0u, (uint64_t)(uintptr_t)game_vb);
+                fo4_put_u64(g_game_ib_obj, 0u, (uint64_t)(uintptr_t)game_ib);
+                fo4_put_u32(g_game_vb_obj, 0x48u, 0u);
+                fo4_put_u32(g_game_ib_obj, 0x48u, 0u);
+                game_shape.uiVertexDesc = 0u;
+                game_shape.pVB = g_game_vb_obj;
+                game_shape.pIB = g_game_ib_obj;
+                game_shape.uiRefCount = 1u;
+                game_draw_ready = 1;
+                snprintf(line, sizeof(line),
+                         "[RHI-GAME] setup ok fn=%p teb=%p tls=%p rd=%p vb=%p ib=%p owner_slot=%p\n",
+                         game_draw_fn, (void*)g_game_teb, (void*)game_tls_block, (void*)game_rd,
+                         game_vb, game_ib, (void*)owner_slot);
+                log_line(logh, line);
+            } else {
+                snprintf(line, sizeof(line), "[RHI-GAME] alloc FAIL tls=%p rd=%p owner=%p queue=%p\n",
+                         (void*)game_tls_block, (void*)game_rd, game_owner_ptr, game_queue_ptr);
+                log_line(logh, line);
+            }
+        } else {
+            snprintf(line, sizeof(line),
+                     "[RHI-GAME] setup skip live=%d fn=%p ctx=%p vb=%p ib=%p\n",
+                     boot_slice_live, game_draw_fn, game_dx_ctx, game_vb, game_ib);
             log_line(logh, line);
         }
         draw_ready = (pack_rc == 0 && vs_found && ps_found && vs_rc == 0 && ps_rc == 0 &&
@@ -679,6 +811,34 @@ int main(int argc, char** argv) {
                         draw_fail_frames++;
                     }
                 }
+                if (game_draw_ready && draw_ready) {
+                    static const fo4_rhi_vertex_attrib game_attribs[2] = {
+                        { .location = 0u, .buffer_id = 0u, .offset = 0u,  .components = 4u },
+                        { .location = 1u, .buffer_id = 0u, .offset = 16u, .components = 2u },
+                    };
+                    static const uint32_t game_strides[1] = { 24u };
+                    int ga_rc = fo4_rhi_bind_vertex_attribs(rhi, game_attribs, 2u, game_strides, 1u);
+                    if (ga_rc == 0) {
+                        /* Compiled BSGraphics::Renderer::DrawTriShape: x0=this(NULL),
+                         * x1=TriShape*, w2=startIndex(0), w3=numTriangles(2), x4=NULL. */
+                        fo4_call_msvc_x18((uint64_t)(uintptr_t)game_draw_fn,
+                                          (uint64_t)(uintptr_t)g_game_teb,
+                                          0u, (uint64_t)(uintptr_t)&game_shape, 0u, 2u);
+                        game_draw_frames++;
+                        if (!first_game_draw_logged) {
+                            fo4_dx11_stats gs;
+                            memset(&gs, 0, sizeof(gs));
+                            fo4_dx11_shim_get_stats_v2(&gs);
+                            snprintf(line, sizeof(line),
+                                     "[RHI-GAME] frame0 drawtrishape_ok=1 draws_indexed=%u buffers=%u\n",
+                                     gs.draws_indexed, gs.buffers);
+                            log_line(logh, line);
+                            first_game_draw_logged = 1;
+                        }
+                    } else {
+                        game_draw_fail_frames++;
+                    }
+                }
                 fo4_rhi_end_frame(rhi);
             }
         }
@@ -694,6 +854,17 @@ int main(int argc, char** argv) {
                      draw_ready);
             log_line(logh, dline);
         }
+        {
+            fo4_dx11_stats gs2;
+            memset(&gs2, 0, sizeof(gs2));
+            fo4_dx11_shim_get_stats_v2(&gs2);
+            snprintf(line, sizeof(line),
+                     "[RHI-GAME] summary frames=%llu fail=%llu ready=%d draws_indexed=%u maps=%u buffers=%u\n",
+                     (unsigned long long)game_draw_frames,
+                     (unsigned long long)game_draw_fail_frames,
+                     game_draw_ready, gs2.draws_indexed, gs2.maps, gs2.buffers);
+            log_line(logh, line);
+        }
         fo4_rhi_stats st;
         fo4_rhi_get_stats(rhi, &st);
         snprintf(line, sizeof(line), "[RHI] shutdown frames=%llu\n",
@@ -702,6 +873,13 @@ int main(int argc, char** argv) {
         fo4_rhi_shutdown(rhi);
     }
 
+    free(game_tls_block);
+    free(game_rd);
+    free(game_owner_ptr);
+    free(game_queue_ptr);
+    if (exec_rc == 0) {
+        fo4_pe_exec_free(&boot_img);
+    }
     free(menu_fb);
     if (pe_rc == 0) {
         fo4_pe_free(&pe);

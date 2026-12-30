@@ -2102,6 +2102,8 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_141ca37d0@f4m_141ca3a10@@YA_NPEAVIOManager@1@@Z"] = "?UpdateQueue@IOManager@f4m_141ca37d0@@QEAA_NXZ"
     overrides["?FUN_141ca3d20@f4m_141ca3a10@@YAXPEAVIOManager@1@W4IO_TASK_PRIORITY@1@1@Z"] = "?RequeuePrioritiesToNewPriority@IOManager@f4m_141ca3d20@@QEAAXW4IO_TASK_PRIORITY@2@0@Z"
     overrides["?FUN_1429296a0@f4m_142926de0@@YAXPEAXPEAM@Z"] = "?FUN_1429296a0@Unknown1429296a0@f4m_1429296a0@@QEAAXPEBVUnknownEvent1429296a0@2@@Z"
+    # p105: live game draw path (Renderer::DrawTriShape -> DX11 shim -> deko3d)
+    overrides["?WaitBufferUntilReady@BSGraphics@f4m_141d0bfb0@@YAXPEBVBuffer@12@PEAUID3D11DeviceContext@@@Z"] = "f4nx_wait_buffer_ready"
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
     ov_used = 0
@@ -2392,7 +2394,7 @@ def main() -> int:
                         "?FUN_140d35930@", "?FUN_141b41a60@", "?FUN_140d3ec60@", "?FUN_1401cea50@",
                         "?FUN_140d3ee20@", "?InitSDM@BSResource@", "?FUN_140d69990@",
                         "?KillArchive2ResourceManager@", "?FUN_141b82500@", "?FUN_141b880c0@",
-                        "?FUN_1414813f0@", "?FUN_140d0cc00@",
+                        "?FUN_1414813f0@", "?FUN_140d0cc00@", "?DrawTriShape@",
                     )
                 ):
                     entry_rvas[sym] = rva

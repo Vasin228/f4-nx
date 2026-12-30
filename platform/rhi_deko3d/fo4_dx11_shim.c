@@ -948,6 +948,13 @@ int32_t FO4_DX11_API CreateDXGIFactory(const void* riid, void** out_factory) {
     return FO4_DX11_S_OK;
 }
 
+/* p105: /alternatename target for BSGraphics::WaitBufferUntilReady used by the
+ * compiled game DrawTriShape. Shim buffers are CPU-mapped and always ready. */
+void f4nx_wait_buffer_ready(const void* buffer, const void* context) {
+    (void)buffer;
+    (void)context;
+}
+
 fo4_rhi_context* fo4_dx11_shim_get_rhi(void) {
     return g_shim_rhi;
 }
