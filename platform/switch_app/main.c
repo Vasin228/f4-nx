@@ -12,6 +12,7 @@
  *   4. Reads XINPUT1_3-mapped Switch gamepad state; press '+' to exit cleanly.
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <switch.h>
 
@@ -166,6 +167,34 @@ int main(int argc, char** argv) {
                      sh_rc, sh_rc == 0 ? sh_arc.file_count : 0u, fxp_idx,
                      (unsigned long long)(total_ram / 1024ULL));
             log_line(logh, line);
+            if (if_rc == 0 && mm_idx >= 0) {
+                uint8_t* mm_buf = NULL;
+                size_t mm_read = 0u;
+                int mm_packed = 0;
+                int rrc = fo4_ba2_read_entry(
+                    "sdmc:/Fallout 4 GOTY/Data/Fallout4 - Interface.ba2",
+                    &iface_arc.entries[mm_idx], &mm_buf, &mm_read, &mm_packed);
+                uint32_t m0 = (mm_buf && mm_read >= 1u) ? mm_buf[0] : 0u;
+                uint32_t m1 = (mm_buf && mm_read >= 2u) ? mm_buf[1] : 0u;
+                uint32_t m2 = (mm_buf && mm_read >= 3u) ? mm_buf[2] : 0u;
+                uint32_t m3 = (mm_buf && mm_read >= 4u) ? mm_buf[3] : 0u;
+                uint32_t fnv = 2166136261u;
+                if (mm_buf) {
+                    for (size_t k = 0u; k < mm_read; ++k) {
+                        fnv ^= (uint32_t)mm_buf[k];
+                        fnv *= 16777619u;
+                    }
+                }
+                snprintf(line, sizeof(line),
+                         "[SWF-LIVE] rc=%d packed=%d read=%zu magic=%02x%02x%02x%02x tag=%c%c%c ver=%u fnv=0x%08x\n",
+                         rrc, mm_packed, mm_read, m0, m1, m2, m3,
+                         (m0 >= 32u && m0 < 127u) ? (char)m0 : '.',
+                         (m1 >= 32u && m1 < 127u) ? (char)m1 : '.',
+                         (m2 >= 32u && m2 < 127u) ? (char)m2 : '.',
+                         m3, fnv);
+                log_line(logh, line);
+                free(mm_buf);
+            }
             if (if_rc == 0) fo4_ba2_close(&iface_arc);
             if (sh_rc == 0) fo4_ba2_close(&sh_arc);
         }

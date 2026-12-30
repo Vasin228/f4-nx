@@ -147,6 +147,33 @@ int fo4_ba2_find_name(const fo4_ba2_archive* arc, const char* needle) {
     return -1;
 }
 
+int fo4_ba2_read_entry(const char* path, const fo4_ba2_entry* entry,
+                       uint8_t** out_buf, size_t* out_size, int* out_is_packed) {
+    if (!path || !entry || !out_buf || !out_size) return -1;
+    *out_buf = NULL;
+    *out_size = 0u;
+    if (out_is_packed) *out_is_packed = 0;
+
+    int is_packed = (entry->packed_size > 0u) ? 1 : 0;
+    size_t read_sz = is_packed ? (size_t)entry->packed_size : (size_t)entry->unpacked_size;
+    if (read_sz == 0u || read_sz > (256u * 1024u * 1024u)) return -2;
+
+    FILE* fp = fopen(path, "rb");
+    if (!fp) return -3;
+    if (fseek(fp, (long)entry->offset, SEEK_SET) != 0) { fclose(fp); return -4; }
+
+    uint8_t* buf = (uint8_t*)malloc(read_sz);
+    if (!buf) { fclose(fp); return -5; }
+    size_t got = fread(buf, 1u, read_sz, fp);
+    fclose(fp);
+    if (got != read_sz) { free(buf); return -6; }
+
+    *out_buf = buf;
+    *out_size = read_sz;
+    if (out_is_packed) *out_is_packed = is_packed;
+    return 0;
+}
+
 int fo4_esm_probe(const char* path, fo4_esm_info* out) {
     if (!path || !out) return -1;
     memset(out, 0, sizeof(*out));

@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "fo4_ba2.h"
@@ -28,6 +29,20 @@ int main(int argc, char** argv) {
         assert(arc.version == 1u && arc.type == FO4_BA2_TYPE_GNRL && arc.file_count == 1u);
         assert(fo4_ba2_find_name(&arc, "interface/mainmenu.swf") == 0);
         assert(fo4_ba2_find_name(&arc, "interface/missing.swf") == -1);
+        /* Verify entry read path */
+        FILE* fpw = fopen(tmp, "r+b");
+        assert(fpw != NULL);
+        fseek(fpw, 100, SEEK_SET);
+        const char* payload = "GFX\x0aTESTDATA1234";
+        fwrite(payload, 1, 16, fpw);
+        fclose(fpw);
+        arc.entries[0].offset = 100u;
+        arc.entries[0].packed_size = 0u;
+        arc.entries[0].unpacked_size = 16u;
+        uint8_t* rbuf = NULL; size_t rsz = 0u; int rpacked = -1;
+        assert(fo4_ba2_read_entry(tmp, &arc.entries[0], &rbuf, &rsz, &rpacked) == 0);
+        assert(rpacked == 0 && rsz == 16u && memcmp(rbuf, payload, 16u) == 0);
+        free(rbuf);
         fo4_ba2_close(&arc);
 
         const char* tmp_esm = "/tmp/test_fo4.esm";

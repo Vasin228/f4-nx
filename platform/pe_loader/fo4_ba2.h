@@ -55,6 +55,12 @@ int  fo4_ba2_open(const char* path, int load_index, uint64_t max_ram_bytes, fo4_
  * Returns entry index >= 0, or -1 if not found. */
 int  fo4_ba2_find_name(const fo4_ba2_archive* arc, const char* needle);
 
+/* Read a single GNRL entry's bytes from the BA2 file into a newly allocated
+ * buffer (caller frees *out_buf). If entry->packed_size > 0, returns the raw
+ * compressed payload and sets *out_is_packed = 1. Returns 0 on success. */
+int  fo4_ba2_read_entry(const char* path, const fo4_ba2_entry* entry,
+                        uint8_t** out_buf, size_t* out_size, int* out_is_packed);
+
 /* Release all memory owned by a fo4_ba2_archive. */
 void fo4_ba2_close(fo4_ba2_archive* arc);
 
