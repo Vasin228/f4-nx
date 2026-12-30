@@ -327,7 +327,7 @@ int main(int argc, char** argv) {
             sampdesc_rc = fo4_rhi_sampler_descriptor_initialize(rhi, 0u, &sdesc);
         }
 
-        /* ---- p054: live D3D11 COM vtables (CreateBuffer + CreateTexture2D) AFTER texture upload ---- */
+        /* ---- p054/p060: live D3D11 COM vtables (buffers, tex2d, views, shaders, layout, sampler) AFTER texture upload ---- */
         {
             fo4_dx11_shim_attach_rhi(rhi, FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H);
             void* dx_sc = NULL; void* dx_dev = NULL; void* dx_ctx = NULL;
@@ -335,24 +335,56 @@ int main(int argc, char** argv) {
             uint32_t dx_sc_desc[2] = { FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H };
             int32_t dx_dev_rc = D3D11CreateDeviceAndSwapChain(
                 NULL, 1u, NULL, 0u, NULL, 0u, 7u, dx_sc_desc, &dx_sc, &dx_dev, &dx_fl, &dx_ctx);
-            int32_t dx_buf_rc = -1, dx_tex_rc = -1;
+            int32_t dx_buf_rc = -1, dx_tex_rc = -1, dx_rtv_rc = -1, dx_srv_rc = -1, dx_dsv_rc = -1;
+            int32_t dx_il_rc = -1, dx_vs_rc = -1, dx_ps_rc = -1, dx_samp_rc = -1;
             void* dx_buf = NULL; void* dx_tex = NULL;
+            void* dx_rtv = NULL; void* dx_srv = NULL; void* dx_dsv = NULL;
+            void* dx_il = NULL; void* dx_vs = NULL; void* dx_ps = NULL; void* dx_samp = NULL;
             if (dx_dev_rc == 0 && dx_dev) {
                 typedef int32_t (*pfn_create_res_t)(void*, const void*, const void*, void**);
+                typedef int32_t (*pfn_create_view_t)(void*, void*, const void*, void**);
+                typedef int32_t (*pfn_create_il_t)(void*, const void*, uint32_t, const void*, uint64_t, void**);
+                typedef int32_t (*pfn_create_sh_t)(void*, const void*, uint64_t, void*, void**);
+                typedef int32_t (*pfn_create_samp_t)(void*, const void*, void**);
                 void** vtbl = *(void***)dx_dev;
                 pfn_create_res_t fn_cb = (pfn_create_res_t)(uintptr_t)vtbl[3];
                 pfn_create_res_t fn_ct = (pfn_create_res_t)(uintptr_t)vtbl[5];
+                pfn_create_view_t fn_srv = (pfn_create_view_t)(uintptr_t)vtbl[7];
+                pfn_create_view_t fn_rtv = (pfn_create_view_t)(uintptr_t)vtbl[9];
+                pfn_create_view_t fn_dsv = (pfn_create_view_t)(uintptr_t)vtbl[10];
+                pfn_create_il_t fn_il = (pfn_create_il_t)(uintptr_t)vtbl[11];
+                pfn_create_sh_t fn_cvs = (pfn_create_sh_t)(uintptr_t)vtbl[12];
+                pfn_create_sh_t fn_cps = (pfn_create_sh_t)(uintptr_t)vtbl[15];
+                pfn_create_samp_t fn_cs = (pfn_create_samp_t)(uintptr_t)vtbl[23];
                 uint32_t bdesc[6] = { 64u, 0u, 0u, 0u, 0u, 0u };
                 struct { const void* pSysMem; uint32_t pitch; uint32_t slice; } sdata = { quad_verts, 0u, 0u };
                 dx_buf_rc = fn_cb(dx_dev, bdesc, &sdata, &dx_buf);
                 uint32_t tdesc[11] = { 64u, 64u, 1u, 1u, 28u, 1u, 0u, 0u, 8u, 0u, 0u };
                 dx_tex_rc = fn_ct(dx_dev, tdesc, NULL, &dx_tex);
+                if (dx_tex_rc == 0 && dx_tex) {
+                    dx_srv_rc = fn_srv(dx_dev, dx_tex, NULL, &dx_srv);
+                    dx_rtv_rc = fn_rtv(dx_dev, dx_tex, NULL, &dx_rtv);
+                    dx_dsv_rc = fn_dsv(dx_dev, dx_tex, NULL, &dx_dsv);
+                }
+                uint32_t il_desc[8] = { 0 };
+                uint8_t fake_bc[32]; memset(fake_bc, 0, sizeof(fake_bc));
+                dx_il_rc = fn_il(dx_dev, il_desc, 2u, fake_bc, sizeof(fake_bc), &dx_il);
+                dx_vs_rc = fn_cvs(dx_dev, fake_bc, sizeof(fake_bc), NULL, &dx_vs);
+                dx_ps_rc = fn_cps(dx_dev, fake_bc, sizeof(fake_bc), NULL, &dx_ps);
+                uint32_t samp_desc[13] = { 0 };
+                dx_samp_rc = fn_cs(dx_dev, samp_desc, &dx_samp);
             }
-            uint32_t st_bufs = 0u, st_texs = 0u, st_draws = 0u, st_clears = 0u, st_pres = 0u;
-            fo4_dx11_shim_get_stats_ex(&st_bufs, &st_texs, &st_draws, &st_clears, &st_pres);
+            fo4_dx11_stats ds;
+            memset(&ds, 0, sizeof(ds));
+            fo4_dx11_shim_get_stats_v2(&ds);
             snprintf(line, sizeof(line),
-                     "[DX11-LIVE] dev_rc=%d fl=0x%x buf_rc=%d tex_rc=%d buffers=%u textures=%u draws=%u\n",
-                     (int)dx_dev_rc, (unsigned)dx_fl, (int)dx_buf_rc, (int)dx_tex_rc, st_bufs, st_texs, st_draws);
+                     "[DX11-LIVE] dev_rc=%d fl=0x%x buf=%d/%u tex=%d/%u rtv=%d/%u srv=%d/%u dsv=%d/%u "
+                     "il=%d/%u sh=%d,%d/%u samp=%d/%u\n",
+                     (int)dx_dev_rc, (unsigned)dx_fl,
+                     (int)dx_buf_rc, ds.buffers, (int)dx_tex_rc, ds.textures,
+                     (int)dx_rtv_rc, ds.rtvs, (int)dx_srv_rc, ds.srvs, (int)dx_dsv_rc, ds.dsvs,
+                     (int)dx_il_rc, ds.input_layouts, (int)dx_vs_rc, (int)dx_ps_rc, ds.shaders,
+                     (int)dx_samp_rc, ds.samplers);
             log_line(logh, line);
         }
         draw_ready = (pack_rc == 0 && vs_found && ps_found && vs_rc == 0 && ps_rc == 0 &&

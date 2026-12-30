@@ -75,6 +75,20 @@
 | Part 58b | `p058b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=560/571`**, **`[PE-EXEC] OK dir64=389 text_rel=126 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=86/86`**! |
 | Part 59 | `p059-127obj-boot-pe` | **Verified on HW (`p059b`)** | Added 45 curated `0x140d*`/`Settings`/`BSResource` `.obj`s -> **`127` real game `.obj`s** (`618,496` B, `rc=0 undef=0`, **`316 KiB`** `.text`!, `DIR64=428`, **`159` IAT**); **`BOOT_DAT_LIVE: ok=871/885 (98.42%)`** (`+311` live globals!); `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`696,376` B, `SHA256=89B2FA32...C9C2`)**! |
 | Part 59b | `p059b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=871/885`**, **`[PE-EXEC] OK dir64=428 text_rel=143 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=386/386`**! |
+| Part 60 | `p060-dx11-views-shaders-drawindexed` | Verified & Built | Expanded `fo4_rhi` (`bind_index_buffer`, `draw_indexed`) and `fo4_dx11_shim` (COM vtable impls for `CreateSRV`, `CreateRTV`, `CreateDSV`, `CreateInputLayout`, `CreateVS`, `CreatePS`, `CreateSamplerState`, `PSSetSRVs`, `PSSetShader`, `PSSetSamplers`, `VSSetShader`, `DrawIndexed`, `IASetInputLayout`, `IASetIndexBuffer`, `IASetPrimitiveTopology`, `OMSetRenderTargets`, `ClearDSV`, `get_stats_v2`); host `test_rhi_descriptors` + COFF + `devkitA64` all PASS (`-Wall -Wextra -Werror`) |
+| Part 61 | `p061-coff-25490-obj` | Verified & Built | Added `std::_Align_type`, `atexit`, `__nop`, `XM_PERMUTE_PS`, cached `directxmath.h` path fix, and `typedef`-alias `template<>` rewrite (`tools/prepare_f4_src.py`): **`+67` new `.obj` (`25,423 -> 25,490 / 27,045 = 94.2%`)**, `27x` DirectXMath header errors -> `0`, `template<>` `114x -> 99x` |
+| Part 62 | `p062-271obj-boot-pe` | Built & Deploying | Expanded `fo4_boot_slice.dll` **`127 -> 271` real game `.obj`s** (`1,165,824` B = **`1.11 MiB`**, **`665 KiB`** live AArch64 MSVC `.text`, `rc=0 undef=0`, `DIR64=808`, **`166` IAT**); **`BOOT_DAT_LIVE: ok=1333/1356 (98.30%)`** (`+462` live globals!); `test_pe_exec` **OK**; upgraded `[DX11-LIVE]` in `main.c`; rebuilt **`fo4-nx.nro` (`712,760` B, `SHA256=41968359...AF42B`)** |
+
+---
+
+## `2026-12-30` — Part 62 (`p062-271obj-boot-pe`): **271-Obj** Boot PE (`1.11 MiB`, `665 KiB` Live Code, `1,333 / 1,356` Live `DAT_<va>`) + Expanded DX11 Vtables
+
+- **Expanded `tools/build_boot_pe.py` (`127 -> 271` real game `.obj`s, `+144` curated `0x140c*`/`0x140d*`/`0x140e*`/`0x141b*`/`0x141c*`/`0x141d*` units)**:
+  - `build/p032/fo4_boot_slice.dll`: **`1,165,824` B** (`SHA256=81B6F57B...E074`), **`rc=0 undef=0`**, **`relocs=[ABSOLUTE=6, DIR64=808]`**, **`166` IAT slots**, **`1,449` data placeholders**.
+  - `BOOT_DAT_LIVE`: **`ok=1333 missing=23 total=1356 (98.30%)`**.
+  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=1200128 text_rva=0x1000 text_sz=680856 rx=1 secs=5 dir64=808 pad=6`**.
+- **Upgraded `[DX11-LIVE]` in `platform/switch_app/main.c`**: now exercises live `CreateBuffer`, `CreateTexture2D`, `CreateSRV`, `CreateRTV`, `CreateDSV`, `CreateInputLayout`, `CreateVertexShader`, `CreatePixelShader`, and `CreateSamplerState` through `ID3D11Device` COM vtables and logs `fo4_dx11_stats`.
+- **`[BUILD PROOF]` `build_nro.sh` `exit 0` (`-Wall -Wextra -Werror`)**: **`build/switch_app/fo4-nx.nro` `712,760` B**, `SHA256=41968359B86E6A23EEA9505B8F7AB518BDB86EE41880CBDAE4A23C412FCAF42B`.
 
 ---
 
