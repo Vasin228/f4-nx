@@ -139,6 +139,37 @@ static void test_shader_pack_pair(const char* path) {
     const uint8_t* ps_blob = (const uint8_t*)fo4_shader_pack_get_bytes(&pack, ps);
     assert(vs_blob != NULL && ps_blob != NULL);
     assert(memcmp(vs_blob, "DKSH", 4u) == 0 && memcmp(ps_blob, "DKSH", 4u) == 0);
+
+    /* p064: verify real Fallout 4 DKSH shader blobs flow through DX11 CreateVS/CreatePS/VSSet/PSSet */
+    {
+        void* sc = NULL; void* dev = NULL; void* ctx = NULL; uint32_t fl = 0u;
+        assert(D3D11CreateDeviceAndSwapChain(NULL, 1u, NULL, 0u, NULL, 0u, 7u, NULL, &sc, &dev, &fl, &ctx) == FO4_DX11_S_OK);
+        void** dvt = *(void***)dev;
+        void** cvt = *(void***)ctx;
+        typedef int32_t (FO4_DX11_API *fn_sh_t)(void*, const void*, uint64_t, void*, void**);
+        typedef void (FO4_DX11_API *fn_set_sh_t)(void*, void*, void* const*, uint32_t);
+        typedef void (FO4_DX11_API *fn_clear_t)(void*, void*, const float[4]);
+        typedef int32_t (FO4_DX11_API *fn_pres_t)(void*, uint32_t, uint32_t);
+        fn_sh_t f_cvs = (fn_sh_t)(uintptr_t)dvt[12];
+        fn_sh_t f_cps = (fn_sh_t)(uintptr_t)dvt[15];
+        fn_set_sh_t f_svs = (fn_set_sh_t)(uintptr_t)cvt[11];
+        fn_set_sh_t f_sps = (fn_set_sh_t)(uintptr_t)cvt[9];
+        fn_clear_t f_clr = (fn_clear_t)(uintptr_t)cvt[50];
+        fn_pres_t f_pre = (fn_pres_t)(uintptr_t)(*(void***)sc)[8];
+        void* dx_vs = NULL; void* dx_ps = NULL;
+        assert(f_cvs(dev, vs_blob, vs->data_size, NULL, &dx_vs) == FO4_DX11_S_OK && dx_vs != NULL);
+        assert(f_cps(dev, ps_blob, ps->data_size, NULL, &dx_ps) == FO4_DX11_S_OK && dx_ps != NULL);
+        const float col[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+        f_clr(ctx, NULL, col);
+        f_svs(ctx, dx_vs, NULL, 0u);
+        f_sps(ctx, dx_ps, NULL, 0u);
+        assert(f_pre(sc, 1u, 0u) == FO4_DX11_S_OK);
+        fo4_dx11_stats ds;
+        fo4_dx11_shim_get_stats_v2(&ds);
+        assert(ds.shaders == 2u && ds.clears == 1u && ds.presents == 1u);
+        assert(fo4_dx11_shim_shutdown() == 0);
+    }
+
     printf("PAIR_OK count=%u vs{idx=%u,row=%td,off=%u,sz=%u} ps{idx=%u,row=%td,off=%u,sz=%u}\n",
            pack.count,
            vs->index, vs - pack.entries, vs->fxp_offset, vs->data_size,
