@@ -29,6 +29,17 @@ int32_t ClientToScreen(void* hwnd, void* pt) { (void)hwnd; (void)pt; return 1; }
 int32_t SetCursorPos(int32_t x, int32_t y) { (void)x; (void)y; return 1; }
 int32_t GetClipCursor(void* rect) { if (rect) { int32_t* p = (int32_t*)rect; for (int i = 0; i < 4; ++i) p[i] = 0; } return 1; }
 int32_t ClipCursor(const void* rect) { (void)rect; return 1; }
+void*   GetForegroundWindow(void) { return fo4_get_active_window(); }
+int32_t GetClientRect(void* hwnd, void* rect) {
+    (void)hwnd;
+    if (rect) { int32_t* p = (int32_t*)rect; p[0] = 0; p[1] = 0; p[2] = 1280; p[3] = 720; }
+    return 1;
+}
+int32_t GetWindowRect(void* hwnd, void* rect) {
+    (void)hwnd;
+    if (rect) { int32_t* p = (int32_t*)rect; p[0] = 0; p[1] = 0; p[2] = 1280; p[3] = 720; }
+    return 1;
+}
 
 /* Core timing, TLS, threads, sync, memory */
 void     Sleep(uint32_t ms) { fo4_sleep_ms(ms); }

@@ -240,6 +240,14 @@ int sprintf(char* buf, const char* fmt, ...) {
 int vsprintf_s(char* buf, size_t buf_sz, const char* fmt, va_list ap) {
     return fo4_coff_format(buf, buf_sz, fmt, ap);
 }
+int printf(const char* fmt, ...) {
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    int r = fo4_coff_format(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    return r;
+}
 #else
 int _vsnprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, va_list ap) { return fo4_vsnprintf_s(buf, buf_sz, count, fmt, ap); }
 int _snprintf_s(char* buf, size_t buf_sz, size_t count, const char* fmt, ...) {
@@ -257,7 +265,23 @@ int sprintf_s(char* buf, size_t buf_sz, const char* fmt, ...) {
     return r;
 }
 int vsprintf_s(char* buf, size_t buf_sz, const char* fmt, va_list ap) { return fo4_vsprintf_s(buf, buf_sz, fmt, ap); }
+int printf(const char* fmt, ...) {
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    int r = fo4_vsnprintf_s(buf, sizeof(buf), (size_t)-1, fmt, ap);
+    va_end(ap);
+    return r;
+}
 #endif
+
+/* MSVC RTTI helper for decompiled dynamic_cast call sites. Without MSVC
+ * TypeDescriptor hierarchy data, assume the cast succeeds and pass the
+ * source pointer through (matches the common non-null downcast path). */
+void* __RTDynamicCast(void* inptr, long vfDelta, void* srcType, void* targetType, int isReference) {
+    (void)vfDelta; (void)srcType; (void)targetType; (void)isReference;
+    return inptr;
+}
 
 /* ---- time.h family ---- */
 int64_t _time64(int64_t* out_time) { return fo4_time64(out_time); }

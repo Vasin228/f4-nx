@@ -1358,6 +1358,181 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_141b60000_3_o2.cpp.obj",
     "src_f4staging_f4blk_141d00000_a_o2.cpp.obj",
     "src_f4staging_f4blk_141d10000_1_o2.cpp.obj",
+
+    # p104: close no_definition L2 traps via 171 cached objs + 2 compiled units + 231 overrides
+    "src_f4global_f4g_1403b3c20.cpp.obj",
+    "src_f4global_f4g_1403bfe60.cpp.obj",
+    "src_f4global_f4g_1403df920.cpp.obj",
+    "src_f4global_f4g_140cbcc90.cpp.obj",
+    "src_f4global_f4g_140d414f0.cpp.obj",
+    "src_f4global_f4g_14125b780.cpp.obj",
+    "src_f4global_f4g_1412b9b70.cpp.obj",
+    "src_f4global_f4g_1416f3270.cpp.obj",
+    "src_f4global_f4g_141d0ae90.cpp.obj",
+    "src_f4global_f4g_142110430.cpp.obj",
+    "src_f4global_f4g_142486f30.cpp.obj",
+    "src_f4global_f4g_1424a6ba0.cpp.obj",
+    "src_f4global_f4g_142571f40.cpp.obj",
+    "src_f4global_f4g_14281a8f0.cpp.obj",
+    "src_f4staging_f4blk_140060000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1400f0000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_140110000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_140150000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140170000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_140170000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_140180000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140180000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1401c0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1401d0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1401d0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1401d0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_1401e0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_1401e0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_1401e0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1401e0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_140240000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140260000_8_f2.cpp.obj",
+    "src_f4staging_f4blk_140280000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140280000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1402a0000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_140360000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_140370000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_140380000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_140390000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_b_f4.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_1403d0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1403e0000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_140430000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_140430000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_140490000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140490000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140490000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140490000_5_f4_mbstarray.cpp.obj",
+    "src_f4staging_f4blk_140490000_7_f4.cpp.obj",
+    "src_f4staging_f4blk_140490000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1404e0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140580000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_1405d0000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140610000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_140630000_7_f4.cpp.obj",
+    "src_f4staging_f4blk_140640000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140650000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140670000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_140680000_5_f2_mnipoint3math-nipoint3ops.cpp.obj",
+    "src_f4staging_f4blk_140680000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140690000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_140690000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_1406b0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_140730000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140730000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_2_f4_mbstarrayheap-bstarray.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_1407e0000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_1407e0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1407f0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140800000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140830000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140830000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140840000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1409b0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1409c0000_0_f2_mnipoint2-nipoint3copy-nipoint3math-nipoint3ops-nipoint3.cpp.obj",
+    "src_f4staging_f4blk_1409c0000_4_f5.cpp.obj",
+    "src_f4staging_f4blk_1409e0000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_1409f0000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_140a00000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_140a00000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140a50000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_140a50000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140a50000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_140ae0000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_140b70000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_140b80000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140d10000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_140d20000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_140d30000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_140d30000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_140d30000_a_f5.cpp.obj",
+    "src_f4staging_f4blk_140d50000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_140e10000_4_f2.cpp.obj",
+    "src_f4staging_f4blk_140ea0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_140f00000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_140f30000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_140f30000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_140f30000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140f30000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140f30000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_140f30000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_140f30000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140f30000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_140f30000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140f30000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_140f30000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_140f40000_2_o2_mbstarray.cpp.obj",
+    "src_f4staging_f4blk_140f40000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_140f40000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140f90000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_140f90000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_140f90000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_140fc0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140fd0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_141080000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_141080000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_141240000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_141240000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_141250000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_141260000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1412a0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1412a0000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_1412b0000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_1412b0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1412b0000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_1412b0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_141330000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_141370000_2_f2.cpp.obj",
+    "src_f4staging_f4blk_141370000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1414a0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_141640000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_1416a0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_141700000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_141ac0000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_141ac0000_a_f4_mbstarray.cpp.obj",
+    "src_f4staging_f4blk_141b10000_3_f2.cpp.obj",
+    "src_f4staging_f4blk_141b20000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_141b40000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_141b50000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_141b70000_2_f4_mbsfixedstring.cpp.obj",
+    "src_f4staging_f4blk_141cc0000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142040000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142040000_3_f4_mbstarray.cpp.obj",
+    "src_f4staging_f4blk_142040000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142040000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_142110000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_142480000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1424d0000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_142570000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1427a0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1427a0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1427d0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_1427d0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_1427d0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_1427d0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1427d0000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_142800000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142800000_e_f4_mbstarray-nipoint3copy.cpp.obj",
+    "src_f4staging_f4blk_142810000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_142820000_0_f2.cpp.obj",
+    "src_f4staging_f4blk_142840000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_142850000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142860000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_142880000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142890000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_142890000_e_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1647,6 +1822,238 @@ def build_aliases() -> tuple[int, int]:
     overrides["?Update@BGSTerrainManager@f4m_1400f8250@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"] = "?Update@BGSTerrainManager@f4m_1407c1800@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"
     overrides["?Update@BGSTerrainManager@f4m_1400fb360@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"] = "?Update@BGSTerrainManager@f4m_1407c1800@@QEAAXAEBVNiPoint3@@AEBW4UPDATE_TYPE@12@_N@Z"
     overrides["?WindowSizeChanged@Renderer@BSGraphics@f4m_141d0b420@@QEAAXI@Z"] = "?WindowSizeChanged@Renderer@BSGraphics@f4m_141d0ac00@@QEAAXI@Z"
+    # p104: close no_definition L2 traps via 171 cached objs + 2 compiled units + 231 overrides
+    overrides["FUN_14204cb90"] = "?AddMessage@UIMessageQueue@f4m_14204cb90@@QEAAXAEBVBSFixedString@2@W4UI_MESSAGE_TYPE@2@@Z"
+    overrides["??0BSBethesdaPlatform@BSPlatform@f4m_142571ec0@@QEAA@XZ"] = "??0BSBethesdaPlatform@BSPlatform@@QEAA@XZ"
+    overrides["??0BuildThread@DynamicNavmesh@@QEAA@XZ"] = "??0BuildThread@DynamicNavmesh@f4m_1424d94f0@@QEAA@XZ"
+    overrides["??0PathManagerImpl@f4m_1424a48e0@@QEAA@XZ"] = "??0PathManagerImpl@@QEAA@XZ"
+    overrides["??0TESObjectCELL@@QEAA@XZ"] = "??0TESObjectCELL@f4m_1403acbd0@@QEAA@XZ"
+    overrides["?AddMessage@UIMessageQueue@f4m_1400fb360@@QEAAXAEBVBSFixedString@@W4UI_MESSAGE_TYPE@2@@Z"] = "?AddMessage@UIMessageQueue@f4m_14204cb90@@QEAAXAEBVBSFixedString@2@W4UI_MESSAGE_TYPE@2@@Z"
+    overrides["?AssignPersistentRefsToCell@TESWorldSpace@@QEAAXPEAVTESObjectCELL@@@Z"] = "?AssignPersistentRefsToCell@TESWorldSpace@f4m_140495b00@@QEAAXPEAVTESObjectCELL@2@@Z"
+    overrides["?AttachCombinedObjectArt@TESObjectCELL@f4m_1400f7d50@@QEAAXXZ"] = "?AttachCombinedObjectArt@TESObjectCELL@@QEAAXXZ"
+    overrides["?ClearPreCalcedData@TESObjectCELL@@QEAAXXZ"] = "?ClearPreCalcedData@TESObjectCELL@f4m_1403bcfc0@@QEAAXXZ"
+    overrides["?CreateCellData@TESObjectCELL@@QEAAXXZ"] = "?CreateCellData@TESObjectCELL@f4m_1403aff30@@QEAAXXZ"
+    overrides["?Detach@TESObjectCELL@f4m_1400f7d50@@QEAAX_N0@Z"] = "?Detach@TESObjectCELL@@QEAAX_N0@Z"
+    overrides["?Detach@TESObjectCELL@f4m_1400f8250@@QEAAX_N0@Z"] = "?Detach@TESObjectCELL@@QEAAX_N0@Z"
+    overrides["?FindCellInFile@TESWorldSpace@@QEAA_NPEAVTESFile@@HH@Z"] = "?FindCellInFile@TESWorldSpace@f4m_140491ef0@@QEAA_NPEAVTESFile@2@HH@Z"
+    overrides["?FormatFixedString260@f4m_140112fb0@@YAHPEAUFixedStringBuffer260@1@PEBDZZ"] = "?FormatFixedString260@f4m_140046b70@@YAHPEAVFixedStringBuffer260@1@PEBDZZ"
+    overrides["?HandleExpiredReferences@TESObjectCELL@@QEAAXXZ"] = "?HandleExpiredReferences@TESObjectCELL@f4m_1403bbb30@@QEAAXXZ"
+    overrides["?InitSDM@BSBehaviorGraphSwapSingleton@f4m_140802eb0@@SAXXZ"] = "?InitSDM@BSBehaviorGraphSwapSingleton@@SAXXZ"
+    overrides["?ProcessCommand@?A0x40C95CBB@f4m_14125b4a0@@YA_NPEBDPEADI@Z"] = "?ProcessCommand@?A0x@f4m_14125eb80@@YA_NPEBDPEADI@Z"
+    overrides["?ReplicateDirTo@SDirectory2@BSResource@@YAXAEBUID@2@0_NI@Z"] = "?ReplicateDirTo@SDirectory2@BSResource@f4m_141b721a0@@YAXAEBUID@23@0_NI@Z"
+    overrides["?ResetWindow@Renderer@BSGraphics@f4m_141d0b420@@QEAAXI@Z"] = "?ResetWindow@Renderer@BSGraphics@@QEAAXI@Z"
+    overrides["FUN_140152150"] = "?FUN_140152150@TESForm@f4m_140152150@@QEAAXXZ"
+    overrides["FUN_140172010"] = "?FUN_140172010@f4m_140172010@@YAXXZ"
+    overrides["FUN_140172100"] = "?FUN_140172100@f4m_140172100@@YA_NXZ"
+    overrides["FUN_1401751c0"] = "?FUN_1401751c0@f4m_1401751c0@@YAXXZ"
+    overrides["FUN_1401ef280"] = "?FUN_1401ef280@f4m_1401ef280@@YAXXZ"
+    overrides["FUN_1402ada70"] = "?FUN_1402ada70@f4m_1402ada70@@YAPEAUBGSDismembermentManager@1@PEAU21@@Z"
+    overrides["FUN_140654a10"] = "?FUN_140654a10@f4m_140654a10@@YAXPEAUSelf@1@@Z"
+    overrides["FUN_140694e90"] = "??0BSTreeManager_140694e90@f4m_140694e90@@QEAA@XZ"
+    overrides["FUN_140694ff0"] = "?FUN_140694ff0@f4m_140694ff0@@YAXPEAUUnkObject@1@PEAX@Z"
+    overrides["FUN_1407ee5b0"] = "??0BGSStoryManager@f4m_1407ee5b0@@QEAA@XZ"
+    overrides["FUN_140d3e7d0"] = "?Main_InitPlayerCharacter@?A0x@@YAXXZ"
+    overrides["FUN_1410840e0"] = "??0CombatManager@f4m_1410840e0@@QEAA@XZ"
+    overrides["FUN_1412b3310"] = "?KillSubtitles@SubtitleManager@f4m_1412b3310@@QEAAXXZ"
+    overrides["FUN_1412b9b70"] = "?SendLoadingMenuMessage@@YAXW4UI_MESSAGE_TYPE@@AEBVBSFixedString@@PEAVBGSLocation@@_N@Z"
+    overrides["FUN_141cc0b30"] = "?Register@BSAttachTechniques@f4m_141cc0b30@@YA_NAEAVBSFixedString@@PEAVBSAttachTechnique@12@@Z"
+    overrides["FUN_142043f30"] = "?CloseAllMenus@UI@f4m_142043f30@@QEAAXXZ"
+    overrides["FUN_1427daa90"] = "?FUN_1427daa90@f4m_1427daa90@@YAXPEAUUnkObject@1@PEAX@Z"
+    overrides["?FUN_140066950@f4m_140113480@@YA_K_KI@Z"] = "?FUN_140066950@TESWorldSpace_140066950@f4m_140066950@@QEBAPEAUTESObjectCELL_140066950@2@I@Z"
+    overrides["?FUN_1400ff970@f4m_1400f5600@@YAXPEAX_N@Z"] = "?ReloadGridCells@TES@f4m_1400ff970@@QEAAX_N@Z"
+    overrides["?FUN_140113b30@f4m_1400f7a90@@YAXPEAX0@Z"] = "?LoadCell@TES@f4m_140113b30@@QEAAXPEAVTESObjectCELL@2@@Z"
+    overrides["?FUN_140152eb0@f4m_140112fb0@@YAPEAVTESForm@@PEBD@Z"] = "FUN_140152eb0"
+    overrides["?FUN_1401819f0@f4m_140d38e60@@YAXPEAX@Z"] = "?FUN_1401819f0@f4m_1401819f0@@YAXPEAUObject_1401819f0@1@@Z"
+    overrides["?FUN_14018c890@f4m_1400f9340@@YAXPEAX@Z"] = "?FUN_14018c890@FUN_14018c890_Object@f4m_14018c890@@QEAAXXZ"
+    overrides["?FUN_1401c9f70@f4m_140fc8fa0@@YAPEAVBSClonePools@1@PEAV21@@Z"] = "??0BSClonePools@f4m_1401c9f70@@QEAA@XZ"
+    overrides["?FUN_1401d2d00@f4m_140d3f900@@YAPEAUGridCell_140d3f900@1@PEAUGridCellArray@1@II@Z"] = "?FUN_1401d2d00@GridCellArray@f4m_1401d2d00@@QEBAPEAPEAVTESObjectCELL@2@II@Z"
+    overrides["?FUN_1401d38a0@f4m_1400f7a90@@YAXPEAX_N@Z"] = "?FUN_1401d38a0@f4m_1401d38a0@@YAXPEAUObject@1@E@Z"
+    overrides["?FUN_1401d8720@f4m_1401d6af0@@YAPEAUEntryDB1401d6af0@1@PEAX@Z"] = "??0_1401d8720_Derived@f4m_1401d8720@@QEAA@XZ"
+    overrides["?FUN_1401e1130@f4m_140d36e50@@YAXXZ"] = "?KillSDM@MiscStatManager@f4m_1401e1130@@YAXXZ"
+    overrides["?FUN_1401e4b30@f4m_140d38e60@@YAXXZ"] = "?Update@ScreenSplatter@f4m_1401e4b30@@SAXXZ"
+    overrides["?FUN_1401e4f10@f4m_140d3e910@@YAXXZ"] = "?Init@ScreenSplatter@f4m_1401e4f10@@SAXXZ"
+    overrides["?FUN_1401e51c0@f4m_140d36e50@@YAXXZ"] = "?Shutdown@ScreenSplatter@f4m_1401e51c0@@SAXXZ"
+    overrides["?FUN_1401ef270@f4m_140d38e60@@YA_NXZ"] = "?FUN_1401ef270@f4m_1401ef270@@YAIXZ"
+    overrides["?FUN_1402498d0@f4m_140d3e910@@YAXPEAX0@Z"] = "?FUN_1402498d0@f4m_1402498d0@@YAXPEAURegistrationLists@1@PEAX@Z"
+    overrides["?FUN_1402680c0@f4m_140d38e60@@YAXM@Z"] = "?BeginFrame@NVFlex@f4m_1402680c0@@YAXM@Z"
+    overrides["?FUN_1402816e0@f4m_1409c2e90@@YA_NAEAUMovementAgentFactoryTable@1@PEAUMovementAgentFactoryEntry@1@IAEBVBSFixedString@1@AEBQEBUMovementAgentCreator@1@AEAUNoOpPreviousValueFunctor@1@@Z"] = "?FUN_1402816e0@ScatterTable_1402816e0@f4m_1402816e0@@QEAA_NPEAUScatterEntry_1402816e0@2@IAEBVBSFixedString@2@AEBQEAX@Z"
+    overrides["?FUN_140282470@f4m_1409c2e90@@YAAEAUMovementAgentFactory@1@XZ"] = "?QInstance@?$BSTSingletonImplicit@V?$BSTFactoryManager@VBSFixedString@f4m_140282470@@U?$IBSTCreator@VMovementAgent@f4m_140282470@@@2@$0EA@VBSTSingletonImplicit@2@@f4m_140282470@@@f4m_140282470@@SAAEAV?$BSTFactoryManager@VBSFixedString@f4m_140282470@@U?$IBSTCreator@VMovementAgent@f4m_140282470@@@2@$0EA@VBSTSingletonImplicit@2@@2@XZ"
+    overrides["?FUN_140282630@f4m_1409c2e90@@YAXAEAUMovementAgentFactoryTable@1@@Z"] = "?FUN_140282630@f4m_140282630@@YAXPEAX@Z"
+    overrides["?FUN_1402adad0@f4m_140d36e50@@YAXPEAX@Z"] = "?FUN_1402adad0@f4m_1402adad0@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_14036d3e0@f4m_141c95d60@@YAPEAEXZ"] = "?QInstance@?$BSTSingletonImplicit@VTextureIDs@BSTextureDB@f4m_14036d3e0@@@f4m_14036d3e0@@SAAEAVTextureIDs@BSTextureDB@2@XZ"
+    overrides["?FUN_140372df0@f4m_1400f7a90@@YAXPEAX@Z"] = "FUN_140372df0"
+    overrides["?FUN_14038ad70@f4m_140d38e60@@YAPEAXXZ"] = "?FUN_14038ad70@Factory@f4m_14038ad70@@QEAAPEAXXZ"
+    overrides["?FUN_140392290@f4m_1400f9310@@YAXPEAX@Z"] = "?FUN_140392290@f4m_140392290@@YAXXZ"
+    overrides["?FUN_1403bafb0@f4m_140d3f900@@YAXPEAVTESObjectCELL@1@PEAUNiPoint3_140d3f900@1@1_N@Z"] = "?UpdateWorldPosition@f4m_1403bafb0@@YAXPEAUReference@1@PEAUVector3@1@1_N@Z"
+    overrides["?FUN_1403bb660@f4m_1400f7a90@@YAXPEAXPEAUTESWorldSpace@1@@Z"] = "?ChangeWorldSpace@TESObjectCELL@f4m_1403bb660@@QEAAXPEAVTESWorldSpace@2@@Z"
+    overrides["?FUN_1403bfe60@f4m_1400f7a90@@YAXPEAX_NH@Z"] = "?Detach@TESObjectCELL@@QEAAX_N0@Z"
+    overrides["?FUN_1403c1ff0@f4m_1400f7a90@@YADPEAX@Z"] = "?FUN_1403c1ff0@FUN_1403c1ff0_Object@f4m_1403c1ff0@@QEBA_NXZ"
+    overrides["?FUN_1403de4c0@f4m_140d37db0@@YAXPEAXH@Z"] = "?SetSize@?$NiTArray@V?$NiPointer@VNiAVObject@f4m_1403de4c0@@@f4m_1403de4c0@@V?$NiTNewInterface@V?$NiPointer@VNiAVObject@f4m_1403de4c0@@@f4m_1403de4c0@@@2@@f4m_1403de4c0@@QEAAXI@Z"
+    overrides["?FUN_1403df920@f4m_140d3f900@@YAXPEAVTESObjectCELL@1@PEAUPlayerCharacter@1@_N@Z"] = "?AddReference@TESObjectCELL@@QEAAXPEAVTESObjectREFR@@_N@Z"
+    overrides["?FUN_1403eb360@f4m_140d36e50@@YAXXZ"] = "?FUN_1403eb360@f4m_1403eb360@@YA_K_K000@Z"
+    overrides["?FUN_140436ad0@f4m_140d3e910@@YAXPEAX@Z"] = "?FUN_140436ad0@f4m_140436ad0@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_140437560@f4m_140d3e910@@YAXPEAX@Z"] = "?FUN_140437560@f4m_140437560@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_140437660@f4m_140d3e910@@YAXPEAX@Z"] = "?FUN_140437660@f4m_140437660@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_140437f60@f4m_140d3e910@@YAXPEAX@Z"] = "?FUN_140437f60@f4m_140437f60@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_140437ff0@f4m_140d3e910@@YAXPEAX@Z"] = "?FUN_140437ff0@f4m_140437ff0@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_140493450@f4m_1400f7a90@@YAPEAXPEAX@Z"] = "?ResolveCachedOrCreatedData@f4m_140493450@@YAPEAXPEAX@Z"
+    overrides["?FUN_1404949c0@f4m_1400f7a90@@YAPEAUBSPortalGraph@1@PEAX@Z"] = "?FUN_1404949c0@f4m_1404949c0@@YAPEAXPEAUObj@1@@Z"
+    overrides["?FUN_1404949d0@f4m_1400f7a90@@YAXPEAX@Z"] = "?FUN_1404949d0@f4m_1404949d0@@YAPEAUBSPortalGraph@1@PEAUTESWorldSpace@1@@Z"
+    overrides["?FUN_140497150@f4m_1400f7a90@@YAXPEAX@Z"] = "?LoadLowResMaxHeightData@TESWorldSpace@f4m_140497150@@QEAAXXZ"
+    overrides["?FUN_1404972a0@f4m_1400f7a90@@YAXPEAX@Z"] = "FUN_1404972a0"
+    overrides["?FUN_1404e4d40@f4m_140d38e60@@YAXXZ"] = "?RunDelayedScriptActionsOnReferences@Script@f4m_1404e4d40@@SAXXZ"
+    overrides["?FUN_14058a7e0@f4m_140d36e50@@YAXXZ"] = "?KillSDM@BGSScene@f4m_14058a7e0@@SAXXZ"
+    overrides["?FUN_1405d12a0@f4m_140ca2560@@YAXPEAX0@Z"] = "?FUN_1405d12a0@BSTEventSource@f4m_1405d12a0@@QEAAXPEAUBSTEventSink@2@@Z"
+    overrides["?FUN_14061f6b0@f4m_140d36e50@@YAXXZ"] = "?KillSDM@TESTopicInfo@f4m_14061f6b0@@SAXXZ"
+    overrides["?FUN_1406372c0@f4m_140d36e50@@YAXXZ"] = "?KillSDM@LoadedAreaBound@f4m_1406372c0@@SAXXZ"
+    overrides["?FUN_14064c980@f4m_1400f7a90@@YAXPEAXAEBVBSFixedString@@@Z"] = "?FUN_14064c980@FUN_14064c980_Owner@f4m_14064c980@@QEAAXXZ"
+    overrides["?FUN_140678780@f4m_140d36e50@@YAXPEAX@Z"] = "?FUN_140678780@f4m_140678780@@YAPEAXPEAUBSFaceGenManager@1@@Z"
+    overrides["?FUN_140685a60@f4m_140d38e60@@YAXPEAX_N@Z"] = "?UpdateAllChildrenMorphData@BSFaceGenNiNode@f4m_140685a60@@QEAAX_N@Z"
+    overrides["?FUN_140689ba0@f4m_140678580@@YAIXZ"] = "?FUN_140689ba0@f4m_140689ba0@@YAHXZ"
+    overrides["?FUN_140694f80@f4m_140d36e50@@YAXPEAX@Z"] = "??1BSTreeManager@f4m_140694f80@@QEAA@XZ"
+    overrides["?FUN_1406bf130@f4m_1406b2eb0@@YAPEAU?$FactoryRegistry@$0BAA@@1@XZ"] = "?QInstance@?$BSTSingletonImplicit@V?$BSTFactoryManager@VBSFixedString@f4m_1406bf130@@U?$IBSTCreator@VIProcedureTreeExecState@f4m_1406bf130@@@2@$0BAA@VBSTSingletonImplicit@2@@f4m_1406bf130@@@f4m_1406bf130@@SAAEAV?$BSTFactoryManager@VBSFixedString@f4m_1406bf130@@U?$IBSTCreator@VIProcedureTreeExecState@f4m_1406bf130@@@2@$0BAA@VBSTSingletonImplicit@2@@2@XZ"
+    overrides["?FUN_1406bf210@f4m_1406b2eb0@@YAPEAU?$FactoryRegistry@$0CA@@1@XZ"] = "?QInstance@?$BSTSingletonImplicit@V?$BSTFactoryManager@VBSFixedString@f4m_1406bf210@@U?$IBSTCreator@VIProcedureTreeItem@f4m_1406bf210@@@2@$0CA@VBSTSingletonImplicit@2@@f4m_1406bf210@@@f4m_1406bf210@@SAAEAV?$BSTFactoryManager@VBSFixedString@f4m_1406bf210@@U?$IBSTCreator@VIProcedureTreeItem@f4m_1406bf210@@@2@$0CA@VBSTSingletonImplicit@2@@2@XZ"
+    overrides["?FUN_1406bf980@f4m_1406b2eb0@@YAXPEAU?$FactoryMap@$0BA@@1@@Z"] = "?FUN_1406bf980@f4m_1406bf980@@YAXPEAX@Z"
+    overrides["?FUN_1406bfa30@f4m_1406b2eb0@@YAXPEAU?$FactoryMap@$0BAA@@1@@Z"] = "?FUN_1406bfa30@f4m_1406bfa30@@YAXPEAX@Z"
+    overrides["?FUN_1406bfae0@f4m_1406b2eb0@@YAXPEAU?$FactoryMap@$0CA@@1@@Z"] = "?FUN_1406bfae0@f4m_1406bfae0@@YAXPEAX@Z"
+    overrides["?FUN_1407391d0@f4m_140d36e50@@YAXXZ"] = "?ClearAllEffects@BSTempEffectWeaponBlood@f4m_1407391d0@@SAXXZ"
+    overrides["?FUN_14073d4e0@f4m_140d3e910@@YAXPEAX0@Z"] = "?FUN_14073d4e0@f4m_14073d4e0@@YAXPEAURegistrationLists@1@PEAX@Z"
+    overrides["?FUN_1407c27c0@f4m_140d36e50@@YAXXZ"] = "?KillSDM@BGSTerrainManager@f4m_1407c27c0@@SAXXZ"
+    overrides["?FUN_1407cd060@f4m_1407cbd30@@YAPEAUEntryDB1407cbd30@1@PEAX@Z"] = "??0_1407cd060_Derived@f4m_1407cd060@@QEAA@XZ"
+    overrides["?FUN_1407ed610@f4m_140d38e60@@YAXPEAX@Z"] = "?ProcessEvents@BGSStoryEventManager@f4m_1407ed610@@QEAAXXZ"
+    overrides["?FUN_1407fc4c0@@YAE_K0PEAPEAE@Z"] = "??$ForEachFormOfType@URunQuestsFunctor@?A0x@f4m_1407fc4c0@@@TESDataHandler@f4m_1407fc4c0@@QEAAXW4ENUM_FORM_ID@1@AEAURunQuestsFunctor@?A0x@1@@Z"
+    overrides["?FUN_140803230@f4m_140d36e50@@YAXXZ"] = "?KillSDM@AnimationSystemUtils@f4m_140803230@@YAXXZ"
+    overrides["?FUN_140833330@f4m_140f90350@@YA_JPEAE@Z"] = "?FUN_140833330@f4m_140833330@@YAPEAULimbIKUtility_140833330@1@PEAU21@@Z"
+    overrides["?FUN_1408348e0@f4m_140f90350@@YA_JPEAE@Z"] = "FUN_1408348e0"
+    overrides["?FUN_140834ec0@f4m_140d3e910@@YAPEAXPEAX@Z"] = "??0AttractionObjectLOSManager@f4m_140834ec0@@QEAA@XZ"
+    overrides["?FUN_140834f30@f4m_140d36e50@@YAXPEAX@Z"] = "?FUN_140834f30@f4m_140834f30@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_140840c00@f4m_140d36e50@@YAXXZ"] = "FUN_140840c00"
+    overrides["?FUN_1409bf960@f4m_140d3e910@@YAXXZ"] = "?fn_1409bf960@f4m_1409bf960@@YAXXZ"
+    overrides["?FUN_1409bfa90@f4m_140d36e50@@YAXXZ"] = "?KillSDM@EyeTrackingService@f4m_1409bfa90@@SAXXZ"
+    overrides["?FUN_1409c0410@f4m_140d38e60@@YAXM@Z"] = "?UpdateEyeTracking@EyeTrackingService@f4m_1409c0410@@YAXM@Z"
+    overrides["?FUN_1409c4630@f4m_140d38e60@@YAXM@Z"] = "?Update@NonMorphFaceManagement@f4m_1409c4630@@YAXM@Z"
+    overrides["?FUN_1409e5f40@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0BSIdleInputWatcher@f4m_1409e5f40@@QEAA@XZ"
+    overrides["?FUN_1409fd380@f4m_140d38e60@@YAXPEAUPipboyCompanionService@1@@Z"] = "?SendDataUpdate@PipboyCompanionService@f4m_1409fd380@@QEAAXXZ"
+    overrides["?FUN_140a01d00@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0FlatScreenModel@f4m_140a01d00@@QEAA@XZ"
+    overrides["?FUN_140a02df0@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0HUDScreenModel@f4m_140a02df0@@QEAA@XZ"
+    overrides["?FUN_140a50d30@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0GameUIModel@f4m_140a50d30@@QEAA@XZ"
+    overrides["?FUN_140a51170@f4m_140d38e60@@YAXPEAX@Z"] = "?FUN_140a51170@f4m_140a51170@@YAXXZ"
+    overrides["?FUN_140a51200@f4m_140d38e60@@YAXPEAX@Z"] = "?FUN_140a51200@f4m_140a51200@@YAXPEAUTimer_140a51200@1@@Z"
+    overrides["?FUN_140a56e00@?$EventSource@UDoBeforeNewOrLoadCompletedEvent@f4m_140d3c220@@@BSTGlobalEvent@f4m_140d3c220@@QEAAPEAV123@PEAX@Z"] = "??0?$EventSource@UDoBeforeNewOrLoadCompletedEvent@f4m_140a56e00@@@BSTGlobalEvent@f4m_140a56e00@@QEAA@PEAX@Z"
+    overrides["?FUN_140ae57c0@f4m_140d3ce10@@YAXXZ"] = "?InitSDM@Renderer@Interface3D@f4m_140ae57c0@@SAXXZ"
+    overrides["?FUN_140b7a8a0@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0MultiActivateManager@f4m_140b7a8a0@@QEAA@XZ"
+    overrides["?FUN_140b81da0@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0HolotapeDataManager@f4m_140b81da0@@QEAA@XZ"
+    overrides["?FUN_140cbcc90@f4m_140d36e50@@YAXXZ"] = "?Kill@JobListManager@@YAXXZ"
+    overrides["?FUN_140d0de70@f4m_140d0cbc0@@YAPEAXPEAX@Z"] = "??0Manager@?A0x@AppResourceCaching@f4m_140d0de70@@QEAA@XZ"
+    overrides["?FUN_140d1a050@f4m_140d38e60@@YAXPEAX0@Z"] = "?CleanCollisionSoundHistory@BGSImpactManager@f4m_140d1a050@@QEAAX_K@Z"
+    overrides["?FUN_140d26480@f4m_140d246c0@@YAPEADPEAD@Z"] = "??0?$CleanupQueue@UMovieResourceQueuePolicy@?A0x@f4m_140d26480@@VMovieResourceCleanupPolicy@23@VDoNothingProcessPolicy@3@VQueuePostCleanupPolicy@23@@f4m_140d26480@@QEAA@XZ"
+    overrides["?FUN_140d26570@f4m_140d246c0@@YAPEADPEAD@Z"] = "??0?$CleanupQueue@UMuzzleFlashQueuePolicy@?A0x@f4m_140d26570@@VPointerCleanupPolicy@23@VDoNothingProcessPolicy@3@VDoNothingPostCleanupPolicy@3@@f4m_140d26570@@QEAA@XZ"
+    overrides["?FUN_140d267e0@f4m_140d246c0@@YAPEADPEAD@Z"] = "??0?$CleanupQueue@UTempEffectQueuePolicy@?A0x@@VDoNothingCleanupPolicy@@VTempEffectProcessPolicy@2@VDoNothingPostCleanupPolicy@@@@QEAA@XZ"
+    overrides["?FUN_140d28ae0@f4m_140d246c0@@YAPEADPEAD@Z"] = "??0DDQueueCollection@?A0x@f4m_140d28ae0@@QEAA@XZ"
+    overrides["?FUN_140d39a60@f4m_140d38e60@@YAXPEAUMain@1@@Z"] = "?OnIdle_MultiBoundCulling@Main@f4m_140d39a60@@QEAAXXZ"
+    overrides["?FUN_140d3a5a0@f4m_140d38e60@@YAXPEAUMain@1@@Z"] = "?OnIdle_UpdateVegetationCollisions@Main@f4m_140d3a5a0@@QEAAXXZ"
+    overrides["?FUN_140d3a9c0@f4m_140d38e60@@YAXPEAUMain@1@M@Z"] = "?OnIdle_UpdateHighActorsArraySorted@Main@f4m_140d3a9c0@@QEAAXM@Z"
+    overrides["?FUN_140d414f0@f4m_140d38e60@@YA_NXZ"] = "?UpdateCurrentGridCell_PlayerOnFlyingMount@?A0x@@YA_NXZ"
+    overrides["?FUN_140d57fa0@f4m_140d38e60@@YAXPEAXMH@Z"] = "?ProcessQueues@TaskQueueInterface@f4m_140d57fa0@@QEAA_NMI@Z"
+    overrides["?FUN_140de1f80@f4m_140db0f40@@YAPEAUSingleton@1@PEAUSingletonSource@1@@Z"] = "??0DefaultMessageMap@?A0x@f4m_140de1f80@@QEAA@XZ"
+    overrides["?FUN_140e147e0@f4m_140d38e60@@YAXPEAUPlayer@1@M@Z"] = "?UpdateMagic@Actor@f4m_140e147e0@@QEAAXM@Z"
+    overrides["?FUN_140ea6590@f4m_140d38e60@@YAXPEAUPlayer@1@@Z"] = "?FUN_140ea6590@f4m_140ea6590@@YAXXZ"
+    overrides["?FUN_140f0e380@f4m_140d36e50@@YAXPEAX_N@Z"] = "?FUN_140f0e380@ProcessLists@f4m_140f0e380@@QEAAX_N@Z"
+    overrides["?FUN_140f30bb0@f4m_140d45af0@@YAXPEAD@Z"] = "??0MovementNameRegistry@f4m_140f30bb0@@QEAA@XZ"
+    overrides["?FUN_140f30e30@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f30e30@f4m_140f30e30@@YAPEAURegistry_140f30e30@1@PEAU21@@Z"
+    overrides["?FUN_140f310e0@f4m_140d45af0@@YAXPEAD@Z"] = "FUN_140f310e0"
+    overrides["?FUN_140f31180@f4m_140d45af0@@YAXPEAD@Z"] = "??0Registry@f4m_140f31180@@QEAA@XZ"
+    overrides["?FUN_140f31230@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f31230@f4m_140f31230@@YAPEAURegistry@1@PEAU21@@Z"
+    overrides["?FUN_140f31840@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForMotionDrivenFlightActorDescription@f4m_140f31840@@QEAA@XZ"
+    overrides["?FUN_140f31c30@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f31c30@f4m_140f31c30@@YAPEAURegistry@1@PEAU21@@Z"
+    overrides["?FUN_140f32110@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f32110@f4m_140f32110@@YAPEAURegistry@1@PEAU21@@Z"
+    overrides["?FUN_140f325f0@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f325f0@f4m_140f325f0@@YAPEAURegistry@1@PEAU21@@Z"
+    overrides["?FUN_140f32aa0@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForGraphDrivenAnimationDrivenActorWithControlsDescription@f4m_140f32aa0@@QEAA@XZ"
+    overrides["?FUN_140f32e70@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForNodeFollowingActorDescription@f4m_140f32e70@@QEAA@XZ"
+    overrides["?FUN_140f33090@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForDirectControlActorDescription@f4m_140f33090@@QEAA@XZ"
+    overrides["?FUN_140f33300@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f33300@f4m_140f33300@@YAPEAURegistry@1@PEAU21@@Z"
+    overrides["?FUN_140f33750@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForMotionDrivenControlsActorDescription@f4m_140f33750@@QEAA@XZ"
+    overrides["?FUN_140f33a60@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForMotionDrivenControlsWithTweenerActorDescription@f4m_140f33a60@@QEAA@XZ"
+    overrides["?FUN_140f33d90@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f33d90@f4m_140f33d90@@YAPEAURegistry@1@PEAU21@@Z"
+    overrides["?FUN_140f343c0@f4m_140d45af0@@YAXPEAD@Z"] = "?FUN_140f343c0@f4m_140f343c0@@YAPEAURegistry@1@PEAU21@@Z"
+    overrides["?FUN_140f349f0@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForAnimationDrivenAllowControlsRotationActorDescription@f4m_140f349f0@@QEAA@XZ"
+    overrides["?FUN_140f34da0@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForGraphDrivenAnimationDrivenAllowControlsRotationActorDescription@f4m_140f34da0@@QEAA@XZ"
+    overrides["?FUN_140f35150@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForAnimationDrivenAllowDirectControlRotationActorDescription@f4m_140f35150@@QEAA@XZ"
+    overrides["?FUN_140f35460@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForGraphDrivenAnimationDrivenAllowDirectControlRotationActorDescription@f4m_140f35460@@QEAA@XZ"
+    overrides["?FUN_140f35770@f4m_140d45af0@@YAXPEAD@Z"] = "FUN_140f35770"
+    overrides["?FUN_140f35830@f4m_140d45af0@@YAXPEAD@Z"] = "FUN_140f35830"
+    overrides["?FUN_140f358f0@f4m_140d45af0@@YAXPEAD@Z"] = "??0ActiveSetForStaticPathDescription@f4m_140f358f0@@QEAA@XZ"
+    overrides["?FUN_140f42370@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0PlayerControls@f4m_140f42370@@QEAA@XZ"
+    overrides["?FUN_140f435a0@f4m_140d3c5a0@@YAXPEAX@Z"] = "?FUN_140f435a0@f4m_140f435a0@@YAXPEAUPendingOwner@1@@Z"
+    overrides["?FUN_140f43620@f4m_140d3c5a0@@YAXPEAX@Z"] = "?ForceReleaseHeldStateHandlers@PlayerControls@f4m_140f43620@@QEAAXXZ"
+    overrides["?FUN_140f96790@f4m_140f90350@@YA_JPEAE@Z"] = "??0?$BSTObjectDictionary@V?$BSTSmartPointer@V?$BSResponse@VBSFixedString@f4m_140f96790@@VActor@2@V12@VDoNothingUnhandledPolicy@2@@f4m_140f96790@@UBSTSmartPointerIntrusiveRefCount@2@@f4m_140f96790@@VBSFixedString@2@VResponseDefinitionMissPolicy@2@VPreloadResponsesInitializationPolicy@2@@f4m_140f96790@@QEAA@XZ"
+    overrides["?FUN_140f9abd0@f4m_140f90350@@YA_JPEAE@Z"] = "FUN_140f9abd0"
+    overrides["?FUN_140f9b630@f4m_140f90350@@YA_JPEAE@Z"] = "?FUN_140f9b630@BSPassByTargetTriggerModifierInterface@f4m_140f9b630@@QEAAPEAV12@XZ"
+    overrides["?FUN_140f9bc80@f4m_140f90350@@YA_JPEAE@Z"] = "?FUN_140f9bc80@BSRagdollContactListenerModifierInterface@f4m_140f9bc80@@QEAAPEAV12@XZ"
+    overrides["?FUN_140fc9120@f4m_140d36e50@@YAXPEAX@Z"] = "?FUN_140fc9120@Owner_140fc9120@f4m_140fc9120@@QEAAXXZ"
+    overrides["?FUN_140fd1ee0@f4m_140fc8fa0@@YAXXZ"] = "?PreCacheCollisionShapes@Projectile@f4m_140fd1ee0@@SAXXZ"
+    overrides["?FUN_141084190@f4m_140d36e50@@YAXPEAX@Z"] = "?FUN_141084190@f4m_141084190@@YA_K_K@Z"
+    overrides["?FUN_141084740@f4m_140d38e60@@YAXPEAX_N@Z"] = "?UpdateMainThread@CombatManager@f4m_141084740@@QEAAX_N@Z"
+    overrides["?FUN_14124d1e0@f4m_140d38e60@@YAMPEAX@Z"] = "FUN_14124d1e0"
+    overrides["?FUN_14124e7f0@f4m_140d38e60@@YA_NPEAXH@Z"] = "?FUN_14124e7f0@TargetSlots@f4m_14124e7f0@@QEBA_NI@Z"
+    overrides["?FUN_14125b780@f4m_140d38e60@@YAXXZ"] = "?ExecuteQueuedCommand@Console@@SAXXZ"
+    overrides["?FUN_14126f2c0@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0FavoritesManager@f4m_14126f2c0@@QEAA@XZ"
+    overrides["?FUN_1412a7af0@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0MenuControls@f4m_1412a7af0@@QEAA@XZ"
+    overrides["?FUN_1412a7c50@f4m_140d3c5a0@@YAXPEAX@Z"] = "?FUN_1412a7c50@f4m_1412a7c50@@YA_J_J@Z"
+    overrides["?FUN_1412ad040@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0MessageMenuManager@f4m_1412ad040@@QEAA@XZ"
+    overrides["?FUN_1412b5fd0@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0UI3DSceneManager@f4m_1412b5fd0@@QEAA@XZ"
+    overrides["?FUN_1412b6330@f4m_140d3ce10@@YAXPEAUService@1@@Z"] = "?CreateUICamera@UI3DSceneManager@f4m_1412b6330@@QEAAXXZ"
+    overrides["?FUN_1412b8240@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0UIBlurManager@f4m_1412b8240@@QEAA@XZ"
+    overrides["?FUN_14133fd50@f4m_141371d90@@YAPEAUSingleton@1@PEAUSingletonSource@1@@Z"] = "??0PathingCallbackMgr@GameScript@f4m_14133fd50@@QEAA@XZ"
+    overrides["?FUN_141372150@f4m_140d38e60@@YAXPEAXM@Z"] = "?Update@GameVM@f4m_141372150@@QEAAXM@Z"
+    overrides["?FUN_1413723b0@f4m_140d38e60@@YAXPEAXM@Z"] = "?FUN_1413723b0@Menu@f4m_1413723b0@@QEAAXM@Z"
+    overrides["?FUN_1413724f0@f4m_140d38e60@@YAXPEAXM@Z"] = "?FUN_1413724f0@f4m_1413724f0@@YAXPEAUObj@1@M@Z"
+    overrides["?FUN_1414a94a0@f4m_1414a69f0@@YAPEAVIEntryDB@BSResource@1@PEAX@Z"] = "??0_1414a94a0_Derived@f4m_1414a94a0@@QEAA@XZ"
+    overrides["?FUN_14164d0f0@f4m_1406371f0@@YAPEAUBuildConfig_1406371f0@1@PEAU21@@Z"] = "??0BuildConfig@hknpConvexShape@f4m_14164d0f0@@QEAA@XZ"
+    overrides["?FUN_14164de00@f4m_1406371f0@@YAPEAUhknpConvexShape_1406371f0@1@AEBUhkVector4f_1406371f0@1@MAEBUBuildConfig_1406371f0@1@@Z"] = "?FUN_14164de00@f4m_14164de00@@YAPEAVhknpConvexShape@1@AEBVhkVector4f@1@MAEBUBuildConfig@21@@Z"
+    overrides["?FUN_1416a65b0@f4m_140f90350@@YA_JPEAE@Z"] = "?FUN_1416a65b0@f4m_1416a65b0@@YAPEAUMgr@1@PEAU21@@Z"
+    overrides["?FUN_141701a40@f4m_140f90350@@YAEPEAE@Z"] = "?FUN_141701a40@f4m_141701a40@@YAPEAUDispatchObject141701a40@1@PEAU21@@Z"
+    overrides["?FUN_141ac9b60@f4m_140d36e50@@YAXXZ"] = "?KillSDM@BSAudioManager@f4m_141ac9b60@@SAXXZ"
+    overrides["?FUN_141aca190@f4m_140d36e50@@YAXPEAX@Z"] = "?Shutdown@BSAudioManager@f4m_141aca190@@QEAAXXZ"
+    overrides["?FUN_141b138d0@f4m_140d3c5a0@@YAXPEA_K_K@Z"] = "?Update@BSTimer@f4m_141b138d0@@QEAAXI@Z"
+    overrides["?FUN_141b2d300@f4m_140d38e60@@YAXPEAX0@Z"] = "?fn_141b2d300@f4m_141b2d300@@YAXPEAUBSInputEventQueue@1@AEAUBSInputEventReceiver@1@@Z"
+    overrides["?FUN_141b4af70@f4m_141b48000@@YAXPEAX_N@Z"] = "?Enable@Streamer@BSSystemFileStreamer@f4m_141b4af70@@QEAAX_N@Z"
+    overrides["?FUN_141b53120@JobSystem@f4m_141b50690@@QEAAXII@Z"] = "?FUN_141b53120@f4m_141b53120@@YAXPEAUTriple@1@II@Z"
+    overrides["?FUN_142042160@UI@f4m_140d38e60@@QEAA_NPEAX@Z"] = "?FUN_142042160@f4m_142042160@@YAHPEAUOwner@1@PEA_J@Z"
+    overrides["?FUN_142043530@f4m_140d38e60@@YAXPEAUUI@1@@Z"] = "?AdvanceMenus@UI@f4m_142043530@@QEAAXXZ"
+    overrides["?FUN_14204cb90@UIMessageQueue@f4m_140ae1f10@@QEAAXAEAVBSFixedString@2@W4UI_MESSAGE_TYPE@2@@Z"] = "?AddMessage@UIMessageQueue@f4m_14204cb90@@QEAAXAEBVBSFixedString@2@W4UI_MESSAGE_TYPE@2@@Z"
+    overrides["?FUN_14204cb90@f4m_140b04c70@@YAXPEAX0H@Z"] = "?AddMessage@UIMessageQueue@f4m_14204cb90@@QEAAXAEBVBSFixedString@2@W4UI_MESSAGE_TYPE@2@@Z"
+    overrides["?FUN_14204cb90@f4m_140bc5fb0@@YAXPEAX0H@Z"] = "?AddMessage@UIMessageQueue@f4m_14204cb90@@QEAAXAEBVBSFixedString@2@W4UI_MESSAGE_TYPE@2@@Z"
+    overrides["?FUN_142110430@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0BSScaleformManager@@QEAA@XZ"
+    overrides["?FUN_142113b00@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "??0MenuCursor@f4m_142113b00@@QEAA@XZ"
+    overrides["?FUN_142113c20@f4m_140d3ce10@@YAXPEAUService@1@IIII@Z"] = "?FUN_142113c20@Object_142113c20@f4m_142113c20@@QEAAXIIII@Z"
+    overrides["?FUN_142114aa0@f4m_140d3ce10@@YAXXZ"] = "?InitSDM@BSScaleformFileOpener@f4m_142114aa0@@SAXXZ"
+    overrides["?FUN_142486e40@f4m_140d36e50@@YAXXZ"] = "FUN_142486e40"
+    overrides["?FUN_142486f30@f4m_140d38e60@@YAXXZ"] = "?Update@BSMusicManager@@YAXXZ"
+    overrides["?FUN_1425728f0@f4m_140d38e60@@YAXPEAX@Z"] = "?FUN_1425728f0@f4m_1425728f0@@YAXPEAUObject@1@@Z"
+    overrides["?FUN_1427ae2d0@f4m_140d38e60@@YA_NPEAX@Z"] = "?FUN_1427ae2d0@FUN_1427ae2d0_Owner@f4m_1427ae2d0@@QEBA_NXZ"
+    overrides["?FUN_1427afbe0@f4m_140d38e60@@YA_NPEAXI@Z"] = "?FUN_1427afbe0@f4m_1427afbe0@@YAEPEAUObject@1@I@Z"
+    overrides["?FUN_1427d1f80@f4m_14289c2b0@@YAXXZ"] = "?InitSDM@BSFadeNode@f4m_1427d1f80@@SAXXZ"
+    overrides["?FUN_1427d4df0@f4m_140d36e50@@YAX_N@Z"] = "?FUN_1427d4df0@f4m_1427d4df0@@YAXE@Z"
+    overrides["?FUN_1427d4f90@f4m_140d37db0@@YAXXZ"] = "?Initialize@BSShaderManager@f4m_1427d4f90@@SAXXZ"
+    overrides["?FUN_1427d6190@f4m_140d37db0@@YAXHPEAUSceneObj@1@@Z"] = "?FUN_1427d6190@f4m_1427d6190@@YAXHPEAX@Z"
+    overrides["?FUN_1427d61b0@f4m_140d37db0@@YAXHPEAUSceneObj@1@@Z"] = "?FUN_1427d61b0@f4m_1427d61b0@@YAXH@Z"
+    overrides["?FUN_142809ea0@f4m_140d38e60@@YA_NXZ"] = "?FUN_142809ea0@f4m_142809ea0@@YAIXZ"
+    overrides["?FUN_14280e5b0@f4m_140d37db0@@YAPEAUSceneObj@1@PEAXHH@Z"] = "??0ShadowSceneNode@f4m_14280e5b0@@QEAA@II@Z"
+    overrides["?FUN_1428192e0@f4m_140d3e910@@YAXXZ"] = "?InitLensFlare@BSImagespaceShaderLensFlare@f4m_1428192e0@@SAXXZ"
+    overrides["?FUN_14281a8f0@f4m_14289c2b0@@YAXXZ"] = "?InitSDM@BSShaderUtil@@SAXXZ"
+    overrides["?FUN_1428201f0@f4m_140d38e60@@YAXPEAUWorldRoot@1@MHH_N@Z"] = "?SetCameraFOV@BSShaderUtil@f4m_1428201f0@@SAXPEAVBSSceneGraph@2@M_NPEAVNiCamera@2@1@Z"
+    overrides["?FUN_14284d790@f4m_140d37db0@@YAXPEAUSceneObj@1@@Z"] = "?FUN_14284d790@f4m_14284d790@@YAXPEAX@Z"
+    overrides["?FUN_14285fa50@f4m_14289c2b0@@YAPEAXPEAX@Z"] = "??0BSMaterialManager@f4m_14285fa50@@QEAA@XZ"
+    overrides["?FUN_14285fae0@f4m_140d36e50@@YAXPEAX@Z"] = "?FUN_14285fae0@f4m_14285fae0@@YAXXZ"
+    overrides["?FUN_142860790@f4m_140d36e50@@YAXXZ"] = "?KillSDM@BSMTAManager@f4m_142860790@@SAXXZ"
+    overrides["?FUN_1428804e0@f4m_140d36e50@@YAXXZ"] = "FUN_1428804e0"
+    overrides["?FUN_14289a540@f4m_140d37db0@@YAPEAUSceneObj@1@PEAX@Z"] = "??0BSClearZNode@f4m_14289a540@@QEAA@XZ"
+    overrides["?FUN_14289a6f0@f4m_140d37db0@@YAPEAUSceneObj@1@PEAX@Z"] = "?FUN_14289a6f0@f4m_14289a6f0@@YAPEAXPEAUObject@1@@Z"
+    overrides["?FUN_14289a7b0@f4m_140d37db0@@YAXPEAUSceneObj@1@M@Z"] = "?FUN_14289a7b0@f4m_14289a7b0@@YAXPEAUObject@1@M@Z"
+    overrides["?FUN_14289a860@f4m_140d3ce10@@YAPEAUService@1@PEAUServiceStorage@1@@Z"] = "?FUN_14289a860@f4m_14289a860@@YA_KPEAE@Z"
+    overrides["?FUN_14289a9e0@f4m_140d38e60@@YAXPEAX0@Z"] = "?FUN_14289a9e0@f4m_14289a9e0@@YAXXZ"
+    overrides["?FUN_14289e6e0@f4m_140d38e60@@YAXPEAX@Z"] = "?FUN_14289e6e0@f4m_14289e6e0@@YAXPEAX0@Z"
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
     ov_used = 0
