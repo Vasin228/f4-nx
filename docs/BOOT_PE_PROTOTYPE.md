@@ -1,27 +1,29 @@
 # Fallout 4 Boot-Chain AArch64 PE32+ Link Prototype (`p032b`)
 
-- Built in **`6.3 s`** via `tools/build_boot_pe.py`
-- Output: `build/p032/fo4_boot_slice.dll` (`1,165,824` B, gitignored)
-- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`7380`**)
+- Built in **`7.1 s`** via `tools/build_boot_pe.py`
+- Output: `build/p032/fo4_boot_slice.dll` (`1,964,544` B, gitignored)
+- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`11681`**)
 - Aliases: **`570,403`** (`186276` overrides from `aliases_overrides.rsp`)
 - Real `fo4_*` runtime IAT trampolines (`adrp/ldr/br x16`): **166**
-- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **3462** code traps + **1449** data placeholders
+- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **5609** code traps + **2026** data placeholders
 
 ## PE32+ Header
 
 - Machine: `0xaa64` (`0xaa64` = ARM64), PE magic: `0x20b` (`0x20b` = PE32+)
-- ImageBase: `0x180000000`, SizeOfImage: `1,200,128` B (`0x125000`)
-- Base relocations: **ABSOLUTE=6, DIR64=808**
+- ImageBase: `0x180000000`, SizeOfImage: `2,002,944` B (`0x1e9000`)
+- Base relocations: **ABSOLUTE=16, DIR64=1478**
 
 ## Sections
 
 | Name | RVA | Virtual Size | Raw Size | Flags |
 |---|---:|---:|---:|---:|
-| `.text` | `0x1000` | `680,856` | `680,960` | `0x60000020` |
-| `.rdata` | `0xa8000` | `62,788` | `62,976` | `0x40000040` |
-| `.data` | `0xb8000` | `407,360` | `388,608` | `0xc0000040` |
-| `.pdata` | `0x11c000` | `30,104` | `30,208` | `0x40000040` |
-| `.reloc` | `0x124000` | `1,724` | `2,048` | `0x42000040` |
+| `.text` | `0x1000` | `1,241,816` | `1,242,112` | `0x60000020` |
+| `.rdata` | `0x131000` | `111,436` | `111,616` | `0x40000040` |
+| `.data` | `0x14d000` | `570,144` | `550,912` | `0xc0000040` |
+| `.pdata` | `0x1d9000` | `51,792` | `52,224` | `0x40000040` |
+| `.CRT` | `0x1e6000` | `16` | `512` | `0x40000040` |
+| `.tls` | `0x1e7000` | `2,500` | `2,560` | `0xc0000040` |
+| `.reloc` | `0x1e8000` | `3,180` | `3,584` | `0x42000040` |
 
 ## Switch ELF NRO Execution Path
 
