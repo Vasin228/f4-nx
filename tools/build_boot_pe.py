@@ -188,6 +188,8 @@ BOOT_OBJS = [
     # p070: BSSystemUtility::Init + FUN_14292ca40 callees
     "src_f4staging_f4blk_142920000_b_o2.cpp.obj",
     "src_f4staging_f4blk_142920000_d_o2.cpp.obj",
+    # p075: _onexit (FUN_142936b1c) for atexit under FUN_140d3ee20
+    "src_f4staging_f4blk_142930000_6_o2.cpp.obj",
     # p062: 144 more curated 0x140c*/0x140d*/0x140e*/0x141b*/0x141c*/0x141d* boot/core objs (127 -> 271 real game .obj!)
     "src_f4global_f4g_140d2d2d0.cpp.obj",
     "src_f4global_f4g_140d3e7d0.cpp.obj",
@@ -1112,6 +1114,10 @@ def build_aliases() -> tuple[int, int]:
                 overrides[lhs] = rhs
     overrides["?FormatTextBuffer@f4m_140d3ec60@@YAHPEAD_KPEBDZZ"] = "sprintf_s"
     overrides["?FUN_141b80270@@YAPEAXPEAX@Z"] = "??0DevNull@fo4_anon_f4blk_141b80000_0_o2_1@BSResource@f4m_141b80270@@QEAA@XZ"
+    # p075: FUN_142936d38 is memset; FUN_142936b1c is _onexit (depth-3 traps under FUN_140d3ee20)
+    overrides["FUN_142936d38"] = "memset"
+    overrides["?FUN_142936d38@f4m_14292c860@@YA_K_KII@Z"] = "memset"
+    overrides["?FUN_142936b1c@@YAP6AHXZP6AHXZ@Z"] = "_onexit"
     overrides["FUN_140d10100"] = "?RegisterName@Manager@fo4_anon_f4blk_140d10000_0_o2_0@AppResourceCaching@f4m_140d10100@@QEAAXPEBD@Z"
     # p073: anon-ns GlobalPaths::MakeName / GlobalLocations::Unregister (real fo4_anon names)
     _mk = "?MakeName@GlobalPaths@fo4_anon_f4blk_141b80000_2_o2_0@BSResource@f4m_141b82a50@@QEAAXAEAVBSFixedString@4@PEBD@Z"
