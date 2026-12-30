@@ -2,7 +2,7 @@
 
 Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `1.10.163.0`**, built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction and a custom Switch platform layer (`libnx` + `deko3d`).
 
-> **Status: `p053b-hw-verified` (Switch HW-Verified 13-Obj `GameInit` Generating Live `Fallout4.INI` Path + Live `ID3D11Device::CreateBuffer()` -> `deko3d` + Real Maxwell `.dksh` Shaders, `94.0%` COFF)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
+> **Status: `p058b-hw-verified` (Switch HW-Verified 82-Obj `213 KiB` Boot PE, `560/571` Live `DAT_<va>`, Live `Fallout4.INI` Path + `159/159` IAT + Live DX11 `CreateBuffer`/`CreateTexture2D` + Real Maxwell `.dksh` Shaders, `94.0%` COFF)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
 
 ## Live Nintendo Switch Hardware Highlights (`p053b`)
 

@@ -71,7 +71,20 @@
 | Part 55b | `p055b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=375/383`**, **`[PE-EXEC] OK dir64=245 text_rel=44 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=82/82`**! |
 | Part 56 | `p056-devnull-23obj-pe` | Built & Pushed | Fixed `BSResource::DevNull` anon-ns cast (`f4blk_141b80000_0_o2.cpp` -> `DEVNULL_OBJ_CC=OK`, **`25,423 / 27,045`**!); expanded `fo4_boot_slice.dll` **`22 -> 23` real game `.obj`s** (`207,360` B, `rc=0 undef=0`, `DIR64=245`, `159` IAT); **`BOOT_DAT_LIVE: ok=379/387 (97.93%)`**; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=6F5753B3...8B90`)**! |
 | Part 57 | `p057-38obj-boot-pe` | Built & Pushed | Added 15 curated `MemoryManager`/`BSTArrayBase`/`BSResource` `.obj`s -> **`38` real game `.obj`s** (`268,800` B, `rc=0 undef=0`, **`code_traps` `824 -> 768` (`-56`!)**, `DIR64=295`, **`159` IAT**); **`BOOT_DAT_LIVE: ok=445/454 (98.02%)`**; `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`692,280` B, `SHA256=773EB061...47EE`)**! |
-| Part 58 | `p058-bsresource-82obj-pe` | Built & Deployed | Added remaining 44 curated `0x141b*` `BSResource`/`MemoryManager` `.obj`s -> **`82` real game `.obj`s** (`407,040` B, `rc=0 undef=0`, `DIR64=389`, **`159` IAT**, **`213 KB`** live AArch64 MSVC `.text`!); **`BOOT_DAT_LIVE: ok=560/571 (98.07%)`**; `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`692,280` B, `SHA256=5764E74B...3E52`)**! |
+| Part 58 | `p058-bsresource-82obj-pe` | **Verified on HW (`p058b`)** | Added remaining 44 curated `0x141b*` `BSResource`/`MemoryManager` `.obj`s -> **`82` real game `.obj`s** (`407,040` B, `rc=0 undef=0`, `DIR64=389`, **`159` IAT**, **`213 KB`** live AArch64 MSVC `.text`!); **`BOOT_DAT_LIVE: ok=560/571 (98.07%)`** |
+| Part 58b | `p058b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=560/571`**, **`[PE-EXEC] OK dir64=389 text_rel=126 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=86/86`**! |
+
+---
+
+## `2026-12-30` — Part 58b (`p058b-hw-verified`): **82-Obj** Boot PE (`213 KiB` Live Code, `560 / 571` `DAT_<va>`, `bound=159/159`) Confirmed on Switch
+
+- **Live Switch `bringup.log` (`fo4-nx.nro` `692,280` B `5764e74b...3e52` + `fo4_boot_slice.dll` `407,040` B `38750eef...dda1`)**:
+  - **`[BOOT-DAT] ok=560 missing=11 total=571`**
+  - `[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`
+  - **`[PE-EXEC] OK dir64=389 text_rel=126 bound=159/159 co_init=0 find_win=0x0 active_hwnd=0x266c93b01c`**
+  - `[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1 draws=0`
+  - `[RHI-DRAW] frames_presented=86 draw_ok_frames=86 draw_fail_frames=0 ready=1`
+  - `[RHI] shutdown frames=86`
 
 ---
 
