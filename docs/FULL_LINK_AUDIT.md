@@ -1,9 +1,9 @@
 # Full-Game AArch64 COFF Link Dry-Run Audit (p042, /demangle:no)
 
-- Objects linked: **25,130** (25,011 cached game .obj + 4 COFF shims: Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry)
+- Objects linked: **25,240** (25,011 cached game .obj + 4 COFF shims: Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry)
 - Alias file: build/link/aliases_all.rsp (385,018) + 889 RHS overrides + 1 new overrides (atexit) + 185,385 canonical data aliases + 6 builtin aliases
-- lld-link-18 /machine:arm64 /demangle:no time: **9.7 s** (exit 1)
-- Unique undefined symbols: **253,712**
+- lld-link-18 /machine:arm64 /demangle:no time: **8.0 s** (exit 1)
+- Unique undefined symbols: **253,451**
 - Unique duplicate symbols (/force:multiple): **165**
 
 > **Audit correction (p030)**: lld-link-18 demangles decorated symbols by default. The old
@@ -18,13 +18,13 @@
 
 | Bucket | Unique Count | Meaning |
 |---|---:|---|
-| `pe_data_DAT` | **9,763** | PE data symbols bound by fo4_dat_bridge.c (9,701/9,711 live on Switch HW) |
-| `f4_code_FUN` | **1,278** | game functions in the 2,034 units not yet compiled |
-| `mangled_cpp` | **241,699** | MSVC-mangled C++ symbols (templates, inline members, data) - the real full-link gap |
-| `dllimport_imp` | **646** | __imp_* IAT-style imports (561 of them mangled __imp_?) |
+| `pe_data_DAT` | **9,787** | PE data symbols bound by fo4_dat_bridge.c (9,701/9,711 live on Switch HW) |
+| `f4_code_FUN` | **1,219** | game functions in the 2,034 units not yet compiled |
+| `mangled_cpp` | **241,436** | MSVC-mangled C++ symbols (templates, inline members, data) - the real full-link gap |
+| `dllimport_imp` | **680** | __imp_* IAT-style imports (594 of them mangled __imp_?) |
 | `crt_newlib` | **105** | standard C/POSIX/libm provided by newlib + libm at the real Switch ELF link |
 | `third_party_static` | **42** | zlib/libpng/PCRE/Rijndael symbols in not-yet-compiled units |
-| `game_or_optional_mw` | **11** | Havok/game helpers + NVTX (disabled middleware) |
+| `game_or_optional_mw` | **14** | Havok/game helpers + NVTX (disabled middleware) |
 | `rhi_dx11_pending` | **0** | D3D11CreateDeviceAndSwapChain / CreateDXGIFactory still undefined (0 once fo4_dx11_shim.c is linked) |
 | `msvc_crt_remaining` | **11** | MSVC CRT/EH/RTTI symbols not yet implemented |
 | `win32_runtime_remaining` | **3** | remaining plain Win32 APIs |
@@ -40,13 +40,13 @@
 ### `msvc_crt_remaining` (11)
 - `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`
 
-### `game_or_optional_mw` (11)
-- `Actor_EquipAmmo_FUN_140dfdf90`, `Actor_GetBodyPartData_FUN_140d6fdc0`, `PTR_142c17650`, `TESObjectREFR_GetWorldspace_FUN_14040f290`, `boxShapeTypeID_DAT_145a5cfcc`, `g_1465a34b8`, `g_146a8c830`, `g_146a8c8f0`, `g_146a8c9c0`, `g_146a8cb20`, `pPlayerRefr_DAT_1459d6fd0`
+### `game_or_optional_mw` (14)
+- `Actor_EquipAmmo_FUN_140dfdf90`, `Actor_GetBodyPartData_FUN_140d6fdc0`, `PTR_142c175e8`, `PTR_142c17608`, `PTR_142c17628`, `PTR_142c17650`, `TESObjectREFR_GetWorldspace_FUN_14040f290`, `boxShapeTypeID_DAT_145a5cfcc`, `g_1465a34b8`, `g_146a8c830`, `g_146a8c8f0`, `g_146a8c9c0`, `g_146a8cb20`, `pPlayerRefr_DAT_1459d6fd0`
 
 ### `third_party_static` (42)
 - `_pcre_OP_lengths`, `_pcre_utf8_table4`, `auto_callout`, `check_auto_possessive`, `check_escape`, `check_posix_name`, `complete_callout`, `crc32`, `deflate`, `deflateEnd`, `deflateReset`, `doContent`, `expand_workspace`, `getAttributeId`, `inflate`, `inflateEnd`, `inflateInit_`, `inflateReset`, `is_counted_repeat`, `pcre_free`, `pcre_malloc`, `png_chunk_warning`, `png_create_struct`, `png_error`, `png_flush`, `png_get_rowbytes`, `png_get_valid`, `png_handle_pHYs`, `png_handle_sBIT`, `png_handle_tIME`, `png_set_error_fn`, `png_set_iCCP`, `png_set_longjmp_fn`, `png_set_read_fn`, `png_set_scale_16`, `png_set_strip_16`, `png_set_strip_alpha`, `png_set_write_fn`, `png_warning`, `png_write_IEND`, `poolCopyString`, `rijndael_ecb_decrypt`
 
-## Mangled C++ Samples (first 25 of 241,699)
+## Mangled C++ Samples (first 25 of 241,436)
 - `??$?0VArray@fl@Instances@AS3@GFx@Scaleform@f4m_1420995d0@@@Value@AS3@GFx@Scaleform@f4m_1420995d0@@QEAA@V?$Pickable@VArray@fl@Instances@AS3@GFx@Scaleform@f4m_1420995d0@@@34@@Z`
 - `??$?0VValue@AS3@GFx@Scaleform@@UHashFunctor@0123@@Value@AS3@GFx@Scaleform@@QEAA@AEBU?$HashNode@VValue@AS3@GFx@Scaleform@@V1234@UHashFunctor@1234@@3@@Z`
 - `??$?RW4Status@EntitlementsType@bnet@f4m_1426cb910@@@ConvertEnumT@ConversionUtil@bnet@f4m_1426cb910@@QEBA_NPEBDP6A?AV?$Optional@W4Status@EntitlementsType@bnet@f4m_1426cb910@@$00@23@0@ZAEAW4Status@EntitlementsType@23@_N@Z`
@@ -56,24 +56,24 @@
 - `??$Add@GGW4COVER_TYPE@f4m_14100f050@@EE@?$BSTArray@VCoverSegment@?A0x5FEA3551@f4m_14100f050@@V?$BSTSmallArrayHeapAllocator@$0BIA@@2@@f4m_14100f050@@QEAAIGGW4COVER_TYPE@1@EE@Z`
 - `??$Add@I@?$HashSet@IV?$FixedSizeHash@I@Scaleform@@V12@U?$AllocatorLH@I$01@2@V?$HashsetCachedEntry@IV?$FixedSizeHash@I@Scaleform@@@2@@Scaleform@@QEAAXAEBI@Z`
 - `??$Add@MM_N@?$BSTArray@UVelocitySample@?A0x758904A0@f4m_14253c3a0@@V?$BSTSmallArrayHeapAllocator@$0HI@@2@@f4m_14253c3a0@@QEAAIMM_N@Z`
-- `??$Add@PEAVBSMultiBoundAABB@f4m_1407d1710@@@?$BSTArray@V?$NiPointer@VBSMultiBoundAABB@f4m_1407d1710@@@f4m_1407d1710@@VBSTArrayHeapAllocator@@@f4m_1407d1710@@QEAAIPEAVBSMultiBoundAABB@1@@Z`
 - `??$Add@PEAVBSPathingRequest@f4m_140f41740@@V?$BSTSmartPointer@VBSPathingRequest@f4m_140f41740@@UBSTSmartPointerIntrusiveRefCount@2@@2@@?$BSTArray@U?$BSTTuple@PEAVBSPathingRequest@f4m_140f41740@@V?$BSTSmartPointer@VBSPathingRequest@f4m_140f41740@@UBSTSmartPointerIntrusiveRefCount@2@@2@@f4m_140f41740@@VBSScrapArrayAllocator@@@f4m_140f41740@@QEAAIPEAVBSPathingRequest@1@V?$BSTSmartPointer@VBSPathingRequest@f4m_140f41740@@UBSTSmartPointerIntrusiveRefCount@2@@1@@Z`
 - `??$Add@PEAVIMovementPlayIdleResult@f4m_140f41a10@@V?$BSTSmartPointer@VIMovementPlayIdleResult@f4m_140f41a10@@UBSTSmartPointerIntrusiveRefCount@2@@2@@?$BSTArray@U?$BSTTuple@PEAVIMovementPlayIdleResult@f4m_140f41a10@@V?$BSTSmartPointer@VIMovementPlayIdleResult@f4m_140f41a10@@UBSTSmartPointerIntrusiveRefCount@2@@2@@f4m_140f41a10@@VBSScrapArrayAllocator@@@f4m_140f41a10@@QEAAIPEAVIMovementPlayIdleResult@1@V?$BSTSmartPointer@VIMovementPlayIdleResult@f4m_140f41a10@@UBSTSmartPointerIntrusiveRefCount@2@@1@@Z`
 - `??$Add@PEAVNiAVObject@f4m_141cbca40@@@?$BSTArray@V?$NiPointer@VNiAVObject@f4m_141cbca40@@@f4m_141cbca40@@VBSTArrayHeapAllocator@@@f4m_141cbca40@@QEAAIPEAVNiAVObject@1@@Z`
 - `??$Add@PEAVNiExtraData@@@?$BSTArray@V?$NiPointer@VNiExtraData@@@@VBSTArrayHeapAllocator@@@f4m_1402fe090@@QEAAIPEAVNiExtraData@@@Z`
-- `??$Add@PEAVhkbBehaviorGraph@f4m_14170a090@@@?$BSTArray@V?$hkRefPtr@VhkbBehaviorGraph@f4m_14170a090@@@@VBSScrapArrayAllocator@@@f4m_14170a090@@QEAAIPEAVhkbBehaviorGraph@1@@Z`
 - `??$Add@V?$NiPointer@VTESObjectREFR@f4m_1403baab0@@@f4m_1403baab0@@@?$BSTObjectArena@PEAVTESObjectREFR@f4m_1403baab0@@UBSTObjectArenaScrapAlloc@2@$0CA@@f4m_1403baab0@@QEAAIV?$NiPointer@VTESObjectREFR@f4m_1403baab0@@@1@@Z`
 - `??$Add@V?$NiPointer@VTESObjectREFR@f4m_141405770@@@f4m_141405770@@@?$BSTArray@PEAVTESObjectREFR@f4m_141405770@@VBSScrapArrayAllocator@@@f4m_141405770@@QEAAIV?$NiPointer@VTESObjectREFR@f4m_141405770@@@1@@Z`
 - `??$Add@V?$NiPointer@VTESObjectREFR@f4m_141405b00@@@f4m_141405b00@@@?$BSTArray@PEAVTESObjectREFR@f4m_141405b00@@VBSScrapArrayAllocator@@@f4m_141405b00@@QEAAIV?$NiPointer@VTESObjectREFR@f4m_141405b00@@@1@@Z`
-- `??$Add@VCombatNavmeshSearchNode@@UBSFastNavmeshEdgeHandle@@@?$BSTArray@U?$BSTTuple@VCombatNavmeshSearchNode@@UBSFastNavmeshEdgeHandle@@@@VBSScrapArrayAllocator@@@@QEAAIVCombatNavmeshSearchNode@@UBSFastNavmeshEdgeHandle@@@Z`
-- `??$Add@VCombatNavmeshSearchNode@f4m_140874260@@UBSFastNavmeshEdgeHandle@2@@?$BSTArray@U?$BSTTuple@VCombatNavmeshSearchNode@f4m_140874260@@UBSFastNavmeshEdgeHandle@2@@f4m_140874260@@VBSScrapArrayAllocator@@@f4m_140874260@@QEAAIVCombatNavmeshSearchNode@1@UBSFastNavmeshEdgeHandle@1@@Z`
-- `??$Add@VCombatNavmeshSearchNode@f4m_140874740@@UBSFastNavmeshEdgeHandle@2@@?$BSTArray@U?$BSTTuple@VCombatNavmeshSearchNode@f4m_140874740@@UBSFastNavmeshEdgeHandle@2@@f4m_140874740@@VBSScrapArrayAllocator@@@f4m_140874740@@QEAAIVCombatNavmeshSearchNode@1@UBSFastNavmeshEdgeHandle@1@@Z`
 - `??$Add@VCone@CombatMathUtilities@@@?$BSTArray@VGenericShape@CombatMathUtilities@@V?$BSTSmallArrayHeapAllocator@$0BEA@@@@@QEAAIVCone@CombatMathUtilities@@@Z`
 - `??$Add@VSphere@CombatMathUtilities@@@?$BSTArray@VGenericShape@CombatMathUtilities@@V?$BSTSmallArrayHeapAllocator@$0BEA@@@@@QEAAIVSphere@CombatMathUtilities@@@Z`
-- `??$AddFunction@VButtonHintDataWithClone@f4m_140b05270@@@UsesBSGFXFunctionHandler@f4m_140b05270@@QEAAXAEAVButtonHintDataWithClone@1@P821@EAAXAEBUParams@FunctionHandler@GFx@Scaleform@1@@ZAEBVBSFixedStringCS@1@@Z`
-- `??$AddFunction@VButtonHintDataWithClone@f4m_140b05270@@@UsesBSGFXFunctionHandler@f4m_140b05270@@QEAAXAEAVButtonHintDataWithClone@1@P821@EAAXAEBUParams@FunctionHandler@GFx@Scaleform@1@@ZAEBVBSFixedStringCS@1@AEBVValue@561@@Z`
+- `??$AddFunction@VFlashHitIndicator@f4m_140b34630@@@UsesBSGFXFunctionHandler@f4m_140b34630@@QEAAXAEAVFlashHitIndicator@1@P821@EAAXAEBUParams@FunctionHandler@GFx@Scaleform@1@@ZAEBVBSFixedStringCS@1@@Z`
+- `??$AddMessage@VBSUIMessageData@f4m_140b7f980@@@UIMessageQueue@f4m_140b7f980@@QEAAXAEBVBSFixedString@1@W4UI_MESSAGE_TYPE@1@AEAV?$unique_ptr@VBSUIMessageData@f4m_140b7f980@@U?$default_delete@VBSUIMessageData@f4m_140b7f980@@@std@@@std@@@Z`
+- `??$AddMessage@VBSUIMessageData@f4m_142044260@@@UIMessageQueue@f4m_142044260@@QEAAXAEBVBSFixedString@1@W4UI_MESSAGE_TYPE@1@AEAV?$unique_ptr@VBSUIMessageData@f4m_142044260@@U?$default_delete@VBSUIMessageData@f4m_142044260@@@std@@@std@@@Z`
+- `??$AddStrokeToSorter@VTransformerBase@Render@Scaleform@f4m_1421d3fb0@@@Render@Scaleform@f4m_1421d3fb0@@YA?AW4ShapePathType@012@AEBVShapeDataInterface@012@PEAUShapePosInfo@012@IAEBVTransformerBase@012@PEAUStrokeGenerator@012@@Z`
+- `??$AddStrokeToSorter@VTransformerBase@Render@Scaleform@f4m_1421d4650@@@Render@Scaleform@f4m_1421d4650@@YA?AW4ShapePathType@012@AEBVShapeDataInterface@012@PEAUShapePosInfo@012@IAEBVTransformerBase@012@PEAUStrokeGenerator@012@@Z`
+- `??$AddUnique@URequestedSpeed@AnimationSpeedInformationTypes@f4m_1416ef1c0@@VBSScrapArrayAllocator@3@@f4m_1416ef1c0@@YAIAEAV?$BSTArray@URequestedSpeed@AnimationSpeedInformationTypes@f4m_1416ef1c0@@VBSScrapArrayAllocator@3@@0@AEBURequestedSpeed@AnimationSpeedInformationTypes@0@@Z`
+- `??$Adopt@$03@?$BSTSmallArray@VObstaclePolygon@VelocityObstacle@f4m_142549480@@$03@f4m_142549480@@QEAAXAEAV01@@Z`
 
-## DLL Import Samples (first 25 of 646)
+## DLL Import Samples (first 25 of 680)
 - `__imp_??0?$basic_ios@DU?$char_traits@D@std@f4m_140260a70@@@std@f4m_140260a70@@IEAA@XZ`
 - `__imp_??0?$basic_ios@DU?$char_traits@D@std@f4m_140549340@@@std@f4m_140549340@@IEAA@XZ`
 - `__imp_??0?$basic_iostream@DU?$char_traits@D@std@f4m_140549340@@@std@f4m_140549340@@QEAA@PEAUstreambuf@FUN_142c17750@12@@Z`

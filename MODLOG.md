@@ -52,6 +52,24 @@
 | Part 41 | `p041-verify-60k-dat-live` | Verified & Pushed | **Verified ALL `60,236` canonical `DAT_<va>` addresses** (covering **`195,096`** total plain+mangled data refs!) against live `Fallout4.exe` via `tools/gen_all_dat_verify.py` + `test_all_dat_bridge.c`: **`ok=60,176 / missing=60 / total=60,236 (99.90%)`**, Switch `devkitA64` **`ARM64_ALL_DAT_BRIDGE_CC=OK`** (`-Wall -Wextra -Werror`) |
 | Part 42 | `p042-full-link-58k` | Verified & Pushed | Integrated `data_aliases.rsp` (`185,385` rules) into `tools/dry_run_full_link.py` (`570,409` total aliases); **measured full `25,015`-object `lld-link-18 /demangle:no` with `60,236` canonical `DAT_<va>` definitions: `264,206 -> 253,214 -> 58,115` (`-206,091` / `-78.0%`!!)** (`pe_data_DAT = 0`, `mangled_cpp = 55,833`, `f4_code_FUN = 1,337`, `dllimport_imp = 620`, `other = 171`, `fo4_* = 154`); deployed **`fo4-nx.nro` (`684,088` B, `p039`)** to Switch (100% SHA-256 match) |
 | Part 43 | `p043-plus115-obj-25126` | Verified & Pushed | Added `platform/include/new.h` (`-25`), `std::_Xbad_function_call` (`-20`), `__RTDynamicCast` decl (`-19`), and `[...]` indexing in `M128_FIELD_RE` (`-45`); **rebuilt `2,034` failing units in `224.9 s` -> `+115` new `.obj` (`25,126 / 27,045 = 92.9%`!)**; `f4_code_FUN` dropped **`1,337 -> 1,278 (-59)`**; all 4 errors gone from top-10! |
+| Part 44 | `p044-plus110-obj-25236` | Verified & Pushed | Fixed split return-type `template<>` rewrite (`155x -> 114x`), `BSTArrayBase::AddUninitialized` const `IAllocatorFunctor&` (`55x -> 0`), and staging `TlsGetValue(unsigned long)` (`19x -> 0`); **rebuilt `1,919` failing units in `195.3 s` -> `+110` new `.obj` (`25,236 / 27,045 = 93.3%`, `+225` in 2 passes!)**; `f4_code_FUN` **`1,278 -> 1,219` (`-118` total!)**, `WITH_DAT_BRIDGE_UNDEF_TOTAL` **`58,686 -> 58,380`**! |
+
+---
+
+## `2026-12-30` — Part 44 (`p044-plus110-obj-25236`): **`+110`** New AArch64 COFF Units (`25,236 / 27,045 = 93.3%`!), `f4_code_FUN` **`1,219`** (`-118` total!)
+
+- **Targeted Top-Error Fixes (`tools/prepare_f4_src.py`, reproducible in ext4 cache)**:
+  - `rewrite_missing_template_spec`: handles split return-type lines (`std::_Func_impl<...>*\nstd::_Func_impl<...>::_Move(...)`), prepending `template<> ` before the return type (`155x -> 114x`, `-41`).
+  - `rewrite_bstarray_const_alloc`: guards `BSTArray.h:71` with `#if !defined(BSTARRAY_SPECIAL_MEMBERS)` and uses `const IAllocatorFunctor&` matching the game's own spelling (eliminated **`55x`** `IAllocatorFunctor` temp-lvalue errors!).
+  - `rewrite_staging_win32_types`: aligns staging `TlsGetValue(uint32_t` -> `TlsGetValue(unsigned long` with LLP64 `windows.h` (eliminated **`19x`** `TlsGetValue` conflicts!).
+- **Incremental Rebuild (`build_f4_obj_wsl.py --resume --reprepare --jobs 10`, `195.3 s`)**:
+  - **`ok=110 fail=1809 skipped=25126 total_obj=25,236 / 27,045 (93.3%)`**.
+  - Combined `p043` + `p044`: **`+225` new compiled AArch64 COFF game units**.
+- **Full-Link Measurement (`build/tmp_p042_proof.sh`, `lld-link-18 /demangle:no` + `60,272` `DAT_<va>`)**:
+  - **`WITH_DAT_BRIDGE_UNDEF_TOTAL = 58,380`** (down from `58,686`, `-306`).
+  - **`f4_code_FUN`: `1,337 -> 1,278 -> 1,219` (`-118` real game functions closed!)**.
+  - `mangled_cpp=56,140` (`-263`), `pe_data_DAT=15` (`-21`), `dllimport_imp=677`, `other_c_win32_crt=175`, `fo4_runtime_refs=154`.
+- **Next Step (`p045`)**: Attack `template<>` (`114x`), `inline undef FUN_*` (`104x`), `expected unqualified-id` (`51x`), `asm label after first use` (`42x`), and re-run `gen_data_aliases.py`.
 
 ---
 

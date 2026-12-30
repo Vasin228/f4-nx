@@ -352,7 +352,7 @@ def rewrite_scaleform_fwd_decls(text: str) -> str:
 MISSING_TMPL_SPEC_RE = re.compile(
     r"^(?!(?:template|return|typedef|using|friend|class|struct|enum)\b)"
     r"(?:([A-Za-z_][A-Za-z0-9_:*& \t]*?[ \t]+))?"
-    r"([A-Za-z_][A-Za-z0-9_]*)\s*(<[^;\n]+>\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*)$"
+    r"((?:[A-Za-z_][A-Za-z0-9_]*::)*[A-Za-z_][A-Za-z0-9_]*)\s*(<[^;\n]+>\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*)$"
 )
 
 
@@ -369,21 +369,39 @@ def rewrite_missing_template_spec(text: str) -> str:
         raw = line.rstrip("\r\n")
         m = MISSING_TMPL_SPEC_RE.match(raw)
         if m and "==" not in raw and "->" not in raw:
-            ret_part, cls_name, rest = m.group(1), m.group(2), m.group(3)
-            # For constructors/destructors (no return type), require `cls_name` in rest after `::`
-            if ret_part is None and not re.search(rf"::\s*~?{re.escape(cls_name)}\s*\(", rest):
-                out.append(line)
-                continue
+            ret_part, cls_qual, rest = m.group(1), m.group(2), m.group(3)
+            cls_name = cls_qual.rsplit("::", 1)[-1]
             # Members of an explicitly specialized class MUST NOT carry `template<>`
             if cls_name in explicit_classes:
                 out.append(line)
                 continue
+            # Check if the previous non-empty line is a split return type ending in `*` or `&`
+            prev_idx = -1
             prev_sig = ""
             for j in range(i - 1, max(-1, i - 4), -1):
                 s = lines[j].strip()
                 if s and not s.startswith("//"):
+                    prev_idx = j
                     prev_sig = s
                     break
+            is_split_ret = (
+                ret_part is None
+                and prev_idx >= 0
+                and (prev_sig.endswith("*") or prev_sig.endswith("&") or prev_sig.endswith(">"))
+                and not prev_sig.endswith(";")
+                and not prev_sig.endswith("{")
+                and not prev_sig.endswith("}")
+                and not prev_sig.startswith("template")
+            )
+            if is_split_ret:
+                if not out[prev_idx].lstrip().startswith("template"):
+                    out[prev_idx] = "template<> " + out[prev_idx]
+                out.append(line)
+                continue
+            # For constructors/destructors (no return type), require `cls_name` in rest after `::`
+            if ret_part is None and not re.search(rf"::\s*~?{re.escape(cls_name)}\s*\(", rest):
+                out.append(line)
+                continue
             if not prev_sig.startswith("template") and not prev_sig.endswith(","):
                 window = "".join(lines[i : min(len(lines), i + 4)])
                 if "{" in window and (";" not in window or window.find("{") < window.find(";")):
@@ -391,6 +409,26 @@ def rewrite_missing_template_spec(text: str) -> str:
                     continue
         out.append(line)
     return "".join(out)
+
+
+def rewrite_staging_win32_types(text: str) -> str:
+    """Align staging dllimport Win32 parameter spellings with LLP64 windows.h."""
+    if "TlsGetValue(" in text:
+        text = re.sub(r"\bTlsGetValue\s*\(\s*uint32_t\b", "TlsGetValue(unsigned long", text)
+    return text
+
+
+def rewrite_bstarray_const_alloc(text: str) -> str:
+    """Fix BSTArrayBase::AddUninitialized non-const IAllocatorFunctor& to match game's const spelling."""
+    old = "    uint32_t AddUninitialized(IAllocatorFunctor& allocator, uint32_t capacity, uint32_t itemSize);"
+    if old not in text:
+        return text
+    new = (
+        "#if !defined(BSTARRAY_SPECIAL_MEMBERS)\n"
+        "    uint32_t AddUninitialized(const IAllocatorFunctor& allocator, uint32_t capacity, uint32_t itemSize);\n"
+        "#endif"
+    )
+    return text.replace(old, new, 1)
 
 
 def prepare_file(
@@ -411,10 +449,13 @@ def prepare_file(
             text = rewrite_extern_c_f4_syms(text)
             text = rewrite_interlocked_decls(text)
             text = rewrite_namespace_placement_new(text)
+            text = rewrite_staging_win32_types(text)
     else:
         if not msvc_abi:
             text = normalize_long_and_ops(text)
         text = rewrite_m128_fields(text)
+        if src.name == "BSTArray.h":
+            text = rewrite_bstarray_const_alloc(text)
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(text, encoding="utf-8")
 
