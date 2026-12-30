@@ -1167,6 +1167,9 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_141b42ef0@@YAPEAUBucketTable_141b43db0@@XZ"] = _gb
     overrides["?FUN_141b42ef0@f4m_141b43190@@YAPEAPEAVEntry@BSStringPool@1@XZ"] = _gb
     overrides["?FUN_141b42ef0@f4m_141b432d0@@YAPEAPEAUStringEntry_141b432d0@1@XZ"] = _gb
+    # p085: GenerateCRC (FUN_141b106b0) + Main_InitStartCell (FUN_140d3f5c0) anon-ns overrides
+    overrides["?FUN_141b106b0@f4m_141b6f1e0@@YAIAEAIPEBD_K1I@Z"] = "?GenerateCRC@BSCRC32@f4m_141b106b0@@YAIAEAIPEBD_K1I@Z"
+    overrides["?FUN_140d3f5c0@f4m_140d360a0@@YA_NPEAPEAX@Z"] = "?Main_InitStartCell@fo4_anon_f4blk_140d30000_f_o2_mnipoint3_1@f4m_140d3f5c0@@YA_NAEAPEAVTESObjectCELL@2@@Z"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
