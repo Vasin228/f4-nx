@@ -294,8 +294,57 @@ def rewrite_interlocked_decls(text: str) -> str:
     )
 
 
+def _rename_placement_operator_calls(text: str) -> str:
+    """Rewrite explicit `operator new(a, b)` / `operator delete(a, b)` calls."""
+    toks = [(m.lastgroup, m.group(0), m.start(), m.end()) for m in TOK_RE.finditer(text)]
+    repls: list[tuple[int, int, str]] = []
+    i = 0
+    n = len(toks)
+    while i + 2 < n:
+        k, v, s, e = toks[i]
+        if k == "word" and v == "operator":
+            j = i + 1
+            while j < n and toks[j][0] == "ws":
+                j += 1
+            if j < n and toks[j][0] == "word" and toks[j][1] in ("new", "delete"):
+                kind = toks[j][1]
+                k2 = j + 1
+                while k2 < n and toks[k2][0] == "ws":
+                    k2 += 1
+                if k2 < n and toks[k2][0] == "punct" and toks[k2][1] == "(":
+                    depth = 0
+                    commas = 0
+                    m = k2
+                    while m < n:
+                        kk, vv = toks[m][0], toks[m][1]
+                        if kk == "punct" and vv == "(":
+                            depth += 1
+                        elif kk == "punct" and vv == ")":
+                            depth -= 1
+                            if depth == 0:
+                                break
+                        elif kk == "punct" and vv == "," and depth == 1:
+                            commas += 1
+                        m += 1
+                    if commas >= 1:
+                        name = "fo4_placement_new" if kind == "new" else "fo4_placement_delete"
+                        repls.append((s, toks[j][3], name))
+                        i = m + 1
+                        continue
+        i += 1
+    for s, e, name in reversed(repls):
+        text = text[:s] + name + text[e:]
+    return text
+
+
 def rewrite_namespace_placement_new(text: str) -> str:
-    """Comment out illegal operator new/delete declarations/definitions inside f4m_* namespaces."""
+    """Fix illegal operator new/delete declarations/definitions inside f4m_* namespaces.
+
+    Single-parameter declarations are decompiler artifacts and get commented out.
+    Placement overloads (2+ params, e.g. `operator new(size_t, MemoryManager&)`) are
+    renamed to `fo4_placement_new`/`fo4_placement_delete` together with their explicit
+    call sites, keeping allocation semantics while compiling under clang.
+    """
     if "operator new" not in text and "operator delete" not in text:
         return text
     lines = text.splitlines(keepends=True)
@@ -303,6 +352,7 @@ def rewrite_namespace_placement_new(text: str) -> str:
     ns_depth = 0
     skip_depth = 0
     in_skip = False
+    renamed = False
     for line in lines:
         stripped = re.sub(r"//.*", "", line)
         if in_skip:
@@ -312,29 +362,39 @@ def rewrite_namespace_placement_new(text: str) -> str:
                 in_skip = False
                 skip_depth = 0
             continue
-        if ns_depth > 0 and re.match(
-            r"^[ \t]*(?:inline\s+)?void\s*\*?\s*operator\s+(?:new|delete)\s*(?:\[\s*\])?\s*\(",
+        m_op = re.match(
+            r"^([ \t]*)(?:inline\s+)?void\s*\*?\s*operator\s+(new|delete)\s*(?:\[\s*\])?\s*\(([^)]*)\)",
             line,
-        ):
-            if ";" in stripped and "{" not in stripped:
+        )
+        if ns_depth > 0 and m_op:
+            if "," in m_op.group(3):
+                name = "fo4_placement_new" if m_op.group(2) == "new" else "fo4_placement_delete"
+                line = line.replace(f"operator {m_op.group(2)}", name, 1)
+                renamed = True
+                stripped = re.sub(r"//.*", "", line)
+            else:
+                if ";" in stripped and "{" not in stripped:
+                    out.append("// fo4-nx-op: " + line)
+                    continue
+                d = stripped.count("{") - stripped.count("}")
                 out.append("// fo4-nx-op: " + line)
+                if d > 0:
+                    in_skip = True
+                    skip_depth = d
+                elif "{" not in stripped:
+                    # Opening brace on next line
+                    in_skip = True
+                    skip_depth = 0
                 continue
-            d = stripped.count("{") - stripped.count("}")
-            out.append("// fo4-nx-op: " + line)
-            if d > 0:
-                in_skip = True
-                skip_depth = d
-            elif "{" not in stripped:
-                # Opening brace on next line
-                in_skip = True
-                skip_depth = 0
-            continue
         if re.match(r"^[ \t]*namespace\s+f4m_[0-9A-Fa-f]+\s*\{", stripped):
             ns_depth += 1
         elif ns_depth > 0:
             ns_depth = max(0, ns_depth + stripped.count("{") - stripped.count("}"))
         out.append(line)
-    return "".join(out)
+    result = "".join(out)
+    if renamed:
+        result = _rename_placement_operator_calls(result)
+    return result
 
 
 def rewrite_scaleform_fwd_decls(text: str) -> str:

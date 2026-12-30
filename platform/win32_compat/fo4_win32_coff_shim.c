@@ -94,6 +94,14 @@ void*    GetCurrentProcess(void) { return fo4_get_current_process(); }
 void*    GetCurrentThread(void) { return fo4_get_current_thread(); }
 void     GetSystemInfo(fo4_win32_sysinfo* si) { fo4_get_system_info(si); }
 uint32_t GetFileAttributesA(const char* p) { return fo4_get_file_attributes(p); }
+uint32_t GetPrivateProfileStringA(const char* app, const char* key, const char* def, char* out, uint32_t size, const char* file) {
+    uint32_t n = 0u;
+    (void)app; (void)key; (void)file;
+    if (!out || size == 0u) return 0u;
+    if (def) { while (def[n] && n + 1u < size) { out[n] = def[n]; ++n; } }
+    out[n] = 0;
+    return n;
+}
 int32_t  CreateDirectoryA(const char* p, void* sa) { (void)sa; return fo4_create_directory(p); }
 int32_t  DeleteFileA(const char* p) { return fo4_delete_file(p); }
 int32_t  CopyFileA(const char* s, const char* d, int32_t fail) { return fo4_copy_file(s, d, fail); }

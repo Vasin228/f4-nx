@@ -1205,6 +1205,10 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_1400f0000_5_o2.cpp.obj",
     "src_f4staging_f4blk_1401d0000_3_f4.cpp.obj",
     "src_f4staging_f4blk_1400f0000_7_f4.cpp.obj",
+    # p099: GameInit 126/129 -> 129/129 (3 remaining traps)
+    "src_f4staging_f4blk_141ce0000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142860000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_141b60000_7_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1314,6 +1318,10 @@ def build_aliases() -> tuple[int, int]:
     overrides["?InitGridCells@TES@f4m_140d3f5c0@@QEAAXAEBVNiPoint3@@_N@Z"] = "?InitGridCells@TES@f4m_1400f5600@@QEAAXAEBVNiPoint3@@_N@Z"
     overrides["?AttachAllLand3D@GridCellArray@f4m_140d3f5c0@@QEAAXXZ"] = "?AttachAllLand3D@GridCellArray@f4m_1401d3230@@QEAAXXZ"
     overrides["?LoadInterior@TES@f4m_140d3f5c0@@QEAAXPEAVTESObjectCELL@2@PEBVNiPoint3@@@Z"] = "?LoadInterior@TES@f4m_1400f7d50@@QEAAXPEAVTESObjectCELL@2@PEBVNiPoint3@@@Z"
+    # p099: final 3 GameInit traps -> real implementations
+    overrides["?RegisterBethesdaSceneObjectFactories@f4m_140d360a0@@YAXXZ"] = "?RegisterBethesdaSceneObjectFactories@f4m_141ce04b0@@YAXXZ"
+    overrides["?FUN_14286e580@f4m_140d360a0@@YAXXZ"] = "?FUN_14286e580@f4m_14286e580@@YAXXZ"
+    overrides["?FUN_141b670b0@f4m_140d360a0@@YAXXZ"] = "?FUN_141b670b0@f4m_141b670b0@@YAHXZ"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
