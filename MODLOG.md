@@ -82,6 +82,18 @@
 | Part 64 | `p064-coff-25494-and-dksh-dx11` | Verified | COFF rebuild with `std::_Wrap_alloc`: **`+4` new `.obj` (`25,490 -> 25,494 / 27,045 = 94.3%`)**, `_Wrap_alloc` gone from top-20; added real Fallout 4 `DKSH` (`VS 3642` + `PS 3647`) end-to-end test through `CreateVS/CreatePS/VSSetShader/PSSetShader/Present` in `test_rhi_descriptors.c` (host + COFF + `devkitA64` all PASS `-Wall -Wextra -Werror`) |
 | Part 65 | `p065-1021obj-boot-pe` | **Verified on HW (`p065b`)** | **BROKE 1,000+ REAL `.obj`s!** Added **500 more real game `.obj`s** (`tools/build_boot_pe.py`): **`1,021` real game `.obj`s** (`3,493,888` B = **`3.33 MiB`**, **`2.18 MiB`** live AArch64 MSVC `.text`, `rc=0 undef=0`, `DIR64=2,908`, **`166` IAT**); **`BOOT_DAT_LIVE: ok=2905/2940 (98.81%)`** (**`+2,034` live globals vs `p059`!**); `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`737,336` B, `SHA256=DA4F2679...CAEF`)** |
 | Part 65b | `p065b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[BOOT-DAT] ok=2905/2940`**, **`[PE-EXEC] OK dir64=2908 text_rel=1239 bound=166/166`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf=0/1 tex=0/1 rtv=0/1 srv=0/1 dsv=0/1 il=0/1 sh=0,0/2 samp=0/1`**, **`frames_presented=68/68`**! |
+| Part 66 | `p066-atexit-86traps` | Verified & Pushed | Added `src_f4global_f4g_142936bcc.cpp.obj` (`atexit`) + `DevNull::DevNull` override (`tools/build_boot_pe.py`): **`-87` code traps (`7,947 -> 7,860`)**, `BSResource::InitSDM` **`18` real / `2` traps** |
+| Part 67 | `p067-splitpath-140d3ee20-0trap` | Built & Deploying | Added bounds-checked `_splitpath_s` (`fo4_nx_compat.h`), compiled `f4blk_140110000_8_f4.cpp` (`AddDownloadedContentToFileList` / `FUN_1401189d0`): **`FUN_140d3ee20` IS NOW `real_calls=8 traps=0` (100% trap-free!)**; `fo4_boot_slice.dll` **`3,493,888` B** (`1,023` real objs, `2,905/2,940` live `DAT_<va>`, `166` IAT, `rc=0 undef=0`), `fo4-nx.nro` **`737,336` B** (`SHA256=8BE4DDDC...851F`) |
+
+---
+
+## `2026-12-30` — Part 67 (`p067-splitpath-140d3ee20-0trap`): **`FUN_140d3ee20` Hits `0` Traps (`8/8` Real Calls!)**
+
+- **Added `_splitpath_s`** to `platform/include/fo4_nx_compat.h` -> compiled `src_f4staging_f4blk_140110000_8_f4.cpp.obj` (`3,577` B, `AddDownloadedContentToFileList`).
+- **Verified inside `build/p032/fo4_boot_slice.dll` (`1,023` real objs, `3,493,888` B, `rc=0 undef=0`, `2,905/2,940` live `DAT_<va>`)**:
+  - **`FUN_140d3ee20`**: **`real_calls=8 traps=0`** (every branch targets real compiled AArch64 MSVC code!).
+  - **`BSResource::InitSDM`**: **`real_calls=18 traps=2`** (`atexit` + `DevNull::DevNull` both live!).
+- **`[BUILD PROOF]` `build_nro.sh` `exit 0`**: `build/switch_app/fo4-nx.nro` **`737,336` B**, `SHA256=8BE4DDDCABB24DCDBE968BBB2909555A1F68B7529D4580E16425E185358A851F`.
 
 ---
 

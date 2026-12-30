@@ -172,6 +172,51 @@ static inline int _stricmp(const char* a, const char* b) { return strcasecmp(a, 
 static inline int _strnicmp(const char* a, const char* b, size_t n) { return strncasecmp(a, b, n); }
 static inline int _strcmpi(const char* a, const char* b) { return strcasecmp(a, b); }
 static inline char* strtok_s(char* str, const char* delim, char** ctx) { return strtok_r(str, delim, ctx); }
+static inline int _splitpath_s(
+    const char* path,
+    char* drive, size_t drive_sz,
+    char* dir, size_t dir_sz,
+    char* fname, size_t fname_sz,
+    char* ext, size_t ext_sz) {
+    if (drive && drive_sz > 0) drive[0] = '\0';
+    if (dir && dir_sz > 0) dir[0] = '\0';
+    if (fname && fname_sz > 0) fname[0] = '\0';
+    if (ext && ext_sz > 0) ext[0] = '\0';
+    if (!path) return EINVAL;
+    const char* p = path;
+    if (p[0] && p[1] == ':') {
+        if (drive && drive_sz > 0) {
+            if (drive_sz < 3) return ERANGE;
+            drive[0] = p[0]; drive[1] = ':'; drive[2] = '\0';
+        }
+        p += 2;
+    }
+    const char* last_slash = NULL;
+    const char* last_dot = NULL;
+    for (const char* s = p; *s; ++s) {
+        if (*s == '/' || *s == '\\') { last_slash = s; last_dot = NULL; }
+        else if (*s == '.') { last_dot = s; }
+    }
+    const char* name_start = last_slash ? (last_slash + 1) : p;
+    if (dir && dir_sz > 0 && last_slash) {
+        size_t len = (size_t)(last_slash - p + 1);
+        if (len + 1 > dir_sz) return ERANGE;
+        memcpy(dir, p, len); dir[len] = '\0';
+    }
+    const char* ext_start = (last_dot && last_dot >= name_start) ? last_dot : (name_start + strlen(name_start));
+    if (fname && fname_sz > 0) {
+        size_t len = (size_t)(ext_start - name_start);
+        if (len + 1 > fname_sz) return ERANGE;
+        memcpy(fname, name_start, len); fname[len] = '\0';
+    }
+    if (ext && ext_sz > 0 && *ext_start) {
+        size_t len = strlen(ext_start);
+        if (len + 1 > ext_sz) return ERANGE;
+        memcpy(ext, ext_start, len + 1);
+    }
+    return 0;
+}
+
 uint64_t _strtoui64(const char* str, char** endptr, int base);
 int atexit(void (*func)(void));
 #if defined(__clang__)
