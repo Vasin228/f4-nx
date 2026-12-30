@@ -217,6 +217,19 @@ static inline int _splitpath_s(
     return 0;
 }
 
+static inline int _strlwr_s(char* str, size_t sz) {
+    if (!str || sz == 0) return EINVAL;
+    size_t i = 0;
+    for (; i < sz && str[i] != '\0'; ++i) {
+        if (str[i] >= 'A' && str[i] <= 'Z') str[i] = (char)(str[i] + ('a' - 'A'));
+    }
+    if (i == sz) { str[0] = '\0'; return EINVAL; }
+    return 0;
+}
+static inline void __stosq(uint64_t* dest, uint64_t data, size_t count) {
+    for (size_t i = 0; i < count; ++i) dest[i] = data;
+}
+
 uint64_t _strtoui64(const char* str, char** endptr, int base);
 int atexit(void (*func)(void));
 #if defined(__clang__)

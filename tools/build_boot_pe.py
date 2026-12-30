@@ -185,6 +185,9 @@ BOOT_OBJS = [
     "src_f4global_f4g_142936bcc.cpp.obj",
     # p067: AddDownloadedContentToFileList (FUN_1401189d0) — last trap in FUN_140d3ee20!
     "src_f4staging_f4blk_140110000_8_f4.cpp.obj",
+    # p070: BSSystemUtility::Init + FUN_14292ca40 callees
+    "src_f4staging_f4blk_142920000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_142920000_d_o2.cpp.obj",
     # p062: 144 more curated 0x140c*/0x140d*/0x140e*/0x141b*/0x141c*/0x141d* boot/core objs (127 -> 271 real game .obj!)
     "src_f4global_f4g_140d2d2d0.cpp.obj",
     "src_f4global_f4g_140d3e7d0.cpp.obj",

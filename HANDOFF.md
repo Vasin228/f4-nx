@@ -1,13 +1,14 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p069b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **Current tag**: `p070-bssystemutility-0trap` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **`p069b` 5 Live Fallout 4 Functions + `1,023`-Obj Boot PE — HW-VERIFIED ON SWITCH (`bringup.log`)**:
-  - COFF `fo4_crt_abi.c`: native `memcpy/memmove/memset/memcmp/strlen/strnlen/strcmp/strncmp/strchr/strrchr/strcpy/strncpy/strcat/strcasecmp/strncasecmp` (`code_traps` `7,861 -> 7,849`, `AddDLC` `12 -> 4`, `BSSystemUtility::Init` `8 -> 5`).
-  - `build/p032/fo4_boot_slice.dll`: **`1,023` real game `.obj`s**, **`3,495,424` B** (`rc=0 undef=0`, `DIR64=2,908`, `166` IAT, `15` exported key entries, **`2,905/2,940`** live `DAT_<va>`).
-  - Live Switch `bringup.log`: **`[BOOT-LIVE] fun_140d69990_ok=1 kill_arc2_ok=1`**, **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[BOOT-DAT] ok=2905/2940`**, **`[PE-EXEC] OK dir64=2908 text_rel=1239 bound=166/166`**, **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf=0/1 tex=0/1 rtv=0/1 srv=0/1 dsv=0/1 il=0/1 sh=0,0/2 samp=0/1`**, **`frames_presented=82/82`**.
-  - `build/switch_app/fo4-nx.nro`: **`737,336` B**, SHA-256 `5C4F53BFB2C7847958EE7801E4971618085EF70A74C493B32C865458D835E149`.
-- **Exact next step (`p070`)**: Resolve remaining 2 traps in `BSResource::InitSDM` (`MakeName`, `Unregister`) + remaining traps in `BSSystemUtility::Init` / `AddDLC` to unlock live `FUN_140d3ee20()` and `BSResource::InitSDM()` on Switch.
+- **`p070` `BSSystemUtility::Init` 0-Trap Milestone (`1,025`-Obj Boot PE)**:
+  - Added `_strlwr_s` + `__stosq` (`fo4_nx_compat.h`), compiled `f4blk_142920000_{b,d}_o2.cpp` (`RC=0` first try): **`BSSystemUtility::Init` (`13/13`) AND `FUN_14292ca40` (`2/2`) are now `0` traps!** `AddDLC` down to `3` traps (`18` real).
+  - `build/p032/fo4_boot_slice.dll`: **`1,025` real game `.obj`s**, **`3,512,320` B** (`rc=0 undef=0`, `DIR64=2,920`, `166` IAT, **`2,933/2,968` live `DAT_<va>`**, `code_traps=7,846`).
+  - `build/switch_app/fo4-nx.nro`: **`741,432` B**, SHA-256 `8CFD14F3195C56B220EC1C388D0EF6D2500E649094A81D391982289C2EFFB057`.
+- **Previous HW-Verified Baseline (`p069b`, live `bringup.log`)**:
+  - **`[BOOT-LIVE] fun_140d69990_ok=1 kill_arc2_ok=1`**, **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[BOOT-DAT] ok=2905/2940`**, **`bound=166/166`**, **`[DX11-LIVE] dev_rc=0 ...`**, **`frames_presented=82/82`**.
+- **Exact next step (`p071`)**: Wire **`FUN_140d3ee20()`** / **`BSSystemUtility::Init`** live check once the last `3` `TESFile` traps in `AddDLC` and `2` traps in `BSResource::InitSDM` are resolved (or test `p070` on Switch).
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.
