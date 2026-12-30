@@ -252,6 +252,12 @@ static inline int sscanf_s(const char* buf, const char* fmt, ...) {
     va_end(ap);
     return r;
 }
+static inline int fopen_s(FILE** pfile, const char* filename, const char* mode) {
+    if (!pfile) return EINVAL;
+    *pfile = fopen(filename, mode);
+    return *pfile ? 0 : ENOENT;
+}
+static inline int _isnan(double x) { return x != x; }
 
 uint64_t _strtoui64(const char* str, char** endptr, int base);
 size_t _msize(void* memblock);
@@ -340,6 +346,21 @@ static inline int _itow_s(int value, wchar_t* buffer, size_t size_in_words, int 
     }
     for (int i = 0; i <= n; ++i) buffer[i] = (wchar_t)(unsigned char)tmp[i];
     return 0;
+}
+#endif
+
+#ifndef _countof
+#define _countof(array) (sizeof(array) / sizeof((array)[0]))
+#endif
+
+#ifdef __cplusplus
+/* Bit-preserving cast used by the normalizer to replace simple-type
+ * reinterpret_cast<T>(expr) that clang rejects when casting away const. */
+template <class To, class From>
+static inline To fo4_reinterpret_cast(From f) {
+    To t = To();
+    __builtin_memcpy(&t, &f, sizeof(t) < sizeof(f) ? sizeof(t) : sizeof(f));
+    return t;
 }
 #endif
 

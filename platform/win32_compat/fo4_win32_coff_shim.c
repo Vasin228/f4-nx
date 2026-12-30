@@ -40,6 +40,14 @@ int32_t GetWindowRect(void* hwnd, void* rect) {
     if (rect) { int32_t* p = (int32_t*)rect; p[0] = 0; p[1] = 0; p[2] = 1280; p[3] = 720; }
     return 1;
 }
+uint16_t RtlCaptureStackBackTrace(uint32_t frames_to_skip, uint32_t frames_to_capture, void** back_trace, uint32_t* back_trace_hash) {
+    (void)frames_to_skip;
+    if (back_trace && frames_to_capture) {
+        for (uint32_t i = 0; i < frames_to_capture; ++i) back_trace[i] = 0;
+    }
+    if (back_trace_hash) *back_trace_hash = 0;
+    return 0;
+}
 
 /* Core timing, TLS, threads, sync, memory */
 void     Sleep(uint32_t ms) { fo4_sleep_ms(ms); }

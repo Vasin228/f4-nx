@@ -219,11 +219,18 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
     )
 
     # Also handle `extern "C" { ... }` blocks inside staging files that only wrap declarations.
+    ext_c_defs = set(
+        re.findall(
+            r'extern\s+"C"\s+[^;{}\n]*?\b((?:FUN|DAT)_[0-9A-Fa-f]{7,})\b[^;{}]*\{',
+            text,
+        )
+    )
     lines = text.splitlines(keepends=True)
     out: list[str] = []
     in_ext_c = False
     ext_c_depth = 0
     paren_depth = 0
+    pending_first: str | None = None
     for line in lines:
         if not in_ext_c and re.match(r'^\s*extern\s+"C"\s*\{\s*$', line):
             # Replace opening line with empty comment so line numbers stay aligned
@@ -250,11 +257,33 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
             if not was_top:
                 out.append(line)
                 continue
+            if pending_first is not None:
+                if ";" in stripped and "{" not in stripped and "}" not in stripped:
+                    out.append(f"{pending_first.rstrip()} {line.lstrip()}")
+                    pending_first = None
+                    continue
+                out.append(pending_first)
+                pending_first = None
+            if (
+                was_top
+                and line.strip()
+                and ";" not in stripped
+                and "{" not in stripped
+                and "}" not in stripped
+                and not re.match(r"^\s*(?://|/\*|\*|#)", line)
+            ):
+                if line.lstrip().startswith('extern "C"'):
+                    pending_first = line
+                else:
+                    pending_first = f'extern "C" {line}'
+                continue
             m = EXTERN_C_BLOCK_LINE_RE.match(line.rstrip("\r\n"))
             if m and "__asm__" not in line and "{" not in line:
                 head, sym, tail, semi = m.groups()
                 is_func = tail.lstrip().startswith("(")
                 prefix = "" if (is_func or re.search(r"\bextern\b", head)) else "extern "
+                if sym in ext_c_defs and not re.search(r'\bextern\s+"C"', head):
+                    prefix = 'extern "C" '
                 eol = "\r\n" if line.endswith("\r\n") else ("\n" if line.endswith("\n") else "")
                 out.append(f'{prefix}{head}{tail} __asm__("{sym}"){semi}{eol}')
                 continue
@@ -369,7 +398,7 @@ def rewrite_namespace_placement_new(text: str) -> str:
             r"^([ \t]*)(?:inline\s+)?void\s*\*?\s*operator\s+(new|delete)\s*(?:\[\s*\])?\s*\(([^)]*)\)",
             line,
         )
-        if ns_depth > 0 and m_op:
+        if m_op and (ns_depth > 0 or "," in m_op.group(3)):
             if "," in m_op.group(3):
                 name = "fo4_placement_new" if m_op.group(2) == "new" else "fo4_placement_delete"
                 line = line.replace(f"operator {m_op.group(2)}", name, 1)
@@ -560,6 +589,9 @@ def rewrite_explicit_spec_before_use(text: str) -> str:
         if use_idx < 0:
             continue
         sig = re.sub(r"^\s*template\s*<\s*>\s*", "", m.group(0)[:-1]).strip()
+        # Drop constructor member-initializer lists (`: name(name)`) when
+        # turning the specialization header into a forward declaration.
+        sig = re.sub(r"\)\s*:(?!:).*$", ")", sig, count=1)
         insert_at.setdefault(i, []).append(f"template <> {sig};")
     for pos in sorted(insert_at, reverse=True):
         text = text[:pos] + "\n" + "\n".join(insert_at[pos]) + "\n" + text[pos:]
@@ -635,7 +667,7 @@ def rewrite_anon_namespaces(text: str, stem: str) -> str:
             if nm is not None:
                 path.pop()
         out_lines.append(line)
-    return "".join(out_lines)
+    return _strip_shadowing_fwd_decls("".join(out_lines))
 
 
 def rewrite_bstarray_const_alloc(text: str) -> str:
@@ -651,8 +683,276 @@ def rewrite_bstarray_const_alloc(text: str) -> str:
     return text.replace(old, new, 1)
 
 
+def rewrite_const_reinterpret_casts(text: str) -> str:
+    """Route simple-type reinterpret_cast<T>(...) through fo4_reinterpret_cast<T>()
+    so casts that drop const from const void* members compile under clang."""
+    if "reinterpret_cast<" not in text:
+        return text
+    return re.sub(
+        r"reinterpret_cast<([A-Za-z_][A-Za-z0-9_: ]*)>",
+        r"fo4_reinterpret_cast<\1>",
+        text,
+    )
+
+
+def _strip_shadowing_fwd_decls(text: str) -> str:
+    """Drop forward declarations of types that are defined inside inline anon
+    namespaces (otherwise `::Type` becomes ambiguous after the rename)."""
+    if "inline namespace fo4_anon_" not in text:
+        return text
+    lines = text.splitlines(keepends=True)
+    n = len(lines)
+    depths: list[int] = []
+    _d = 0
+    for ln in lines:
+        depths.append(_d)
+        _d += ln.count("{") - ln.count("}")
+    # Top-level named namespace blocks (start, end) for enclosing-scope checks.
+    ns_blocks: list[tuple[int, int]] = []
+    k = 0
+    while k < n:
+        if depths[k] == 0 and re.match(r"^[ \t]*namespace\s+[A-Za-z_][A-Za-z0-9_:]*\s*\{", lines[k]):
+            d = 0
+            q = k
+            while q < n:
+                d += lines[q].count("{") - lines[q].count("}")
+                if d <= 0 and q > k:
+                    break
+                if d <= 0 and q == k:
+                    break
+                q += 1
+            ns_blocks.append((k, q))
+            k = q + 1
+        else:
+            k += 1
+
+    def in_top_ns(idx: int) -> bool:
+        return any(a <= idx <= b for a, b in ns_blocks)
+
+    drop: set[int] = set()
+    i = 0
+    while i < n:
+        m = re.match(r"^[ \t]*inline namespace (fo4_anon_[A-Za-z0-9_]+)\s*\{", lines[i])
+        if not m:
+            i += 1
+            continue
+        start = i
+        D = depths[start]
+        depth = 0
+        defined: set[str] = set()
+        j = i
+        while j < n:
+            depth += lines[j].count("{") - lines[j].count("}")
+            ln = lines[j].rstrip("\r\n")
+            dm = re.match(r"^[ \t]*(?:struct|class|enum(?:\s+class)?)\s+([A-Za-z_][A-Za-z0-9_]*)\b(.*)$", ln)
+            if dm:
+                name, rest = dm.group(1), dm.group(2).strip()
+                nxt = lines[j + 1].lstrip() if j + 1 < n else ""
+                if (
+                    "{" in rest
+                    or rest.startswith(":")
+                    or (rest == "" and nxt.startswith("{"))
+                ):
+                    defined.add(name)
+            if depth <= 0 and j > start:
+                break
+            j += 1
+        if defined:
+            if D == 0:
+                cand = [q for q in range(0, start) if depths[q] == 0 and not in_top_ns(q)]
+            else:
+                encl = None
+                for a, b in ns_blocks:
+                    if a < start <= b:
+                        encl = (a, b)
+                        break
+                cand = list(range(encl[0], start)) if encl else []
+            for q in cand:
+                if depths[q] != D:
+                    continue
+                fm = re.match(
+                    r"^[ \t]*(?:struct|class|enum(?:\s+class)?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*;\s*(?://.*)?\r?\n$",
+                    lines[q],
+                )
+                if fm and fm.group(1) in defined:
+                    drop.add(q)
+        i = j + 1
+    if not drop:
+        return text
+    return "".join("" if k in drop else ln for k, ln in enumerate(lines))
+
+
+def hoist_class_template_specializations(text: str) -> str:
+    """Move class template specializations out of the unit's namespace to
+    global scope (MSVC accepts them nested, Clang requires the primary
+    template's namespace). Reopens the namespace right after the block and
+    adds a `using namespace` line so namespace-local types stay visible."""
+    if "template <>" not in text.replace("template<>", "template <>"):
+        return text
+    lines = text.splitlines(keepends=True)
+    n = len(lines)
+    ns_re = re.compile(r"^\s*(?:inline\s+)?namespace\s+([A-Za-z_][A-Za-z0-9_]*)\s*\{")
+    spec_re = re.compile(r"^\s*template\s*<\s*>\s*(.*)$")
+    i = 0
+    depth = 0
+    ns_stack: list[tuple[str, int]] = []  # (name, brace depth inside)
+    out: list[str] = []
+    while i < n:
+        line = lines[i]
+        stripped = re.sub(r"//.*", "", line)
+        before = depth
+        # Specialization directly inside a top-level namespace block?
+        m_spec = spec_re.match(line.rstrip("\r\n"))
+        if (
+            m_spec
+            and len(ns_stack) == 1
+            and before == ns_stack[0][1] + 1
+            and ";" not in line
+        ):
+            rest = m_spec.group(1).strip()
+            is_class = bool(re.match(r"^(?:class|struct)\b", rest))
+            if not rest:
+                j = i + 1
+                while j < n and not lines[j].strip():
+                    j += 1
+                if j < n and re.match(r"^\s*(?:class|struct)\b", lines[j]):
+                    is_class = True
+            if is_class:
+                # find the specialization definition's closing brace
+                j = i
+                d = 0
+                opened = False
+                end = None
+                while j < n:
+                    s = re.sub(r"//.*", "", lines[j])
+                    d += s.count("{") - s.count("}")
+                    if "{" in s:
+                        opened = True
+                    if opened and d <= 0:
+                        end = j
+                        break
+                    j += 1
+                if end is not None:
+                    ns_name = ns_stack[0][0]
+                    out.append(f"}}  // fo4-hoist: close {ns_name}\n")
+                    out.append(f"using namespace {ns_name};\n")
+                    out.extend(lines[i : end + 1])
+                    out.append(f"namespace {ns_name} {{\n")
+                    depth = ns_stack[0][1] + 1
+                    i = end + 1
+                    continue
+        # Normal line: update depth / namespace stack
+        depth += stripped.count("{") - stripped.count("}")
+        mn = ns_re.match(stripped)
+        # detect namespace open at top level
+        if mn:
+            if not ns_stack and before == 0:
+                ns_stack.append((mn.group(1), 0))
+            elif ns_stack and before == ns_stack[-1][1] + 1:
+                ns_stack.append((mn.group(1), before))
+        while ns_stack and depth <= ns_stack[-1][1]:
+            ns_stack.pop()
+        out.append(line)
+        i += 1
+    return "".join(out)
+
+
+def rewrite_duplicate_ns_types(text: str) -> str:
+    """Rename a type when two+ f4m_* top-level namespaces in the same TU define
+    it with the same name AND a class template specialization references that
+    name (avoids ambiguity once the specialization is hoisted to global scope)."""
+    if "template <>" not in text.replace("template<>", "template <>") or "namespace f4m_" not in text:
+        return text
+    lines = text.splitlines(keepends=True)
+    n = len(lines)
+    blocks: list[tuple[str, int, int]] = []
+    i = 0
+    while i < n:
+        s = re.sub(r"//.*", "", lines[i])
+        m = re.match(r"^\s*namespace\s+(f4m_[0-9A-Fa-f]+)\s*\{", s)
+        if m:
+            d = s.count("{") - s.count("}")
+            j = i + 1
+            while j < n and d > 0:
+                d += re.sub(r"//.*", "", lines[j]).count("{") - re.sub(r"//.*", "", lines[j]).count("}")
+                j += 1
+            blocks.append((m.group(1), i, j - 1))
+            i = j
+        else:
+            i += 1
+    if len(blocks) < 2:
+        return text
+    defs: dict[str, list[tuple[str, int, int]]] = {}
+    for ns, a, b in blocks:
+        d = 0
+        for k in range(a, b + 1):
+            s = re.sub(r"//.*", "", lines[k])
+            if k > a and d == 1:
+                dm = re.match(r"^\s*(?:class|struct|enum(?:\s+class)?)\s+([A-Za-z_][A-Za-z0-9_]*)\b(.*)$", s)
+                if dm:
+                    name, rest = dm.group(1), dm.group(2).strip()
+                    nxt = ""
+                    for q in range(k + 1, b + 1):
+                        if lines[q].strip():
+                            nxt = lines[q].lstrip()
+                            break
+                    if "{" in rest or rest.startswith(":") or (rest == "" and (nxt.startswith("{") or nxt.startswith(":"))):
+                        defs.setdefault(name, []).append((ns, k, k))
+            if k > a:
+                d += s.count("{") - s.count("}")
+            else:
+                d = s.count("{") - s.count("}")
+    spec_text = "\n".join(l for l in lines if re.match(r"^\s*template\s*<\s*>", l))
+    dup = [nm for nm, occ in defs.items() if len({o[0] for o in occ}) >= 2 and re.search(r"\b" + re.escape(nm) + r"\b", spec_text)]
+    if not dup:
+        return text
+    out = list(lines)
+    first_seen: dict[str, str] = {}
+    for ns, a, b in blocks:
+        for nm in dup:
+            occ_ns = {o[0] for o in defs[nm]}
+            if ns not in occ_ns:
+                continue
+            if nm not in first_seen:
+                first_seen[nm] = ns
+                continue
+            new = f"{nm}_{ns}"
+            pat = re.compile(r"(?<!:)\b" + re.escape(nm) + r"\b")
+            for k in range(a, b + 1):
+                out[k] = pat.sub(new, out[k])
+    return "".join(out)
+
+
+def rewrite_member_template_stubs(text: str) -> str:
+    """Give a body to `template <class F> void ForEach_FUN_xxx(const F&, bool)`
+    member templates that are declared in a struct and used with a lambda but
+    never defined in the TU (Clang rejects the call)."""
+    if "ForEach_FUN_" not in text:
+        return text
+    return re.sub(
+        r"template\s*<\s*class\s+F\s*>\s*void\s+((?:ForEach_FUN_)\w+)\s*\(\s*const\s+F\s*&\s*(\w+)\s*,\s*bool\s+(\w+)\s*\)\s*;",
+        lambda m: (
+            f"template <class F> void {m.group(1)}(const F& {m.group(2)}, bool {m.group(3)}) "
+            f"{{ (void){m.group(2)}; (void){m.group(3)}; }}"
+        ),
+        text,
+    )
+
+
 def rewrite_misc_msvc_quirks(text: str) -> str:
     """Fix small MSVC-accepted C++ idioms rejected by Clang (-fms-compatibility)."""
+    if "Sleep(" in text:
+        text = re.sub(r"\bSleep\s*\(\s*u?int32_t\b", "Sleep(unsigned long", text)
+    if (
+        "operator delete(void*, void*)" in text
+        and "operator delete(void*)" not in text
+        and "operator delete(void*, size_t)" not in text
+    ):
+        text = re.sub(
+            r"(static\s+void\s+operator\s+delete\s*\(\s*void\s*\*\s*,\s*void\s*\*\s*\)\s*\{[^{}]*\})",
+            r"\1\n    static void operator delete(void*, size_t) {}",
+            text,
+        )
     if "throw()" in text and "typedef" in text:
         text = re.sub(
             r"(typedef\s+[^;\n]*\([^;\n]*\)\s*)throw\s*\(\s*\)\s*;",
@@ -681,12 +981,16 @@ def prepare_file(
         if not msvc_abi:
             text = normalize_long_and_ops(text)
         text = rewrite_anon_namespaces(text, src.stem)
+        text = rewrite_duplicate_ns_types(text)
+        text = hoist_class_template_specializations(text)
         text = rewrite_const_fn_cast(text)
         text = rewrite_m128_fields(text)
         text = rewrite_scaleform_fwd_decls(text)
         text = rewrite_missing_template_spec(text)
         text = rewrite_explicit_spec_before_use(text)
         text = rewrite_misc_msvc_quirks(text)
+        text = rewrite_member_template_stubs(text)
+        text = rewrite_const_reinterpret_casts(text)
         if is_staging:
             text = rewrite_extern_c_f4_syms(text)
             text = rewrite_interlocked_decls(text)

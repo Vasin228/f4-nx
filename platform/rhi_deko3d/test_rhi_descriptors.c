@@ -355,7 +355,13 @@ static void test_dx11_shim(void) {
         f_clear_state(context);
         f_flush(context);
         uint64_t qdata = 123u;
-        assert(f_get_data(context, NULL, &qdata, 8u, 1u) == FO4_DX11_S_OK && qdata == 0u);
+        assert(f_get_data(context, NULL, &qdata, 8u, 1u) == FO4_DX11_S_OK && (uint32_t)qdata == 1u);
+        typedef void (FO4_DX11_API *fn_begin_end_t)(void*, void*);
+        fn_begin_end_t f_begin = NULL, f_end = NULL;
+        assert(get_vtable_slot(context, 27u, &f_begin, sizeof(f_begin)) == 0);
+        assert(get_vtable_slot(context, 28u, &f_end, sizeof(f_end)) == 0);
+        f_begin(context, NULL);
+        f_end(context, NULL);
         assert(f_present(swapchain, 1u, 0u) == FO4_DX11_S_OK);
 
         fo4_dx11_stats ds;
