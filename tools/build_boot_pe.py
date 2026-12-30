@@ -1121,6 +1121,36 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_1401c0000_0_f4.cpp.obj",
     "src_f4staging_f4blk_1401c0000_2_o2.cpp.obj",
     "src_f4staging_f4blk_1401c0000_6_f4_mbsuntypedpointerhandle.cpp.obj",
+    # p086 (Stages 6-9 batch): 29 real cached .obj files (SpecifyMemoryLayout + GameInit + MainLoop)
+    "src_f4global_f4g_1409fd0c0.cpp.obj",
+    "src_f4global_f4g_140d0c160.cpp.obj",
+    "src_f4global_f4g_142860640.cpp.obj",
+    "src_f4staging_f4blk_1401d0000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_1401e0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_140260000_7_f4.cpp.obj",
+    "src_f4staging_f4blk_140570000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_140610000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_140630000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_140630000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_140630000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140630000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_140660000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140670000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_1406b0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_b_f4.cpp.obj",
+    "src_f4staging_f4blk_140820000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1409c0000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140b00000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140bc0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_140f00000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_140f80000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140fc0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_140fd0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_141250000_b_f4_mbsscraparray-bstarrayheap-bstarray.cpp.obj",
+    "src_f4staging_f4blk_1414a0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142570000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142860000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_142890000_c_f4.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1170,6 +1200,8 @@ def build_aliases() -> tuple[int, int]:
     # p085: GenerateCRC (FUN_141b106b0) + Main_InitStartCell (FUN_140d3f5c0) anon-ns overrides
     overrides["?FUN_141b106b0@f4m_141b6f1e0@@YAIAEAIPEBD_K1I@Z"] = "?GenerateCRC@BSCRC32@f4m_141b106b0@@YAIAEAIPEBD_K1I@Z"
     overrides["?FUN_140d3f5c0@f4m_140d360a0@@YA_NPEAPEAX@Z"] = "?Main_InitStartCell@fo4_anon_f4blk_140d30000_f_o2_mnipoint3_1@f4m_140d3f5c0@@YA_NAEAPEAVTESObjectCELL@2@@Z"
+    # p086: MemoryManager::SpecifyMemoryLayout -> real f4g_140d0c160
+    overrides["?SpecifyMemoryLayout@MemoryManager@f4m_141b0ee10@@IEAAXXZ"] = "?FUN_140d0c160@@YAXPEAUHeapManager@@@Z"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
