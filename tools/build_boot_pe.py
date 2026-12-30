@@ -1182,6 +1182,8 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_142530000_0_o2.cpp.obj",
     "src_f4staging_f4blk_142530000_1_o2.cpp.obj",
     "src_f4staging_f4blk_142530000_2_o2.cpp.obj",
+    # p095: DynamicNavmesh ctor + Main_RegisterResourceArchives override -> Main_InitGameData 23/25 (92%!)
+    "src_f4global_f4g_1424d6990.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1263,6 +1265,9 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_142860570@f4m_140d360a0@@YAX_N@Z"] = "?FUN_142860570@f4m_142860570@@YAXD@Z"
     overrides["?FUN_142485670@f4m_140d360a0@@YAXPEAURenderer_FUN@1@@Z"] = "FUN_142485670"
     overrides["?FUN_140d3e910@f4m_140d3eff0@@YAXXZ"] = "?Main_PostInitTES@fo4_anon_f4blk_140d30000_e_o2_0@f4m_140d3e910@@YAXXZ"
+    # p095: Main_RegisterResourceArchives + DynamicNavmesh
+    overrides["?FUN_140d3f290@f4m_140d3eff0@@YAXXZ"] = "?Main_RegisterResourceArchives@fo4_anon_f4blk_140d30000_f_f4_0@f4m_140d3f290@@YAXXZ"
+    overrides["?FUN_1424d6990@f4m_140d3eff0@@YA_J_J@Z"] = "??0DynamicNavmesh@@QEAA@XZ"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
