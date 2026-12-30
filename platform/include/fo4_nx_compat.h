@@ -231,6 +231,7 @@ static inline void __stosq(uint64_t* dest, uint64_t data, size_t count) {
 }
 
 uint64_t _strtoui64(const char* str, char** endptr, int base);
+size_t _msize(void* memblock);
 int atexit(void (*func)(void));
 #if defined(__clang__)
 static inline void __nop(void) { __asm__ volatile("nop"); }

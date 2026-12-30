@@ -190,6 +190,9 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_142920000_d_o2.cpp.obj",
     # p075: _onexit (FUN_142936b1c) for atexit under FUN_140d3ee20
     "src_f4staging_f4blk_142930000_6_o2.cpp.obj",
+    # p076: remaining depth-4 callees under FUN_140d3ee20 (FUN_140172f50, AutoScrapBuffer)
+    "src_f4staging_f4blk_140170000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_141b00000_e_o2.cpp.obj",
     # p062: 144 more curated 0x140c*/0x140d*/0x140e*/0x141b*/0x141c*/0x141d* boot/core objs (127 -> 271 real game .obj!)
     "src_f4global_f4g_140d2d2d0.cpp.obj",
     "src_f4global_f4g_140d3e7d0.cpp.obj",

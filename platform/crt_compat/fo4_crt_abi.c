@@ -138,6 +138,18 @@ char* strcat(char* dst, const char* src) {
 }
 int strcasecmp(const char* a, const char* b) { return fo4_stricmp(a, b); }
 int strncasecmp(const char* a, const char* b, size_t n) { return fo4_strnicmp(a, b, n); }
+/* Self-contained fixed-capacity __dllonexit table for the COFF boot slice. */
+#define FO4_MAX_ONEXIT 256u
+typedef int (*fo4_onexit_fn)(void);
+static fo4_onexit_fn g_fo4_onexit_tbl[FO4_MAX_ONEXIT];
+static size_t g_fo4_onexit_count = 0u;
+fo4_onexit_fn __dllonexit(fo4_onexit_fn func, fo4_onexit_fn** pbegin, fo4_onexit_fn** pend) {
+    if (!func || g_fo4_onexit_count >= FO4_MAX_ONEXIT) return NULL;
+    g_fo4_onexit_tbl[g_fo4_onexit_count++] = func;
+    if (pbegin) *pbegin = g_fo4_onexit_tbl;
+    if (pend) *pend = g_fo4_onexit_tbl + g_fo4_onexit_count;
+    return func;
+}
 /* Minimal self-contained MSVC-ARM64 variadic formatter (avoids crossing the
  * Windows ARM64 flat-char* va_list <-> GCC AAPCS64 struct va_list boundary). */
 static int fo4_coff_format(char* buf, size_t buf_sz, const char* fmt, va_list ap) {
