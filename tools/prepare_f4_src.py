@@ -357,7 +357,7 @@ def rewrite_scaleform_fwd_decls(text: str) -> str:
 
 
 MISSING_TMPL_SPEC_RE = re.compile(
-    r"^(?!(?:template|return|typedef|using|friend|class|struct|enum)\b)"
+    r"^([ \t]*)(?!(?:template|return|typedef|using|friend|class|struct|enum)\b)"
     r"(?:([A-Za-z_][A-Za-z0-9_:*& \t]*?[ \t]+))?"
     r"((?:[A-Za-z_][A-Za-z0-9_]*::)*[A-Za-z_][A-Za-z0-9_]*)\s*(<[^;\n]+>\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*)$"
 )
@@ -393,7 +393,7 @@ def rewrite_missing_template_spec(text: str) -> str:
         raw = line.rstrip("\r\n")
         m = MISSING_TMPL_SPEC_RE.match(raw)
         if m and "==" not in raw and "->" not in raw:
-            ret_part, cls_qual, rest = m.group(1), m.group(2), m.group(3)
+            lead, ret_part, cls_qual, rest = m.group(1), m.group(2), m.group(3), m.group(4)
             cls_name = cls_qual.rsplit("::", 1)[-1]
             # Members of an explicitly specialized class MUST NOT carry `template<>`
             if cls_name in explicit_classes:
@@ -429,7 +429,7 @@ def rewrite_missing_template_spec(text: str) -> str:
             if not prev_sig.startswith("template") and not prev_sig.endswith(","):
                 window = "".join(lines[i : min(len(lines), i + 4)])
                 if "{" in window and (";" not in window or window.find("{") < window.find(";")):
-                    out.append("template<> " + line)
+                    out.append(f"{lead}template<> " + line.lstrip(" \t"))
                     continue
         if alias_def_re is not None and "==" not in raw and "->" not in raw:
             am = alias_def_re.match(raw)

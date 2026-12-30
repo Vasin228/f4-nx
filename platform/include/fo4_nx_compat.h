@@ -273,6 +273,8 @@ union _Align_type {
 };
 template <class _Alloc>
 struct _Wrap_alloc : _Alloc {};
+struct _Nonscalar_ptr_iterator_tag {};
+struct _Scalar_ptr_iterator_tag {};
 struct _Container_base0 {
     void _Orphan_all() noexcept {}
     void _Swap_all(_Container_base0&) noexcept {}
