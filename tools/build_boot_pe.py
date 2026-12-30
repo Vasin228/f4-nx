@@ -1110,6 +1110,7 @@ def build_aliases() -> tuple[int, int]:
                 overrides[lhs] = rhs
     overrides["?FormatTextBuffer@f4m_140d3ec60@@YAHPEAD_KPEBDZZ"] = "sprintf_s"
     overrides["?FUN_141b80270@@YAPEAXPEAX@Z"] = "??0DevNull@fo4_anon_f4blk_141b80000_0_o2_1@BSResource@f4m_141b80270@@QEAA@XZ"
+    overrides["FUN_140d10100"] = "?RegisterName@Manager@fo4_anon_f4blk_140d10000_0_o2_0@AppResourceCaching@f4m_140d10100@@QEAAXPEBD@Z"
 
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []

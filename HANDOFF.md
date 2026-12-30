@@ -1,6 +1,7 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p070b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **Current tag**: `p071-registername-0trap` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **`p071` (`FUN_140d0cc80` 0-trap)**: `prepare_f4_src.py` `rewrite_anon_namespaces` now keys anonymous namespaces by enclosing scope (same scope -> same `fo4_anon_<stem>_N`) and collapses Allman `namespace\n{`; recompiled `src_f4staging_f4blk_140d10000_0_o2.cpp.obj` (emits real `Manager::RegisterName`), override `FUN_140d10100` -> `?RegisterName@Manager@fo4_anon_f4blk_140d10000_0_o2_0@AppResourceCaching@f4m_140d10100@@QEAAXPEBD@Z`. `FUN_140d0cc80`: **`real=2 traps=0`**. `fo4_boot_slice.dll` `3,513,856` B (`SHA256=603EC3183CEFB3F90990FACA04CAC68F2C07925C8A4B0C7B5651E8A1972243A5`), `fo4-nx.nro` `741,432` B (`SHA256=CE2F9EBAF3D06DDFA953980BBC6B49E4000A88DF7FA4E094337EED8AEB3976C5`). Next: `p072` AddDLC 3 `TESFile` traps (`??0TESFile@f4m_1401189d0`, `?CloseTES@TESFile@f4m_1401189d0`).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
 - **`p070b` `BSSystemUtility::Init` 0-Trap + `1,025`-Obj Boot PE — HW-VERIFIED ON SWITCH (`bringup.log`)**:
   - Added `_strlwr_s` + `__stosq` (`fo4_nx_compat.h`), compiled `f4blk_142920000_{b,d}_o2.cpp` (`RC=0`): **`BSSystemUtility::Init` (`13/13`) AND `FUN_14292ca40` (`2/2`) are `0` traps!** `AddDLC` down to `3` traps (`18` real).

@@ -480,16 +480,45 @@ def rewrite_anon_namespaces(text: str, stem: str) -> str:
     """
     if "namespace" not in text:
         return text
+    # Collapse Allman-style `namespace [Name]\n{` braces so the line scanner sees them.
+    text = re.sub(r"(?m)^([ \t]*)namespace([ \t]*)\r?\n[ \t]*\{", r"\1namespace {", text)
+    text = re.sub(r"(?m)^([ \t]*)namespace[ \t]+([A-Za-z_][A-Za-z0-9_:]*)[ \t]*\r?\n[ \t]*\{", r"\1namespace \2 {", text)
     safe = re.sub(r"[^A-Za-z0-9_]", "_", stem)
     idx = 0
+    # C++ merges all anonymous namespaces opened in the same enclosing scope;
+    # map each enclosing-scope path to one inline namespace name.
+    scope_to_name: dict[tuple[str, ...], str] = {}
+    ns_re = re.compile(r"^[ \t]*namespace\s+([A-Za-z_][A-Za-z0-9_:]*)\s*\{")
+    anon_re = re.compile(r"^([ \t]*)namespace\s*(\{\s*(?://.*)?)$")
+    out_lines: list[str] = []
+    ns_stack: list[tuple[int, str]] = []  # (brace depth inside ns, name)
+    path: list[str] = []
+    depth = 0
 
-    def _repl(m: re.Match[str]) -> str:
-        nonlocal idx
-        name = f"fo4_anon_{safe}_{idx}"
-        idx += 1
-        return f"{m.group(1)}inline namespace {name}{m.group(2)}"
-
-    return re.sub(r"^([ \t]*)namespace\s*(\{\s*(?://.*)?)$", _repl, text, flags=re.MULTILINE)
+    for line in text.splitlines(keepends=True):
+        m_anon = anon_re.match(line.rstrip("\r\n"))
+        m_ns = ns_re.match(line)
+        if m_anon:
+            key = tuple(path)
+            name = scope_to_name.get(key)
+            if name is None:
+                name = f"fo4_anon_{safe}_{idx}"
+                idx += 1
+                scope_to_name[key] = name
+            eol = line[len(line.rstrip("\r\n")):]
+            line = f"{m_anon.group(1)}inline namespace {name}{m_anon.group(2)}{eol}"
+        depth += line.count("{") - line.count("}")
+        if m_anon:
+            ns_stack.append((depth, None))  # inline namespace is transparent for scope path
+        elif m_ns:
+            ns_stack.append((depth, m_ns.group(1)))
+            path.append(m_ns.group(1))
+        while ns_stack and depth < ns_stack[-1][0]:
+            _, nm = ns_stack.pop()
+            if nm is not None:
+                path.pop()
+        out_lines.append(line)
+    return "".join(out_lines)
 
 
 def rewrite_bstarray_const_alloc(text: str) -> str:
