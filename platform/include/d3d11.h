@@ -11,6 +11,8 @@
 #ifndef FO4_NX_D3D11_H
 #define FO4_NX_D3D11_H
 
+typedef unsigned char UINT8;
+
 #ifdef __cplusplus
 struct IUnknown;
 struct ID3D11DeviceChild;
@@ -43,7 +45,18 @@ struct ID3D11Device {
     virtual ULONG AddRef() = 0;
     virtual ULONG Release() = 0;
 };
-struct ID3D11DeviceContext;
+struct ID3D11DeviceContext {
+    virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;
+    virtual ULONG AddRef() = 0;
+    virtual ULONG Release() = 0;
+    virtual void DrawIndexed(UINT indexCount, UINT startIndex, INT baseVertex) = 0;
+    virtual void Draw(UINT vertexCount, UINT startVertex) = 0;
+    virtual void IASetVertexBuffers(UINT startSlot, UINT numBuffers, ID3D11Buffer* const* ppVertexBuffers, const UINT* pStrides, const UINT* pOffsets) = 0;
+    virtual void IASetIndexBuffer(ID3D11Buffer* pIndexBuffer, DXGI_FORMAT format, UINT offset) = 0;
+    virtual void ClearRenderTargetView(ID3D11RenderTargetView* pRTV, const FLOAT colorRGBA[4]) = 0;
+    virtual void ClearDepthStencilView(ID3D11DepthStencilView* pDSV, UINT clearFlags, FLOAT depth, UINT8 stencil) = 0;
+    virtual void ClearState() = 0;
+};
 struct ID3D10Blob;
 typedef ID3D10Blob ID3DBlob;
 #else
@@ -131,12 +144,20 @@ typedef enum D3D11_CPU_ACCESS_FLAG {
 } D3D11_CPU_ACCESS_FLAG;
 
 typedef enum D3D_PRIMITIVE_TOPOLOGY {
-    D3D_PRIMITIVE_TOPOLOGY_UNDEFINED     = 0,
-    D3D_PRIMITIVE_TOPOLOGY_POINTLIST     = 1,
-    D3D_PRIMITIVE_TOPOLOGY_LINELIST      = 2,
-    D3D_PRIMITIVE_TOPOLOGY_LINESTRIP     = 3,
-    D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST  = 4,
-    D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP = 5
+    D3D_PRIMITIVE_TOPOLOGY_UNDEFINED                  = 0,
+    D3D_PRIMITIVE_TOPOLOGY_POINTLIST                  = 1,
+    D3D_PRIMITIVE_TOPOLOGY_LINELIST                   = 2,
+    D3D_PRIMITIVE_TOPOLOGY_LINESTRIP                  = 3,
+    D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST               = 4,
+    D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP              = 5,
+    D3D_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST  = 35,
+    D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED                = 0,
+    D3D11_PRIMITIVE_TOPOLOGY_POINTLIST                = 1,
+    D3D11_PRIMITIVE_TOPOLOGY_LINELIST                 = 2,
+    D3D11_PRIMITIVE_TOPOLOGY_LINESTRIP                = 3,
+    D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST             = 4,
+    D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP            = 5,
+    D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST = 35
 } D3D_PRIMITIVE_TOPOLOGY;
 
 typedef struct D3D11_BUFFER_DESC {
