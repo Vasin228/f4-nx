@@ -1,19 +1,18 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p048-crt-primitives-and-winmain-trace` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
+- **Current tag**: `p049-inline-anon-ns-25403` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
 - **FULLY CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p039b`, live `bringup.log` + `p031b` screenshot)**:
   - **`[PE-EXEC] OK dir64=165 text_rel=8 bound=154/154 co_init=0 find_win=0x0 active_hwnd=0x56c9b6a01c`** — **ALL `154 / 154` live `fo4_*` IAT slots bound & called in AArch64 MSVC PE32+ on Switch!**
   - **`[RHI-DRAW] frames_presented=142 draw_ok_frames=142 draw_fail_frames=0 ready=1`** (`p038b`: `2,647/2,647`) — **real Fallout 4 `VS idx 3642` + `PS idx 3647` Maxwell `.dksh` shaders!**
   - `qpf=19200000 ram_mb=3285 cores=4 tls_ok=1 crt_ok=1`, `PE OK mapped=59.13 MiB dir64=260313 unresolved=0`, **`[DAT] ok=9701 missing=10 total=9711`**, **`[RHI] init rc=0 buf_rc=0 bc7_rc=0 tex_bytes=65536 gpu_used=66048`**, `[RHI] shutdown frames=142`.
+- **COFF Compilation (`p043`–`p049`)**: **`25,403 / 27,045` (`93.9%`, `+392` new `.obj` in 4 passes!)**; `p049` (`inline namespace fo4_anon_<stem>_N`) wiped out **ALL `145x`** anon-namespace linkage errors (`104x` fn + `41x` var -> `0`!) AND compiled **`BSResource::InitSDM` (`f4g_141b7cf20.cpp`)** — **`5/6`** first `GameInit` callees are now compiled COFF `.obj`!
+- **Whole-Game Link Surface (`25,407` `.obj`, `/demangle:no`)**: **`f4_code_FUN`: `1,337 -> 1,167` (`-170` real game functions closed!)**; `WITH_DAT_BRIDGE_UNDEF_TOTAL = 59,044` (`mangled_cpp=56,855`, `dllimport_imp=677`, `other=174`, `fo4_*=154`, `pe_data_DAT=17`).
 - **Boot-Slice Live Data Bridge & `WinMain` Call Trace (`p046`–`p048`)**:
   - `build/p032/fo4_boot_slice.dll`: **`84,992` B** (`rc=0 undef=0`, `154` IAT trampolines, `185` data slots, **`179 / 183 = 97.81%`** populated live from `Fallout4.exe`).
-  - **`p047` Switch NRO built** (`exit 0`, `-Wall -Wextra -Werror`, awaiting wake-up deploy): `build/switch_app/fo4-nx.nro` (**`684,088` B**, `SHA256=91E9B4A8...6099E`).
-  - **`p048` CRT primitives**: added real AArch64 `cntvct_el0` `__rdtsc`, fail-fast `__std_terminate`, and Switch `__chkstk` in `fo4_crt_abi.c` (host/COFF/devkitA64 all OK `-Wall -Wextra -Werror`).
-  - **`WinMain` (`0x1800016a0`, 64 B) exact call order**: `GameInit` (`0x180001880`, 167 branches / 129 unique) -> `MainLoop` (`0x180002670`) -> `Shutdown` (`0x180002780`).
-  - **`GameInit` first 4 calls are ALREADY LIVE**: `CoInitialize` -> `FUN_140d3ec60` (compiled in slice) -> `FindWindowA` -> `SetForegroundWindow`. First trap = **`FUN_1401cea50` (`0x180007370`)**, followed by `FUN_141b1afc0`, `FUN_141b41a60`, `FUN_140d246c0`.
-- **COFF Compilation (`p043`–`p045`)**: **`25,271 / 27,045` (`93.4%`, `+260` new `.obj` in 3 passes!)**; `f4_code_FUN`: **`1,337 -> 1,216` (`-121`!)**; `WITH_DAT_BRIDGE_UNDEF_TOTAL = 58,340` (`60,285` `DAT_<va>`).
-- **Exact next step (`p049`)**: Inspect & implement/link the first `GameInit` calls (`FUN_1401cea50`, `FUN_141b1afc0`, `FUN_141b41a60`, `FUN_140d246c0`, `FUN_141b7cf20`, `FUN_141b7d230`) so `GameInit` advances further into real Fallout 4 initialization!
+  - **`p047` Switch NRO built** (`exit 0`, awaiting wake-up deploy): `build/switch_app/fo4-nx.nro` (**`684,088` B**, `SHA256=91E9B4A8...6099E`).
+  - **`p048` CRT primitives**: real AArch64 `cntvct_el0` `__rdtsc`, `__std_terminate`, Switch `__chkstk` (3 targets OK).
+- **Exact next step (`p050`)**: Add `_strtoui64` decl (`18x` in top-10!) in `fo4_nx_compat.h` + fix `f4blk_141b10000_a_o2.cpp:945` (`reinterpret_cast<GetBaseMethod>(methods[7])`), making **6/6** first `GameInit` callees compiled, and keep chipping toward headless `WinMain` (`P2`)!
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

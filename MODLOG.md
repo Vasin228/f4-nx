@@ -57,6 +57,21 @@
 | Part 46 | `p046-boot-dat-bridge-179` | Verified & Pushed | Collapsed `fo4_boot_slice.dll` data placeholders **`276 -> 185` (`-91` dupes)** via canonical `DAT_<va>` replace-in-place aliases -> **`84,992` B (`-23 KB`, `rc=0 undef=0`)**; added `tools/gen_boot_dat_loader.py` + `test_boot_dat_bind.c` -> live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=179 missing=4 total=183 (97.81%)`**, Switch **`ARM64_BOOT_DAT_BIND_CC=OK`**! |
 | Part 47 | `p047-boot-dat-switch-nro` | Built & Pushed (Switch asleep) | Linked `fo4_boot_dat_bind.c` into `build_nro.sh` + called `fo4_boot_dat_populate_from_pe()` in `main.c` (logs `[BOOT-DAT] ok=...`); rebuilt **`fo4-nx.nro` (`684,088` B, `SHA256=91E9B4A8...6099E`, `exit 0` `-Wall -Wextra -Werror`)**; one-shot deploy skipped (Switch asleep). |
 | Part 48 | `p048-crt-primitives-and-winmain-trace` | Verified & Pushed | Added real AArch64 `cntvct_el0` `__rdtsc`, fail-fast `__std_terminate`, and Switch `__chkstk` in `fo4_crt_abi.c` (host/COFF/devkitA64 all OK); traced `WinMain` (`0x1800016a0`, 64 B) -> `GameInit` (`0x180001880`, 167 branches / 129 unique): first 4 calls already live (`CoInitialize`, `FUN_140d3ec60`, `FindWindowA`, `SetForegroundWindow`), first trap = `FUN_1401cea50`! |
+| Part 49 | `p049-inline-anon-ns-25403` | Verified & Pushed | Added `rewrite_anon_namespaces` (`inline namespace fo4_anon_<stem>_N`) in `tools/prepare_f4_src.py` -> **eliminated ALL `145x` anon-ns linkage errors (`104x` fn + `41x` var -> `0`)** + compiled **`BSResource::InitSDM` (`f4g_141b7cf20.cpp`)** (**`5/6`** first `GameInit` callees compiled!); **`+132` new `.obj` in `172.2 s` -> `25,403 / 27,045` (`93.9%`, `+392` total in `p043`–`p049`!)**; `f4_code_FUN`: **`1,216 -> 1,167` (`-170` total!)** |
+
+---
+
+## `2026-12-30` — Part 49 (`p049-inline-anon-ns-25403`): **`+132`** New Units (`25,403 / 27,045 = 93.9%`!), `f4_code_FUN` **`1,167`** (`-170` total!), `BSResource::InitSDM` Compiled
+
+- **`rewrite_anon_namespaces` (`tools/prepare_f4_src.py`)**:
+  - Converts anonymous `namespace {` into unique `inline namespace fo4_anon_<stem>_N {` matching MSVC's external-linkage behavior while keeping names visible in enclosing scope and collision-free across TUs.
+  - **Completely wiped out `145x` errors from top-10** (`104x` fn + `41x` var linkage errors -> **`0`**!).
+  - **Compiled `BSResource::InitSDM` (`f4g_141b7cf20.cpp`)** — **`5/6`** first `GameInit` callees now exist as AArch64 COFF `.obj`!
+- **Incremental Rebuild (`172.2 s`)**: **`ok=132 fail=1642 skipped=25271 total_obj=25,403 / 27,045 (93.9%)`**.
+- **Full-Link Measurement (`lld-link-18 /demangle:no` + `60,292` `DAT_<va>`)**:
+  - **`f4_code_FUN`: `1,216 -> 1,167` (`-49` this pass, `-170` total since `p042`!)**.
+  - Total: `59,044` (`mangled_cpp=56,855`, `dllimport_imp=677`, `other=174`, `fo4_*=154`, `pe_data_DAT=17`).
+- **Next Step (`p050`)**: Add `_strtoui64` decl (`18x` in top-10!) in `fo4_nx_compat.h` + handle `reinterpret_cast` const-drop on `f4blk_141b10000_a_o2.cpp:945` (`6/6` first `GameInit` callees!).
 
 ---
 

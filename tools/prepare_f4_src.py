@@ -425,6 +425,27 @@ def rewrite_staging_win32_types(text: str) -> str:
     return text
 
 
+def rewrite_anon_namespaces(text: str, stem: str) -> str:
+    """Give anonymous namespaces unique `inline namespace fo4_anon_<stem>_N` names.
+
+    Matches MSVC's linkage behavior for `extern` declarations referencing types
+    declared inside `namespace { ... }` (145x Clang errors across f4_decomp)
+    while keeping names visible in the enclosing scope and collision-free across TUs.
+    """
+    if "namespace" not in text:
+        return text
+    safe = re.sub(r"[^A-Za-z0-9_]", "_", stem)
+    idx = 0
+
+    def _repl(m: re.Match[str]) -> str:
+        nonlocal idx
+        name = f"fo4_anon_{safe}_{idx}"
+        idx += 1
+        return f"{m.group(1)}inline namespace {name}{m.group(2)}"
+
+    return re.sub(r"^([ \t]*)namespace\s*(\{\s*(?://.*)?)$", _repl, text, flags=re.MULTILINE)
+
+
 def rewrite_bstarray_const_alloc(text: str) -> str:
     """Fix BSTArrayBase::AddUninitialized non-const IAllocatorFunctor& to match game's const spelling."""
     old = "    uint32_t AddUninitialized(IAllocatorFunctor& allocator, uint32_t capacity, uint32_t itemSize);"
@@ -449,6 +470,7 @@ def prepare_file(
     if src.suffix.lower() in (".c", ".cc", ".cpp", ".cxx"):
         if not msvc_abi:
             text = normalize_long_and_ops(text)
+        text = rewrite_anon_namespaces(text, src.stem)
         text = rewrite_m128_fields(text)
         text = rewrite_scaleform_fwd_decls(text)
         text = rewrite_missing_template_spec(text)
