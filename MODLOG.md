@@ -59,6 +59,20 @@
 | Part 48 | `p048-crt-primitives-and-winmain-trace` | Verified & Pushed | Added real AArch64 `cntvct_el0` `__rdtsc`, fail-fast `__std_terminate`, and Switch `__chkstk` in `fo4_crt_abi.c` (host/COFF/devkitA64 all OK); traced `WinMain` (`0x1800016a0`, 64 B) -> `GameInit` (`0x180001880`, 167 branches / 129 unique): first 4 calls already live (`CoInitialize`, `FUN_140d3ec60`, `FindWindowA`, `SetForegroundWindow`), first trap = `FUN_1401cea50`! |
 | Part 49 | `p049-inline-anon-ns-25403` | Verified & Pushed | Added `rewrite_anon_namespaces` (`inline namespace fo4_anon_<stem>_N`) in `tools/prepare_f4_src.py` -> **eliminated ALL `145x` anon-ns linkage errors (`104x` fn + `41x` var -> `0`)** + compiled **`BSResource::InitSDM` (`f4g_141b7cf20.cpp`)** (**`5/6`** first `GameInit` callees compiled!); **`+132` new `.obj` in `172.2 s` -> `25,403 / 27,045` (`93.9%`, `+392` total in `p043`–`p049`!)**; `f4_code_FUN`: **`1,216 -> 1,167` (`-170` total!)** |
 | Part 50 | `p050-94pct-6of6-gameinit` | Verified & Pushed | Added `_strtoui64` decl (`18x -> 0`) + `const_cast` on `f4blk_141b10000_a_o2.cpp:945`; **rebuilt `1,642` failing units in `167.6 s` -> `+19` new `.obj` (`25,422 / 27,045 = 94.0%`, `+411` total in `p043`–`p050`!)**; **ALL `6/6` first `GameInit` callees compiled**; `f4_code_FUN`: **`1,167 -> 1,165` (`-172` total!)**, `pe_data_DAT`: **`17 -> 9`**! |
+| Part 51 | `p051-gameinit-12obj-pe` | Built & Pushed (awaiting HW) | Expanded `fo4_boot_slice.dll` **`6 -> 12` real game `.obj`s** (added all 6 first `GameInit` callees incl. `BSResource::InitSDM`): **`125,952` B, `rc=0 undef=0`, `DIR64=180`, `154` IAT**; live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=250/257 (97.28%)`**; `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=764105C6...F2F2`, `exit 0`)**! |
+
+---
+
+## `2026-12-30` — Part 51 (`p051-gameinit-12obj-pe`): **12-Object** `WinMain`+`GameInit` Boot PE (`250 / 257` Live `DAT_<va>`) + Switch NRO
+
+- **Expanded `tools/build_boot_pe.py` (`6 -> 12` real game `.obj`s)**:
+  - Added all 6 first `GameInit` callee units (`FUN_1401cea50`, `FUN_141b1afc0`, `FUN_141b41a60`, `FUN_140d246c0`, `BSResource::InitSDM`, `FUN_141b7d230`).
+  - `build/p032/fo4_boot_slice.dll`: **`125,952` B**, **`rc=0 undef=0`**, `relocs=[ABSOLUTE=4, DIR64=180]`, `154` IAT trampolines, `615` remaining code traps, `259` data placeholders (`257` canonical `DAT_<va>`).
+- **Verified**:
+  - `BOOT_DAT_LIVE`: **`ok=250 missing=7 total=257 (97.28%)`** against real `Fallout4.exe`.
+  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=143360 text_rva=0x1000 text_sz=50760 rx=1 secs=5 dir64=180 pad=4`**.
+  - `[BUILD PROOF]` `build_nro.sh` `exit 0` (`-Wall -Wextra -Werror`): **`build/switch_app/fo4-nx.nro` `688,184` B**, `SHA256=764105C680B4C6523D4AE000DEB9629656F8C5AA1AE1F347BB83D7378E65F2F2`.
+- **Next Step (`p052`)**: Deploy `fo4-nx.nro` (`688,184` B) + `fo4_boot_slice.dll` (`125,952` B) to Switch, verify `[BOOT-DAT] ok=250/257` and `bound=154/154`, then begin live `GameInit` step-in (`P2`).
 
 ---
 

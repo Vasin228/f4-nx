@@ -2,7 +2,7 @@
 
 Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `1.10.163.0`**, built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction and a custom Switch platform layer (`libnx` + `deko3d`).
 
-> **Status: `p050-94pct-6of6-gameinit` (`p039b` Hardware-Verified `bound=154/154` Live IAT + Real Maxwell `.dksh` Shader Draws on Switch, `94.0%` COFF, `6/6` First `GameInit` Callees Compiled)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
+> **Status: `p051-gameinit-12obj-pe` (`p039b` Hardware-Verified `bound=154/154` Live IAT + Real Maxwell `.dksh` Shader Draws on Switch, `94.0%` COFF, 12-obj `WinMain`+`GameInit` Boot PE)** — Not a playable game yet. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
 
 ## Live Nintendo Switch Hardware Highlights (`p031b` / `p038b` / `p039b`)
 
@@ -26,7 +26,7 @@ Confirmed on physical Nintendo Switch (Tegra X1) via `bringup.log` and live scre
 | **Full-game link surface (`/demangle:no`)** | **`264,206 -> 253,214 -> 59,130`** unique undefs (**`-77.6%`**) with `60,307` canonical `DAT_<va>` (`f4_code_FUN`: **`1,372 -> 1,165`, `-207`!**) |
 | **Canonical data verification** | **`60,176 / 60,236` (`99.90%`)** `DAT_<va>` addresses verified live inside `Fallout4.exe` |
 | **Offline Maxwell `.dksh` shaders** | **`3,893 / 3,932` (`99.01%`)** compiled (`DXBC -> vkd3d -> spirv-cross -> uam`), packed into **`12.27 MiB`** `fo4_shaders.pack` (`VS/HS/DS` **`100%`**, `PS` `98.5%`, `CS` `96.2%`) |
-| **6-unit `WinMain` boot PE (`fo4_boot_slice.dll`)** | **`84,992` B**, **`0` undef**, **`154`** distance-independent IAT trampolines, **`185`** data slots (**`179 / 183 = 97.81%`** populated live from `Fallout4.exe`) |
+| **12-obj `WinMain` boot PE (`fo4_boot_slice.dll`)** | **`125,952` B**, **`0` undef**, **`154`** distance-independent IAT trampolines, **`259`** data slots (**`250 / 257 = 97.28%`** populated live from `Fallout4.exe`) |
 | **Plain actionable Win32 / RHI undefs** | **`0`** Win32, **`0`** D3D11/DXGI (`fo4_dx11_shim.c`), **`11`** MSVC CRT/EH/RTTI remaining |
 
 ## Legal & Hygiene Rules

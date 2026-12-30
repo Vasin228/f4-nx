@@ -1,27 +1,27 @@
 # Fallout 4 Boot-Chain AArch64 PE32+ Link Prototype (`p032b`)
 
-- Built in **`5.9 s`** via `tools/build_boot_pe.py`
-- Output: `build/p032/fo4_boot_slice.dll` (`84,992` B, gitignored)
-- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`883`**)
+- Built in **`6.8 s`** via `tools/build_boot_pe.py`
+- Output: `build/p032/fo4_boot_slice.dll` (`125,952` B, gitignored)
+- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`1212`**)
 - Aliases: **`570,403`** (`186275` overrides from `aliases_overrides.rsp`)
 - Real `fo4_*` runtime IAT trampolines (`adrp/ldr/br x16`): **154**
-- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **453** code traps + **185** data placeholders
+- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **615** code traps + **259** data placeholders
 
 ## PE32+ Header
 
 - Machine: `0xaa64` (`0xaa64` = ARM64), PE magic: `0x20b` (`0x20b` = PE32+)
-- ImageBase: `0x180000000`, SizeOfImage: `102,400` B (`0x19000`)
-- Base relocations: **ABSOLUTE=1, DIR64=165**
+- ImageBase: `0x180000000`, SizeOfImage: `143,360` B (`0x23000`)
+- Base relocations: **ABSOLUTE=4, DIR64=180**
 
 ## Sections
 
 | Name | RVA | Virtual Size | Raw Size | Flags |
 |---|---:|---:|---:|---:|
-| `.text` | `0x1000` | `31,496` | `31,744` | `0x60000020` |
-| `.rdata` | `0x9000` | `1,100` | `1,536` | `0x40000040` |
-| `.data` | `0xa000` | `51,024` | `49,152` | `0xc0000040` |
-| `.pdata` | `0x17000` | `648` | `1,024` | `0x40000040` |
-| `.reloc` | `0x18000` | `364` | `512` | `0x42000040` |
+| `.text` | `0x1000` | `50,760` | `51,200` | `0x60000020` |
+| `.rdata` | `0xe000` | `3,072` | `3,072` | `0x40000040` |
+| `.data` | `0xf000` | `70,288` | `68,096` | `0xc0000040` |
+| `.pdata` | `0x21000` | `1,632` | `2,048` | `0x40000040` |
+| `.reloc` | `0x22000` | `400` | `512` | `0x42000040` |
 
 ## Switch ELF NRO Execution Path
 

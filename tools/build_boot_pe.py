@@ -55,6 +55,13 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_140d40000_2_o2.cpp.obj",           # Main_InitRenderer (FUN_140d42310)
     "src_f4staging_f4blk_140d30000_e_o2.cpp.obj",           # Main_InitGameData (FUN_140d3eff0)
     "src_f4staging_f4blk_140d30000_f_o2.cpp.obj",           # Main_InitStartCell (FUN_140d3f5c0)
+    # p051: first 6 GameInit callee units (all compiled to AArch64 COFF)
+    "src_f4staging_f4blk_1401c0000_e_o2.cpp.obj",           # UserIdentityCache::FUN_1401cea50
+    "src_f4staging_f4blk_141b10000_a_o2.cpp.obj",           # FUN_141b1afc0
+    "src_f4staging_f4blk_141b40000_1_o2.cpp.obj",           # FUN_141b41a60
+    "src_f4staging_f4blk_140d20000_4_o2.cpp.obj",           # FUN_140d246c0
+    "src_f4global_f4g_141b7cf20.cpp.obj",                   # BSResource::InitSDM
+    "src_f4staging_f4blk_141b70000_d_o2.cpp.obj",           # FUN_141b7d230
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
