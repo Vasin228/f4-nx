@@ -1,16 +1,13 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p059-127obj-boot-pe` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **Current tag**: `p059b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **`p059` 127-Object Boot PE (built, `exit 0` `-Wall -Wextra -Werror`)**:
-  - Added 45 curated `0x140d*`/`Settings`/`BSResource` `.obj`s -> **`127` real game `.obj`s** in `build/p032/fo4_boot_slice.dll` (**`618,496` B**, **`rc=0 undef=0`**, **`DIR64=428`**, **`159 / 159` IAT**)!
-  - Live `Fallout4.exe` verification: **`BOOT_DAT_LIVE: ok=871 missing=14 total=885 (98.42%)`** (`+311` live globals!).
-  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=638976 text_rva=0x1000 text_sz=323560 rx=1 secs=5 dir64=428 pad=2`** (**`316 KiB`** live AArch64 MSVC code!).
+- **`p059b` 127-Object Boot PE — HW-VERIFIED ON SWITCH (`bringup.log`)**:
+  - Added 45 curated `0x140d*`/`Settings`/`BSResource` `.obj`s -> **`127` real game `.obj`s** in `build/p032/fo4_boot_slice.dll` (**`618,496` B**, **`rc=0 undef=0`**, **`DIR64=428`**, **`159 / 159` IAT**, **`316 KiB`** live AArch64 MSVC `.text`).
+  - Live Switch `bringup.log`: **`[BOOT-DAT] ok=871 missing=14 total=885`** (`98.42%`), **`[PE-EXEC] OK dir64=428 text_rel=143 bound=159/159`**, **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1 draws=0`**, **`[RHI-DRAW] frames_presented=386 draw_ok_frames=386 draw_fail_frames=0 ready=1`**, **`[RHI] shutdown frames=386`**.
   - `build/switch_app/fo4-nx.nro`: **`696,376` B**, SHA-256 `89B2FA32000A68948CD5557015865C1CB44A5C6EFFA0B6460D95EB29C5D9C9C2`.
 - **COFF Compilation (`p043`–`p056`)**: **`25,423 / 27,045` (`94.0%`)**; `f4_code_FUN`: **`1,372 -> 1,165` (`-207`!)**.
-- **Previous HW-Verified Baseline (`p058b`, live `bringup.log`)**:
-  - **`[BOOT-DAT] ok=560/571`**, **`[PE-EXEC] OK dir64=389 text_rel=126 bound=159/159`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`frames_presented=86/86`**.
-- **Exact next step (`p060`)**: Verify **`127`-obj `p059`** on Switch (`[BOOT-DAT] ok=871/885`, **`bound=159/159`**, `save_path`, `[DX11-LIVE]`), then step into `BSResource::InitSDM` / `Settings` (`P2`)!
+- **Exact next step (`p060`)**: Batch a bigger milestone before the next HW check — step into `BSResource::InitSDM` / `Settings` (`P2`) and expand `fo4_dx11_shim` with `CreateRenderTargetView`, `CreateShaderResourceView`, `CreateDepthStencilView`, `VSSetShader`, `PSSetShader`, and `DrawIndexed` -> `fo4_rhi` (`deko3d`).
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.
