@@ -451,6 +451,58 @@ def rewrite_missing_template_spec(text: str) -> str:
     return "".join(out)
 
 
+EXPLICIT_MEMBER_SPEC_RE = re.compile(
+    r"template\s*<\s*>\s*(?:inline\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*<([^>\n]+)>\s*::\s*~?[A-Za-z_][A-Za-z0-9_]*\s*\([^;{}]*\)[^{;]*\{"
+)
+
+
+def rewrite_explicit_spec_before_use(text: str) -> str:
+    """Declare explicit member specializations before their first implicit use.
+
+    MSVC accepts an out-of-line `template <> Cls<T>::Cls() { ... }` even when a
+    derived class already instantiated the primary template. Clang rejects it
+    with "explicit specialization after instantiation", so emit a matching
+    specialization declaration right after the in-file primary template body.
+    """
+    if "template" not in text or "template <>" not in text.replace("template<>", "template <>"):
+        return text
+    insert_at: dict[int, list[str]] = {}
+    for m in EXPLICIT_MEMBER_SPEC_RE.finditer(text):
+        cls, arg = m.group(1), m.group(2).strip()
+        pm = re.search(
+            r"template\s*<[^>]*>\s*(?:class|struct)\s+" + re.escape(cls) + r"\b[^;{]*\{",
+            text,
+        )
+        if not pm:
+            continue
+        i = pm.end() - 1
+        depth = 0
+        while i < len(text):
+            if text[i] == "{":
+                depth += 1
+            elif text[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    i += 1
+                    break
+            i += 1
+        while i < len(text) and text[i] in " \t\r\n":
+            i += 1
+        if i < len(text) and text[i] == ";":
+            i += 1
+        if m.start() <= i:
+            continue
+        use = cls + "<" + arg
+        use_idx = text.find(use, i, m.start())
+        if use_idx < 0:
+            continue
+        sig = re.sub(r"^\s*template\s*<\s*>\s*", "", m.group(0)[:-1]).strip()
+        insert_at.setdefault(i, []).append(f"template <> {sig};")
+    for pos in sorted(insert_at, reverse=True):
+        text = text[:pos] + "\n" + "\n".join(insert_at[pos]) + "\n" + text[pos:]
+    return text
+
+
 def rewrite_staging_win32_types(text: str) -> str:
     """Align staging dllimport Win32 parameter spellings with LLP64 windows.h."""
     if "TlsGetValue(" in text:
@@ -570,6 +622,7 @@ def prepare_file(
         text = rewrite_m128_fields(text)
         text = rewrite_scaleform_fwd_decls(text)
         text = rewrite_missing_template_spec(text)
+        text = rewrite_explicit_spec_before_use(text)
         text = rewrite_misc_msvc_quirks(text)
         if is_staging:
             text = rewrite_extern_c_f4_syms(text)
