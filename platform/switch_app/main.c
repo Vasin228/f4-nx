@@ -18,6 +18,7 @@
 
 #include "../crt_compat/fo4_crt_bridge.h"
 #include "../pe_loader/fo4_ba2.h"
+#include "../pe_loader/fo4_swf.h"
 #include "../pe_loader/fo4_boot_iat.h"
 #include "../pe_loader/fo4_pe_exec.h"
 #include "../pe_loader/fo4_pe_loader.h"
@@ -193,6 +194,32 @@ int main(int argc, char** argv) {
                          (m2 >= 32u && m2 < 127u) ? (char)m2 : '.',
                          m3, fnv);
                 log_line(logh, line);
+                if (rrc == 0 && mm_buf && mm_read >= 8u) {
+                    uint8_t* fws = NULL;
+                    size_t fws_len = 0u;
+                    uint8_t swf_ver = 0u;
+                    int inf_rc = fo4_swf_inflate(mm_buf, mm_read, &fws, &fws_len, &swf_ver);
+                    if (inf_rc == 0 && fws) {
+                        fo4_swf_info si;
+                        int p_rc = fo4_swf_parse_info(fws, fws_len, &si);
+                        snprintf(line, sizeof(line),
+                                 "[SWF-INFLATE] rc=%d parse_rc=%d ver=%u fws_len=%zu size=%dx%d fps=%u.%u "
+                                 "frames=%u tags=%u abc=%u sym=%u spr=%u shp=%u fnt=%u txt=%u end=%d\n",
+                                 inf_rc, p_rc, (unsigned)swf_ver, fws_len,
+                                 si.width_px, si.height_px,
+                                 (unsigned)(si.frame_rate_fp8 >> 8),
+                                 (unsigned)((si.frame_rate_fp8 & 0xffu) * 100u / 256u),
+                                 (unsigned)si.frame_count, si.tag_count,
+                                 si.doabc_tags, si.symbol_class_tags,
+                                 si.sprite_tags, si.shape_tags,
+                                 si.font_tags, si.text_tags, si.saw_end_tag);
+                        log_line(logh, line);
+                        free(fws);
+                    } else {
+                        snprintf(line, sizeof(line), "[SWF-INFLATE] rc=%d\n", inf_rc);
+                        log_line(logh, line);
+                    }
+                }
                 free(mm_buf);
             }
             if (if_rc == 0) fo4_ba2_close(&iface_arc);

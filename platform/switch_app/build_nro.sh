@@ -21,6 +21,7 @@ CFLAGS=(
   -fPIE
   -D__SWITCH__
   -I"$DEVKITPRO/libnx/include"
+  -I"$DEVKITPRO/portlibs/switch/include"
   -I"$ROOT/platform"
   -I"$ROOT/platform/pe_loader"
 )
@@ -30,6 +31,7 @@ SRCS=(
   "$ROOT/platform/pe_loader/fo4_pe_loader.c"
   "$ROOT/platform/pe_loader/fo4_pe_exec.c"
   "$ROOT/platform/pe_loader/fo4_ba2.c"
+  "$ROOT/platform/pe_loader/fo4_swf.c"
   "$ROOT/build/generated/fo4_dat_bridge.c"
   "$ROOT/platform/win32_compat/fo4_win32_core.c"
   "$ROOT/platform/win32_compat/fo4_win32_io.c"
@@ -55,7 +57,7 @@ done
 
 "$CC" -specs="$SPECS" -g -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE \
   "${OBJS[@]}" \
-  -L"$DEVKITPRO/libnx/lib" -ldeko3d -lnx -lm \
+  -L"$DEVKITPRO/libnx/lib" -L"$DEVKITPRO/portlibs/switch/lib" -ldeko3d -lz -lnx -lm \
   -o "$OUT/fo4-nx.elf"
 
 "$NACPTOOL" --create "fo4-nx" "fo4-nx" "0.3.9" "$OUT/fo4-nx.nacp"
