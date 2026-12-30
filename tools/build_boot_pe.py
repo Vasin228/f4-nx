@@ -63,6 +63,16 @@ BOOT_OBJS = [
     "src_f4global_f4g_141b7cf20.cpp.obj",                   # BSResource::InitSDM
     "src_f4staging_f4blk_141b70000_d_o2.cpp.obj",           # FUN_141b7d230
     "src_f4staging_f4blk_141c90000_5_o2.cpp.obj",           # FUN_141c952f0 (22 B, called by FUN_140d3ec60)
+    # p055: FUN_140d3ee20 + BSResource::InitSDM real callees (13 -> 22 real game .obj!)
+    "src_f4staging_f4blk_140d00000_c_o2.cpp.obj",           # FUN_140d0cc00 + FUN_140d0cc80
+    "src_f4staging_f4blk_140d60000_9_o2.cpp.obj",           # FUN_140d69990
+    "src_f4staging_f4blk_141480000_1_o2.cpp.obj",           # FUN_1414813f0
+    "src_f4staging_f4blk_141b70000_0_o2.cpp.obj",           # KillArchive2ResourceManager (FUN_141b70390)
+    "src_f4staging_f4blk_141b70000_1_o2.cpp.obj",           # FUN_141b716d0
+    "src_f4staging_f4blk_141b80000_2_o2.cpp.obj",           # FUN_141b82500
+    "src_f4staging_f4blk_141b80000_8_o2.cpp.obj",           # FUN_141b88110
+    "src_f4staging_f4blk_141b80000_e_o2.cpp.obj",           # FUN_141b8eea0
+    "src_f4staging_f4blk_142920000_c_o2.cpp.obj",           # FUN_14292ca40
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")

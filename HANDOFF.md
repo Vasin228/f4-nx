@@ -1,16 +1,17 @@
 # Handoff — Fallout 4 Native Switch Port (`fo4-nx`)
 
-- **Current tag**: `p054b-hw-verified` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
+- **Current tag**: `p055-bsresource-22obj-pe` (pushed to `https://github.com/Vasin228/f4-nx.git`, zero game code/assets tracked, author `Vasin228`).
 - **Locked ABI**: **`clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64`**. Exact MSVC struct layout (`0` `static_assert` fails), exact `LLP64`, **`30/30` exact 1:1 MSVC symbol match**.
-- **FULLY CONFIRMED ON REAL NINTENDO SWITCH HARDWARE (`p054b`, live `bringup.log`)**:
+- **`p055` 22-Object `WinMain` + `GameInit` + `BSResource::InitSDM` Boot PE (built, `exit 0` `-Wall -Wextra -Werror`)**:
+  - Expanded `build/p032/fo4_boot_slice.dll` **`13 -> 22` real game `.obj`s** (+9: `FUN_140d0cc00/80`, `FUN_140d69990`, `FUN_1414813f0`, `KillArchive2ResourceManager`, `FUN_141b716d0`, `FUN_141b82500`, `FUN_141b88110`, `FUN_141b8eea0`, `FUN_14292ca40`): **`204,800` B**, **`rc=0 undef=0`**, **`DIR64=245`**, **`159 / 159` IAT slots**!
+  - Live `Fallout4.exe` verification: **`BOOT_DAT_LIVE: ok=375 missing=8 total=383 (97.91%)`** (`+118` new live globals!).
+  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=229376 text_rva=0x1000 text_sz=86536 rx=1 secs=5 dir64=245 pad=3`**.
+  - `build/switch_app/fo4-nx.nro`: **`688,184` B**, SHA-256 `B469166F68CC86CB9914BE8A55E0454BFC6C926CD96B07967BCC2A79E8183456`.
+- **Previous HW-Verified Baseline (`p054b`, live `bringup.log`)**:
   - **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**.
-  - **`[BOOT-DAT] ok=257 missing=7 total=264`** (`97.35%` live `Fallout4.exe` globals in 13-obj `fo4_boot_slice.dll`, `132,608` B).
-  - **`[PE-EXEC] OK dir64=186 text_rel=16 bound=159/159 co_init=0 find_win=0x0 active_hwnd=0x3fb3a3101c`**.
-  - **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1 draws=0`** (live `CreateBuffer` + `CreateTexture2D` -> `deko3d`).
-  - **`[RHI-DRAW] frames_presented=139 draw_ok_frames=139 draw_fail_frames=0 ready=1`**, `[RHI] shutdown frames=139`.
-- **Traced Next `GameInit` Layer (`p054`)**: `FUN_140d3ee20` -> `BSResource::InitSDM` -> `RegisterDefaultLocations` / `ReadBuffer::InitSDM` / `Archive2::InitSDM` / `SDirectory2::InitSDM`.
+  - **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`bound=159/159`**, **`[BOOT-DAT] ok=257/264`**, **`frames_presented=139/139`**.
 - **COFF Compilation (`p043`–`p050`)**: **`25,422 / 27,045` (`94.0%`, `+411` new `.obj` in 5 passes!)**; `f4_code_FUN`: **`1,372 -> 1,165` (`-207`!)**.
-- **Exact next step (`p055`)**: Expand `fo4_boot_slice.dll` with `BSResource::Private::RegisterDefaultLocations`, `ReadBuffer::InitSDM`, `Archive2::InitSDM`, `SDirectory2::InitSDM` (`P2`), keeping Switch checks batched into big NRO milestones!
+- **Exact next step (`p056`)**: Verify `p055` (`22`-obj `fo4_boot_slice.dll`, `[BOOT-DAT] ok=375/383`, `bound=159/159`, `save_path`), then compile & link `f4blk_141b80000_0_o2.cpp` (`BSResource::DevNull` ctor) to advance deeper into `BSResource::InitSDM`!
 - **Honest full-game link audit (`p032a`, `tools/gen_alias_overrides.py` + `tools/dry_run_full_link.py` with `/demangle:no`) — `docs/FULL_LINK_AUDIT.md`**:
   - **25,015 objects** = 25,011 cached game `.obj` + 4 COFF shims (Win32, disabled middleware, MSVC CRT ABI, D3D11/DXGI entry); **385,024** `/alternatename:` aliases (`889` same-stem RHS overrides + `atexit=?atexit@@YAHP6AXXZ@Z`); link `8.5 s`.
   - **253,214 unique undefined symbols (`-10,992` vs p031's 264,206!)**: `mangled_cpp` **241,218**; `pe_data_DAT` 9,711; `f4_code_FUN` 1,337; `dllimport_imp` 623 (538 `__imp_?`); `fo4_runtime_refs` 154; `crt_newlib` 105; `third_party_static` 42; `game_or_optional_mw` 13; `msvc_crt_remaining` 11; `rhi_dx11_pending` **0**; **plain actionable remaining = 11 (MSVC CRT only: `__C_specific_handler`, `__CxxFrameHandler3`, `__RTDynamicCast`, `__WSAFDIsSet`, `__chkstk`, `__clean_type_info_names_internal`, `__dllonexit`, `__rdtsc`, `__set_app_type`, `__setusermatherr`, `__std_terminate`)**.

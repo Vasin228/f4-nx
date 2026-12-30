@@ -67,6 +67,19 @@
 | Part 53b | `p053b-hw-verified` | **Verified on HW** | **MAJOR HW MILESTONE!** Fixed unified `svcMapProcessCodeMemory` (`Perm_Rx` + `Perm_Rw` + `unified + rva` `DIR64`) + COFF `fo4_coff_format()` (`va_list` MSVC↔GCC isolation) + added `FUN_141c952f0` (13th obj); **LIVE SWITCH `bringup.log`**: **`[GAMEINIT-LIVE] fun_141b41a60_ok=1 fun_1401cea50_ok=1 fun_140d3ec60_ok=1 save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`[BOOT-DAT] ok=257/264`**, **`bound=156/156`**, **`[DX11-LIVE] dev_rc=0 buf_rc=0 buffers=1`**, **`frames_presented=313/313`**! |
 | Part 54 | `p054-dx11-tex2d-draw-and-trace` | **Verified on HW (`p054b`)** | Added live `CreateTexture2D` (`32`-slot pool), `IASetVertexBuffers`, and `Draw` -> `fo4_rhi` (**`159` IAT slots**, `132,608` B `fo4_boot_slice.dll`); moved `[DX11-LIVE]` after `upload_texture_rgba8`; traced `FUN_140d3ee20` -> `BSResource::InitSDM` |
 | Part 54b | `p054b-hw-verified` | **Verified on HW** | **LIVE SWITCH `bringup.log` CONFIRMED!** **`[DX11-LIVE] dev_rc=0 fl=0xb000 buf_rc=0 tex_rc=0 buffers=1 textures=1`**, **`bound=159/159`**, **`[BOOT-DAT] ok=257/264`**, **`[GAMEINIT-LIVE] ... save_path="sdmc:/switch/fo4-nx\My Games\Fallout4\Fallout4.INI"`**, **`frames_presented=139/139`**! |
+| Part 55 | `p055-bsresource-22obj-pe` | Built & Deployed | Expanded `fo4_boot_slice.dll` **`13 -> 22` real game `.obj`s** (+9 `FUN_140d3ee20` & `BSResource::InitSDM` callees!): **`204,800` B, `rc=0 undef=0`, `DIR64=245`, `159` IAT**; live `Fallout4.exe` **`BOOT_DAT_LIVE: ok=375/383 (97.91%)`** (`+118` live globals!); `test_pe_exec` **OK**; rebuilt **`fo4-nx.nro` (`688,184` B, `SHA256=B469166F...3456`)**! |
+
+---
+
+## `2026-12-30` — Part 55 (`p055-bsresource-22obj-pe`): **22-Object** Boot PE (`375 / 383` Live `DAT_<va>`) + Switch NRO
+
+- **Expanded `tools/build_boot_pe.py` (`13 -> 22` real game `.obj`s)**:
+  - Added `FUN_140d3ee20` & `BSResource::InitSDM` callee units (`FUN_140d0cc00/80`, `FUN_140d69990`, `FUN_1414813f0`, `KillArchive2ResourceManager`, `FUN_141b716d0`, `FUN_141b82500`, `FUN_141b88110`, `FUN_141b8eea0`, `FUN_14292ca40`).
+  - `build/p032/fo4_boot_slice.dll`: **`204,800` B**, **`rc=0 undef=0`**, `DIR64=245`, **`159` IAT slots**, `394` data placeholders (`383` canonical `DAT_<va>`).
+- **Verified**:
+  - `BOOT_DAT_LIVE`: **`ok=375 missing=8 total=383 (97.91%)`** (`+118` live globals from `Fallout4.exe`!).
+  - `test_pe_exec`: **`PE_EXEC_VERIFY: OK size=229376 text_rva=0x1000 text_sz=86536 rx=1 secs=5 dir64=245 pad=3`**.
+  - `[BUILD PROOF]` `build_nro.sh` `exit 0` (`-Wall -Wextra -Werror`): **`build/switch_app/fo4-nx.nro` `688,184` B**, `SHA256=B469166F68CC86CB9914BE8A55E0454BFC6C926CD96B07967BCC2A79E8183456`.
 
 ---
 
