@@ -1,29 +1,29 @@
 # Fallout 4 Boot-Chain AArch64 PE32+ Link Prototype (`p032b`)
 
-- Built in **`8.1 s`** via `tools/build_boot_pe.py`
-- Output: `build/p032/fo4_boot_slice.dll` (`6,712,320` B, gitignored)
-- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`34271`**)
-- Aliases: **`570,454`** (`186956` overrides from `aliases_overrides.rsp`)
+- Built in **`7.2 s`** via `tools/build_boot_pe.py`
+- Output: `build/p032/fo4_boot_slice.dll` (`6,870,016` B, gitignored)
+- `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`34670`**)
+- Aliases: **`570,471`** (`187045` overrides from `aliases_overrides.rsp`)
 - Real `fo4_*` runtime IAT trampolines (`adrp/ldr/br x16`): **175**
-- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **12807** code traps + **6638** data placeholders
+- Placeholders (link-proof ONLY — trap `brk #0xF04` for code, 256 B zeroed `.data` for data): **12866** code traps + **6715** data placeholders
 
 ## PE32+ Header
 
 - Machine: `0xaa64` (`0xaa64` = ARM64), PE magic: `0x20b` (`0x20b` = PE32+)
-- ImageBase: `0x180000000`, SizeOfImage: `6,758,400` B (`0x672000`)
-- Base relocations: **ABSOLUTE=48, DIR64=5324**
+- ImageBase: `0x180000000`, SizeOfImage: `6,914,048` B (`0x698000`)
+- Base relocations: **ABSOLUTE=50, DIR64=5400**
 
 ## Sections
 
 | Name | RVA | Virtual Size | Raw Size | Flags |
 |---|---:|---:|---:|---:|
-| `.text` | `0x1000` | `4,223,944` | `4,224,000` | `0x60000020` |
-| `.rdata` | `0x409000` | `441,480` | `441,856` | `0x40000040` |
-| `.data` | `0x475000` | `1,884,256` | `1,858,048` | `0xc0000040` |
-| `.pdata` | `0x642000` | `172,336` | `172,544` | `0x40000040` |
-| `.CRT` | `0x66d000` | `16` | `512` | `0x40000040` |
-| `.tls` | `0x66e000` | `2,536` | `2,560` | `0xc0000040` |
-| `.reloc` | `0x66f000` | `11,456` | `11,776` | `0x42000040` |
+| `.text` | `0x1000` | `4,339,048` | `4,339,200` | `0x60000020` |
+| `.rdata` | `0x425000` | `454,104` | `454,144` | `0x40000040` |
+| `.data` | `0x494000` | `1,906,032` | `1,879,552` | `0xc0000040` |
+| `.pdata` | `0x666000` | `177,720` | `178,176` | `0x40000040` |
+| `.CRT` | `0x692000` | `16` | `512` | `0x40000040` |
+| `.tls` | `0x693000` | `5,392` | `5,632` | `0xc0000040` |
+| `.reloc` | `0x695000` | `11,620` | `11,776` | `0x42000040` |
 
 ## Switch ELF NRO Execution Path
 

@@ -412,6 +412,10 @@ def rewrite_namespace_placement_new(text: str) -> str:
     lines = text.splitlines(keepends=True)
     out: list[str] = []
     ns_depth = 0
+    brace = 0
+    cls_stack: list[int] = []  # brace depth inside enclosing class/struct bodies
+    pending_class = False
+    cls_head_re = re.compile(r"^\s*(?:template\s*<[^>]*>\s*)?(?:class|struct)\s+[A-Za-z_]\w*\b")
     skip_depth = 0
     in_skip = False
     renamed = False
@@ -428,7 +432,8 @@ def rewrite_namespace_placement_new(text: str) -> str:
             r"^([ \t]*)(?:inline\s+)?void\s*\*?\s*operator\s+(new|delete)\s*(?:\[\s*\])?\s*\(([^)]*)\)",
             line,
         )
-        if m_op and (ns_depth > 0 or "," in m_op.group(3)):
+        in_class = bool(cls_stack) and brace >= cls_stack[-1]
+        if m_op and not in_class and (ns_depth > 0 or "," in m_op.group(3)):
             if "," in m_op.group(3):
                 name = "fo4_placement_new" if m_op.group(2) == "new" else "fo4_placement_delete"
                 line = line.replace(f"operator {m_op.group(2)}", name, 1)
@@ -448,10 +453,26 @@ def rewrite_namespace_placement_new(text: str) -> str:
                     in_skip = True
                     skip_depth = 0
                 continue
-        if re.match(r"^[ \t]*namespace\s+f4m_[0-9A-Fa-f]+\s*\{", stripped):
+        is_ns_open = bool(re.match(r"^[ \t]*namespace\s+f4m_[0-9A-Fa-f]+\s*\{", stripped))
+        if is_ns_open:
             ns_depth += 1
-        elif ns_depth > 0:
-            ns_depth = max(0, ns_depth + stripped.count("{") - stripped.count("}"))
+        # class-body tracking (class-scope placement new/delete is legal C++)
+        open_b = stripped.count("{")
+        close_b = stripped.count("}")
+        if cls_head_re.match(stripped):
+            if open_b > 0:
+                if open_b > close_b:
+                    cls_stack.append(brace + 1)
+            elif ";" not in stripped:
+                pending_class = True
+        elif pending_class and open_b > 0:
+            cls_stack.append(brace + 1)
+            pending_class = False
+        brace += open_b - close_b
+        while cls_stack and brace < cls_stack[-1]:
+            cls_stack.pop()
+        if not is_ns_open and ns_depth > 0:
+            ns_depth = max(0, ns_depth + open_b - close_b)
         out.append(line)
     result = "".join(out)
     if renamed:

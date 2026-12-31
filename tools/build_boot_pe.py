@@ -1978,6 +1978,70 @@ BOOT_OBJS = [
     # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
     "src_f4staging_f4blk_1420c0000_8_o2.cpp.obj",
     "src_f4staging_f4blk_142160000_7_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+    "src_f4global_f4g_1403c3ed0.cpp.obj",
+    "src_f4global_f4g_14209ec60.cpp.obj",
+    "src_f4global_f4g_142196c30.cpp.obj",
+    "src_f4global_f4g_142439a60.cpp.obj",
+    "src_f4staging_f4blk_140090000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_1400e0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140120000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1401c0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_140360000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_141b40000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_141c80000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_142050000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_142090000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_142090000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_142090000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_e_f5.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_b_f4.cpp.obj",
+    "src_f4staging_f4blk_142130000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_142190000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_142190000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142190000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_142190000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_142410000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142810000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_142820000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142160000_3_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+    "src_f4global_f4g_1420c7750.cpp.obj",
+    "src_f4staging_f4blk_140350000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1414a0000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_142070000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142070000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_142070000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142140000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142160000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142160000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_142180000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_142200000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_1422b0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142320000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_142430000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_142470000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_142170000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_142430000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_142130000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_142120000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_142190000_c_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -2723,6 +2787,99 @@ def build_aliases() -> tuple[int, int]:
     # p110: auto-resolved Scaleform/AS3 alias + shape matches
     overrides["?FUN_1420c8930@f4m_1420cb580@@YAXPEAUPointerArray_1420cb580@1@PEAX_K@Z"] = "?Reserve@?$ArrayDataBase@V?$SPtr@UASStringNode@GFx@Scaleform@f4m_1420c8930@@@AS3@GFx@Scaleform@f4m_1420c8930@@U?$AllocatorLH@V?$SPtr@UASStringNode@GFx@Scaleform@f4m_1420c8930@@@AS3@GFx@Scaleform@f4m_1420c8930@@$0BFE@@45@UArrayDefaultPolicy@45@@Scaleform@f4m_1420c8930@@QEAAXPEBX_K@Z"
     overrides["?FUN_142167f10@Value@AS3@GFx@Scaleform@f4m_1420a4f30@@SA?AV12345@PEAVNamespace@fl@Instances@2345@@Z"] = "?FUN_142167f10@f4m_142167f10@@YAPEAIPEAI_J@Z"
+
+    # p110: auto-resolved Scaleform/AS3 alias + shape matches
+    overrides["??$Set@UNodeRef@?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@@VValue@345@UHashFunctor@12345@@Scaleform@@@?$HashSetBase@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@@VValue@345@UHashFunctor@12345@@Scaleform@@UNodeHashF@12@UNodeAltHashF@12@U?$AllocatorLH@UDynAttrsKey@Object@AS3@GFx@Scaleform@@$01@2@V?$HashsetCachedNodeEntry@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@@VValue@345@UHashFunctor@12345@@Scaleform@@UNodeHashF@12@@2@@Scaleform@@QEAAXPEAXAEBUNodeRef@?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@@VValue@345@UHashFunctor@12345@@1@@Z"] = "?FUN_1420543a0@HashSet_1420543a0@f4m_1420543a0@@QEAAXPEAXAEBUNodeRef_1420543a0@2@@Z"
+    overrides["??$Set@UNodeRef@?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_142098020@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_142098020@@@?$HashSetBase@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_142098020@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_142098020@@UNodeHashF@123@UNodeAltHashF@123@U?$AllocatorLH@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_142098020@@$01@23@V?$HashsetCachedNodeEntry@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_142098020@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_142098020@@UNodeHashF@123@@23@@Scaleform@f4m_142098020@@QEAAXPEAXAEBUNodeRef@?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_142098020@@VValue@3456@UHashFunctor@123456@@12@@Z"] = "??$Set@UNodeRef@?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_1420e9c90@@@?$HashSetBase@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_1420e9c90@@UNodeHashF@123@UNodeAltHashF@123@U?$AllocatorLH@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@$01@23@V?$HashsetCachedNodeEntry@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_1420e9c90@@UNodeHashF@123@@23@@Scaleform@f4m_1420e9c90@@QEAAXPEAXAEBUNodeRef@?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@VValue@3456@UHashFunctor@123456@@12@@Z"
+    overrides["??0?$HashsetCachedNodeEntry@U?$HashNode@_KVValue@AS3@GFx@Scaleform@@V?$FixedSizeHash@_K@4@@Scaleform@@UNodeHashF@12@@Scaleform@@QEAA@AEBU?$HashNode@_KVValue@AS3@GFx@Scaleform@@V?$FixedSizeHash@_K@4@@1@_J@Z"] = "??0?$HashsetCachedNodeEntry@U?$HashNode@_KVValue@AS3@GFx@Scaleform@f4m_142163500@@V?$FixedSizeHash@_K@45@@Scaleform@f4m_142163500@@UNodeHashF@123@@Scaleform@f4m_142163500@@QEAA@AEBU?$HashNode@_KVValue@AS3@GFx@Scaleform@f4m_142163500@@V?$FixedSizeHash@_K@45@@12@_J@Z"
+    overrides["?Compact@?$NiTArray@V?$NiPointer@VNiAVObject@f4m_1407c2490@@@f4m_1407c2490@@V?$NiTNewInterface@V?$NiPointer@VNiAVObject@f4m_1407c2490@@@f4m_1407c2490@@@2@@f4m_1407c2490@@QEAAXXZ"] = "?Compact@?$NiTArray@V?$NiPointer@VNiAVObject@f4m_1401c8680@@@f4m_1401c8680@@V?$NiTNewInterface@V?$NiPointer@VNiAVObject@f4m_1401c8680@@@f4m_1401c8680@@@2@@f4m_1401c8680@@QEAAXXZ"
+    overrides["?FUN_1400909d0@f4m_140480910@@YAX_KI@Z"] = "?SetMultiBound@ExtraDataList@f4m_1400909d0@@QEAAXPEAVBSMultiBound@2@@Z"
+    overrides["?FUN_1401223b0@f4m_140128780@@YAXPEAUEntryBucketQueue@1@PEAX@Z"] = "?FUN_1401223b0@f4m_1401223b0@@YAXPEAUSlotRing@1@PEAUNodeSink@1@@Z"
+    overrides["?FUN_1403c3ed0@TESObjectCELL@@QEBAXAEBV?$NiPointer@VTESObjectREFR@@@@AEAV?$BSTObjectArena@V?$NiPointer@VTESObjectREFR@@@@UBSTObjectArenaScrapAlloc@@$0CA@@@1@Z"] = "?FUN_1403c3ed0@@YAXPEAE000@Z"
+    overrides["?FUN_1407c41e0@f4m_1407c2490@@YAXPEAXPEAPEAU?$LODBlock@$0EEM@@1@@Z"] = "?FUN_1407c41e0@f4m_1407c41e0@@YAXPEAUSlotRing@1@PEAUOwner@1@@Z"
+    overrides["?FUN_1407c42d0@f4m_1407c2490@@YAXPEAXPEAPEAU?$LODBlock@$0CGM@@1@@Z"] = "?FUN_1407c42d0@f4m_1407c42d0@@YAXPEAUSlotRing@1@PEAUOwner@1@@Z"
+    overrides["?FUN_1407c43c0@f4m_1407c2490@@YAXPEAXPEAPEAU?$LODBlock@$0CIM@@1@@Z"] = "?FUN_1407c43c0@f4m_1407c43c0@@YAXPEAUSlotRing@1@PEAUOwner@1@@Z"
+    overrides["?FUN_141b4d330@f4m_141b48090@@YAXPEAVBSSystemFileStreamerManager@1@_N@Z"] = "?RequestUncache@Streamer@BSSystemFileStreamer@f4m_141b4d330@@QEAAX_N@Z"
+    overrides["?FUN_141c8a8c0@f4m_141c82350@@YAXPEAXI@Z"] = "?FlushRange_141c8a8c0@f4m_141c8a8c0@@YAXPEAU_141c8a8c0_Obj@1@_N@Z"
+    overrides["?FUN_1420851c0@f4m_1420ec710@@YAXPEAUMachine_1420ec710@1@PEAUValue_1420ec710@1@1@Z"] = "?Coerce2ReturnType@VM@AS3@GFx@Scaleform@f4m_1420851c0@@QEAAXAEBVValue@2345@AEAV62345@@Z"
+    overrides["?FUN_1420ae2b0@AS3@GFx@Scaleform@f4m_1420e95a0@@YAAEAVUserDefined@ClassTraits@1234@PEAVVM@1234@AEAVVMFile@1234@AEBVClassInfo@Abc@1234@@Z"] = "?FUN_1420ae2b0@VM@AS3@GFx@Scaleform@f4m_1420ae2b0@@QEAAPEBVTraits@ClassTraits@2345@AEAVVMFile@2345@AEBVClassInfo@Abc@2345@@Z"
+    overrides["?FUN_1420d2630@SlotInfo@AS3@GFx@Scaleform@f4m_1420d1140@@QEBA?AUCheckResult@2345@AEAVVM@2345@AEBVValue@2345@1PEBVVTable@2345@@Z"] = "?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2630@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@1PEBVVTable@2345@@Z"
+    overrides["?FUN_142125710@f4m_142124340@@YAX_K0@Z"] = "?Resize@StringBuffer@Scaleform@f4m_142125710@@QEAAX_K@Z"
+    overrides["?FUN_14212bf90@f4m_142041120@@YAPEAVMovieDef@GFx@Scaleform@1@PEAVLoaderImpl@341@PEBDI_K@Z"] = "?CreateMovie@LoaderImpl@GFx@Scaleform@f4m_14212bf90@@QEAAPEAVMovieDef@234@PEBDI_K@Z"
+    overrides["?FUN_14213f760@f4m_14213f6f0@@YAXPEAUListOwner_14213f6f0@1@PEAUHeapRegion_14213f6f0@1@@Z"] = "?FreeEntryPage@EntryTable@ContextImpl@Render@Scaleform@f4m_14213f760@@AEAAXPEAUEntryPage@2345@@Z"
+    overrides["?FUN_142419610@f4m_142418d80@@YAXPEAX@Z"] = "?FUN_142419610@f4m_142419610@@YAXPEAUHashMap_142419610@1@PEAPEAX1@Z"
+    overrides["?FUN_142439a60@f4m_1424352d0@@YA_K_K@Z"] = "?initialize@GlyphCache@Render@Scaleform@@QEAAXXZ"
+    overrides["?FUN_14282fb00@f4m_1401e09a0@@YAPEAVEffectManager@1@PEAX@Z"] = "??0BSDistantObjectInstanceRenderer@f4m_14282fb00@@QEAA@XZ"
+    overrides["?FindFixedSlot@AS3@GFx@Scaleform@f4m_14209a7c0@@YAPEBVSlotInfo@1234@AEBVTraits@1234@AEBVASString@234@AEBVNamespace@fl@Instances@1234@AEA_KPEAVObject@1234@@Z"] = "?FindFixedSlot@AS3@GFx@Scaleform@f4m_14209a9f0@@YAPEBVSlotInfo@1234@AEBVTraits@1234@AEBVASString@234@AEBVNamespace@fl@Instances@1234@AEA_KPEAVObject@1234@@Z"
+    overrides["?FindFixedSlot@AS3@GFx@Scaleform@f4m_1420e7660@@YAPEBVSlotInfo@1234@AEAVVM@1234@AEBVTraits@1234@AEBVMultiname@1234@AEA_KPEAVObject@1234@@Z"] = "?FindFixedSlot@AS3@GFx@Scaleform@f4m_14209a7c0@@YAPEBVSlotInfo@1234@AEAVVM@1234@AEBVTraits@1234@AEBVMultiname@1234@AEA_KPEAVObject@1234@@Z"
+    overrides["?FindProperty@VM@AS3@GFx@Scaleform@f4m_1420e3700@@AEAAXAEAVPropRef@2345@AEBVMultiname@2345@AEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_1420e3700@@$01UArrayDefaultPolicy@45@@45@AEAVVMAppDomain@2345@@Z"] = "?FindProperty@VM@AS3@GFx@Scaleform@f4m_14209bdd0@@QEAAXAEAVPropRef@2345@AEBVMultiname@2345@AEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_14209bdd0@@$01UArrayDefaultPolicy@45@@45@AEAVVMAppDomain@2345@@Z"
+    overrides["?FindProperty@VM@AS3@GFx@Scaleform@f4m_1420e3b10@@AEAAXAEAVPropRef@2345@AEBVMultiname@2345@AEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_1420e3b10@@$01UArrayDefaultPolicy@45@@45@AEAVVMAppDomain@2345@@Z"] = "?FindProperty@VM@AS3@GFx@Scaleform@f4m_14209bdd0@@QEAAXAEAVPropRef@2345@AEBVMultiname@2345@AEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_14209bdd0@@$01UArrayDefaultPolicy@45@@45@AEAVVMAppDomain@2345@@Z"
+    overrides["?FindProperty@VM@AS3@GFx@Scaleform@f4m_1420e48c0@@AEAAXAEAVPropRef@2345@AEBVMultiname@2345@AEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_1420e48c0@@$01UArrayDefaultPolicy@45@@45@AEAVVMAppDomain@2345@@Z"] = "?FindProperty@VM@AS3@GFx@Scaleform@f4m_14209bdd0@@QEAAXAEAVPropRef@2345@AEBVMultiname@2345@AEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_14209bdd0@@$01UArrayDefaultPolicy@45@@45@AEAVVMAppDomain@2345@@Z"
+    overrides["?Get@?$AbcMultinameHash@V?$SPtr@VNamespace@fl@Instances@AS3@GFx@Scaleform@f4m_1420a78f0@@@AS3@GFx@Scaleform@f4m_1420a78f0@@$0BFE@@AS3@GFx@Scaleform@f4m_1420a78f0@@QEAAPEAV?$SPtr@VNamespace@fl@Instances@AS3@GFx@Scaleform@f4m_1420a78f0@@@2345@_KJ@Z"] = "?Get@?$AbcMultinameHash@V?$SPtr@VNamespace@fl@Instances@AS3@GFx@Scaleform@f4m_14209fe30@@@AS3@GFx@Scaleform@f4m_14209fe30@@$0BFE@@AS3@GFx@Scaleform@f4m_14209fe30@@QEAAPEAV?$SPtr@VNamespace@fl@Instances@AS3@GFx@Scaleform@f4m_14209fe30@@@2345@_KJ@Z"
+    overrides["?GetClassTraits@GlobalObjectCPP@fl@Instances@AS3@GFx@Scaleform@@QEAAPEAVTraits@ClassTraits@456@AEBVASString@56@AEBVNamespace@23456@@Z"] = "?GetClassTraits@GlobalObjectCPP@fl@Instances@AS3@GFx@Scaleform@f4m_142192110@@QEAAPEAVTraits@ClassTraits@4567@AEBVASString@567@AEBVNamespace@234567@@Z"
+    overrides["?GetClassTraits@GlobalObjectCPP@fl@Instances@AS3@GFx@Scaleform@f4m_1420cc820@@QEAAPEAVTraits@ClassTraits@4567@AEBVASString@567@AEBVNamespace@234567@@Z"] = "?GetClassTraits@GlobalObjectCPP@fl@Instances@AS3@GFx@Scaleform@f4m_142192110@@QEAAPEAVTraits@ClassTraits@4567@AEBVASString@567@AEBVNamespace@234567@@Z"
+    overrides["?GetInternedInstance@Namespace@fl@InstanceTraits@AS3@GFx@Scaleform@@QEAAAEAV12Instances@456@W4NamespaceKind@Abc@456@AEBVASString@56@AEBVValue@456@@Z"] = "?FUN_142192a20@f4m_142192a20@@YAXPEAUObject@1@@Z"
+    overrides["?GetNextPropertyName@Namespace@fl@Instances@AS3@GFx@Scaleform@f4m_1420ea1f0@@QEBAXAEAVValue@4567@VGlobalSlotIndex@4567@@Z"] = "?GetNextPropertyName@Namespace@fl@Instances@AS3@GFx@Scaleform@f4m_142193280@@QEBAXAEAVValue@4567@VGlobalSlotIndex@4567@@Z"
+    overrides["?GetPropertyUnsafe@AS3@GFx@Scaleform@f4m_1420e51c0@@YA?AVCheckResult@1234@AEAVVM@1234@AEBVValue@1234@AEBVMultiname@1234@AEAV71234@@Z"] = "?FUN_1420aa950@f4m_1420aa950@@YA?AUCheckResult@AS3@GFx@Scaleform@1@AEAVVM@3451@AEBVValue@3451@AEBVMultiname@3451@AEAV73451@@Z"
+    overrides["?GetRegisteredClassTraits@VM@AS3@GFx@Scaleform@f4m_1420cc820@@QEAAPEBVTraits@ClassTraits@2345@AEBVMultiname@2345@AEAVVMAppDomain@2345@@Z"] = "?FUN_1420ab870@f4m_1420ab870@@YAPEAXPEAUObject_1420ab870@1@PEAUKey_1420ab870@1@PEAUContext_1420ab870@1@@Z"
+    overrides["?GetSuperProperty@AS3@GFx@Scaleform@@YA?AVCheckResult@123@AEAVVM@123@PEBVTraits@123@AEAVValue@123@AEBV7123@AEBVMultiname@123@W4ValTarget@SlotInfo@123@@Z"] = "?GetSuperProperty@AS3@GFx@Scaleform@f4m_1420ad6c0@@YA?AVCheckResult@1234@AEAVVM@1234@PEBVTraits@1234@AEAVValue@1234@AEBV81234@AEBVMultiname@1234@W4ValTarget@SlotInfo@1234@@Z"
+    overrides["?GetSuperProperty@AS3@GFx@Scaleform@f4m_1420e5ae0@@YA?AVCheckResult@1234@AEAVVM@1234@PEBVTraits@1234@AEAVValue@1234@AEBV81234@AEBVMultiname@1234@W4ValTarget@SlotInfo@1234@@Z"] = "?GetSuperProperty@AS3@GFx@Scaleform@f4m_1420ad6c0@@YA?AVCheckResult@1234@AEAVVM@1234@PEBVTraits@1234@AEAVValue@1234@AEBV81234@AEBVMultiname@1234@W4ValTarget@SlotInfo@1234@@Z"
+    overrides["?MakeClass@UserDefined@ClassTraits@AS3@GFx@Scaleform@f4m_1420e95a0@@QEAA?AV?$Pickable@VUserDefined@Classes@AS3@GFx@Scaleform@f4m_1420e95a0@@@56@XZ"] = "?MakeClass@UserDefined@ClassTraits@AS3@GFx@Scaleform@@QEAA?AV?$Pickable@VUserDefined@Classes@AS3@GFx@Scaleform@@@5@XZ"
+    overrides["?MakeInstance@Function@Classes@AS3@GFx@Scaleform@f4m_1420e99e0@@QEBA?AV?$Pickable@VFunction@Instances@AS3@GFx@Scaleform@f4m_1420e99e0@@@56@AEAVVMAbcFile@3456@KAEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_1420e99e0@@$01UArrayDefaultPolicy@45@@56@AEAVGlobalObjectScript@fl@Instances@3456@@Z"] = "?FUN_142197360@f4m_142197360@@YAPEAXPEAXPEAUObject@1@0H00@Z"
+    overrides["?MakeInstanceTraits@Catch@fl@Classes@AS3@GFx@Scaleform@f4m_1420e9230@@QEAA?AV?$SPtr@VCatch@fl@InstanceTraits@AS3@GFx@Scaleform@f4m_1420e9230@@@4567@AEAVVMAbcFile@4567@AEBVExceptionInfo@MethodBodyInfo@Abc@4567@@Z"] = "?FUN_142197f10@f4m_142197f10@@YAPEAUResult_142197f10@1@PEAUSource_142197f10@1@PEAU21@PEAX2@Z"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_142078dc0@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_14209b410@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_14209ed00@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_1420a85d0@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_1420e3ec0@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_1420e5980@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_1420e7f00@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_1420e95a0@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseNode@ASStringNode@GFx@Scaleform@f4m_142088350@@QEAAXXZ"] = "?ReleaseNode@ASStringNode@GFx@Scaleform@f4m_1421aca00@@QEAAXXZ"
+    overrides["?ReleaseNode@ASStringNode@GFx@Scaleform@f4m_14209b410@@QEAAXXZ"] = "?ReleaseNode@ASStringNode@GFx@Scaleform@f4m_1421aca00@@QEAAXXZ"
+    overrides["?ReleaseNode@ASStringNode@GFx@Scaleform@f4m_1420a85d0@@QEAAXXZ"] = "?ReleaseNode@ASStringNode@GFx@Scaleform@f4m_1421aca00@@QEAAXXZ"
+    overrides["?Remove@?$BSTArray@V?$NiPointer@VBSLight@f4m_142810020@@@f4m_142810020@@VBSTArrayHeapAllocator@@@f4m_142810020@@QEAAXII@Z"] = "?Remove@NiPointerBSLightArray@f4m_142817d40@@QEAAXII@Z"
+    overrides["?Reserve@?$ArrayDataBase@Vfmt_record@MsgFormat@Scaleform@f4m_1421b66c0@@U?$AllocatorGH_POD@Vfmt_record@MsgFormat@Scaleform@f4m_1421b66c0@@$01@34@UArrayDefaultPolicy@34@@Scaleform@f4m_1421b66c0@@QEAAXPEBX_K@Z"] = "?Reserve@?$ArrayDataBase@Vfmt_record@MsgFormat@Scaleform@f4m_1421ba120@@U?$AllocatorGH_POD@Vfmt_record@MsgFormat@Scaleform@f4m_1421ba120@@$01@34@UArrayDefaultPolicy@34@@Scaleform@f4m_1421ba120@@QEAAXPEBX_K@Z"
+    overrides["?Reserve@?$ArrayDataBase@Vfmt_record@MsgFormat@Scaleform@f4m_1421b9580@@U?$AllocatorGH_POD@Vfmt_record@MsgFormat@Scaleform@f4m_1421b9580@@$01@34@UArrayDefaultPolicy@34@@Scaleform@f4m_1421b9580@@QEAAXPEBX_K@Z"] = "?Reserve@?$ArrayDataBase@Vfmt_record@MsgFormat@Scaleform@f4m_1421ba120@@U?$AllocatorGH_POD@Vfmt_record@MsgFormat@Scaleform@f4m_1421ba120@@$01@34@UArrayDefaultPolicy@34@@Scaleform@f4m_1421ba120@@QEAAXPEBX_K@Z"
+    overrides["?Reserve@StringBuffer@Scaleform@f4m_1421b8990@@QEAAX_K@Z"] = "?FUN_1421256b0@f4m_1421256b0@@YAXPEAUStringBuffer@1@_K@Z"
+    overrides["?ResizeNoConstruct@?$ArrayDataBase@VValue@AS3@GFx@Scaleform@f4m_142065830@@U?$AllocatorLH@VValue@AS3@GFx@Scaleform@f4m_142065830@@$0BEL@@45@UArrayDefaultPolicy@45@@Scaleform@f4m_142065830@@QEAAXPEBX_K@Z"] = "?ResizeNoConstruct@?$ArrayDataBase@VValue@AS3@GFx@Scaleform@f4m_1420cc130@@U?$AllocatorLH@VValue@AS3@GFx@Scaleform@f4m_1420cc130@@$0BEL@@45@UArrayDefaultPolicy@45@@Scaleform@f4m_1420cc130@@QEAAXPEBX_K@Z"
+    overrides["?ResizeNoConstruct@?$ArrayDataBase@VValue@AS3@GFx@Scaleform@f4m_142098020@@U?$AllocatorDH@VValue@AS3@GFx@Scaleform@f4m_142098020@@$01@45@UArrayDefaultPolicy@45@@Scaleform@f4m_142098020@@QEAAXPEBX_K@Z"] = "?ResizeNoConstruct@?$ArrayDataBase@VValue@AS3@GFx@Scaleform@@U?$AllocatorDH@VValue@AS3@GFx@Scaleform@@$01@4@UArrayDefaultPolicy@4@@Scaleform@@QEAAXPEBX_K@Z"
+    overrides["?Resolve2ClassTraits@VM@AS3@GFx@Scaleform@f4m_142098020@@QEAAPEBVTraits@ClassTraits@2345@AEAVVMFile@2345@AEBVMultiname@Abc@2345@@Z"] = "?Resolve2ClassTraits@VM@AS3@GFx@Scaleform@f4m_1420cc3a0@@QEAAPEBVTraits@ClassTraits@2345@AEAVVMFile@2345@AEBVMultiname@Abc@2345@@Z"
+    overrides["?Resolve2ClassTraits@VM@AS3@GFx@Scaleform@f4m_1420cc3a0@@QEAAPEBVTraits@ClassTraits@2345@AEBVASString@345@AEBVNamespace@fl@Instances@2345@AEAVVMAppDomain@2345@@Z"] = "?FUN_1420cc770@f4m_1420cc770@@YA_J_J_K10@Z"
+    overrides["?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420e7b90@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"] = "?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2c70@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"
+    overrides["?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420eca10@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"] = "?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2c70@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"
+    overrides["?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420ecc10@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"] = "?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2c70@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"
+    overrides["?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420ed3e0@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"] = "?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2c70@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@QEAVObject@2345@@Z"
+    overrides["?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420ed560@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@1PEBVVTable@2345@@Z"] = "?SetSlotValue@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2630@@QEBA?AVCheckResult@2345@AEAVVM@2345@AEBVValue@2345@1PEBVVTable@2345@@Z"
+    overrides["?SetTextures@BSDistantObjectInstanceRenderer@f4m_1407c2490@@QEAAXPEAVNiTexture@2@00@Z"] = "?SetTextures@BSDistantObjectInstanceRenderer@f4m_14282fc90@@QEAAXPEAVNiTexture@2@00@Z"
+    overrides["?allocatePage@?$ArrayPagedBase@VCallFrame@AS3@GFx@Scaleform@@$05$0EA@U?$AllocatorPagedCC@VCallFrame@AS3@GFx@Scaleform@@$0BEJ@@4@@Scaleform@@AEAAX_K@Z"] = "?FUN_1420dc170@f4m_1420dc170@@YAPEAXPEAUPtrArray@1@_K@Z"
+    overrides["?allocatePage@?$ArrayPagedBase@VCallFrame@AS3@GFx@Scaleform@f4m_142098020@@$05$0EA@U?$AllocatorPagedCC@VCallFrame@AS3@GFx@Scaleform@f4m_142098020@@$0BEJ@@45@@Scaleform@f4m_142098020@@AEAAX_K@Z"] = "?FUN_1420dc170@f4m_1420dc170@@YAPEAXPEAUPtrArray@1@_K@Z"
+    overrides["?allocatePage@?$ArrayPagedBase@VCallFrame@AS3@GFx@Scaleform@f4m_1420995d0@@$05$0EA@U?$AllocatorPagedCC@VCallFrame@AS3@GFx@Scaleform@f4m_1420995d0@@$0BEJ@@45@@Scaleform@f4m_1420995d0@@AEAAX_K@Z"] = "?FUN_1420dc170@f4m_1420dc170@@YAPEAXPEAUPtrArray@1@_K@Z"
+    overrides["FUN_1400ec2b0"] = "?FUN_1400ec2b0@f4m_1400ec2b0@@YAPEAUObject@1@PEAU21@H@Z"
+    overrides["FUN_1400ec360"] = "?FUN_1400ec360@f4m_1400ec360@@YAPEAUObject@1@PEAU21@H@Z"
+    overrides["FUN_140360f10"] = "?FUN_140360f10@f4m_140360f10@@YAXPEAUQueue_140360f10@1@PEAUTarget_140360f10@1@@Z"
+
+    # p110: auto-resolved Scaleform/AS3 alias + shape matches
+    overrides["??0LoadStates@GFx@Scaleform@f4m_14212bf90@@QEAA@PEAVLoaderImpl@123@PEAVStateBag@123@PEAVMovieDefBindStates@123@@Z"] = "??0LoadStates@GFx@Scaleform@f4m_142200570@@QEAA@PEAVLoaderImpl@123@PEAVStateBag@123@PEAVMovieDefBindStates@123@@Z"
+    overrides["??0Vector_object@fl_vec@ClassTraits@AS3@GFx@Scaleform@@QEAA@AEAVVM@345@AEBVASString@45@AEBVTraits@2345@@Z"] = "??0Vector_object@fl_vec@ClassTraits@AS3@GFx@Scaleform@f4m_1422b9750@@QEAA@AEAVVM@3456@AEBVASString@456@AEBVTraits@23456@@Z"
+    overrides["?CallStaticConstructor@UserDefined@Classes@AS3@GFx@Scaleform@@AEAAXXZ"] = "?CallStaticConstructor@UserDefined@Classes@AS3@GFx@Scaleform@f4m_142181890@@AEAAXXZ"
+    overrides["?CreateFill@PrimitiveFillManager@Render@Scaleform@@QEAAPEAVPrimitiveFill@23@AEBUPrimitiveFillData@23@@Z"] = "?CreateFill@PrimitiveFillManager@Render@Scaleform@f4m_14232c440@@QEAAPEAVPrimitiveFill@234@AEBUPrimitiveFillData@234@@Z"
+    overrides["?Destroy@GlyphCache@Render@Scaleform@@QEAAXXZ"] = "?Destroy@GlyphCache@Render@Scaleform@f4m_142434940@@QEAAXXZ"
+    overrides["?FUN_1420795e0@AS3@GFx@Scaleform@@YAXPEAVTraits@123@AEBVValue@123@@Z"] = "?FUN_1420795e0@f4m_1420795e0@@YAXPEAX0@Z"
+    overrides["?FUN_14207a0f0@f4m_1420cc770@@YAX_K_J00@Z"] = "?Add@?$MultinameHash@PEAVTraits@ClassTraits@AS3@GFx@Scaleform@f4m_14207a0f0@@$0BEJ@@AS3@GFx@Scaleform@f4m_14207a0f0@@QEAAXAEBVASString@345@AEBVNamespace@fl@Instances@2345@AEBQEAVTraits@ClassTraits@2345@@Z"
+    overrides["?FUN_1420a68f0@f4m_142197360@@YAPEAXPEAX0HH@Z"] = "?GetFunctionInstanceTraits@VMAbcFile@AS3@GFx@Scaleform@f4m_1420a68f0@@QEAAAEAVFunction@InstanceTraits@2345@AEAVGlobalObjectScript@fl@Instances@2345@K@Z"
+    overrides["?FUN_1421620f0@f4m_142192e50@@YA_J_J00@Z"] = "?FUN_1421620f0@f4m_1421620f0@@YA_KPEAUNamespaceSet@1@PEBUNamespaceKey@1@_K@Z"
+    overrides["?FUN_142165130@f4m_142197f10@@YAPEAXPEAX000@Z"] = "??0Catch@fl@InstanceTraits@AS3@GFx@Scaleform@f4m_142165130@@QEAA@AEAVVMAbcFile@3456@AEAVVM@3456@AEBVExceptionInfo@MethodBodyInfo@Abc@3456@@Z"
+    overrides["?GetDataType@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2630@@QEBAPEBVTraits@ClassTraits@2345@AEAVVM@2345@@Z"] = "?GetDataType@SlotInfo@AS3@GFx@Scaleform@f4m_1420a3f20@@QEBAPEBVTraits@ClassTraits@2345@AEAVVM@2345@@Z"
+    overrides["?GetDataType@SlotInfo@AS3@GFx@Scaleform@f4m_1420d2c70@@QEBAPEBVTraits@ClassTraits@2345@AEAVVM@2345@@Z"] = "?GetDataType@SlotInfo@AS3@GFx@Scaleform@f4m_1420a3f20@@QEBAPEBVTraits@ClassTraits@2345@AEAVVM@2345@@Z"
+    overrides["?Init@GlyphQueue@Render@Scaleform@@QEAAXPEAVGlyphEvictNotifier@23@IIIII_N@Z"] = "?Init@GlyphQueue@Render@Scaleform@f4m_1424744b0@@QEAAXPEAVGlyphEvictNotifier@234@IIIII_N@Z"
+    overrides["?RemoveEntriesFromList@EntryPage@ContextImpl@Render@Scaleform@f4m_14213f760@@QEAAXPEAV?$List2@VEntry@ContextImpl@Render@Scaleform@f4m_14213f760@@UEntryListAccessor@2345@@2345@@Z"] = "?RemoveEntriesFromList@EntryPage@ContextImpl@Render@Scaleform@f4m_142140ba0@@QEAAXPEAV?$List2@VEntry@ContextImpl@Render@Scaleform@f4m_142140ba0@@UEntryListAccessor@2345@@2345@@Z"
+    overrides["?StoreScopeStack@Traits@AS3@GFx@Scaleform@@AEAAX_KAEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@@$01UArrayDefaultPolicy@4@@4@@Z"] = "?StoreScopeStack@Traits@AS3@GFx@Scaleform@f4m_1420d61f0@@AEAAX_KAEBV?$ArrayDH@VValue@AS3@GFx@Scaleform@f4m_1420d61f0@@$01UArrayDefaultPolicy@45@@45@@Z"
+    overrides["?setRawCapacity@?$HashSetBase@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_1420e9c90@@UNodeHashF@123@UNodeAltHashF@123@U?$AllocatorLH@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@$01@23@V?$HashsetCachedNodeEntry@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420e9c90@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_1420e9c90@@UNodeHashF@123@@23@@Scaleform@f4m_1420e9c90@@AEAAXPEAX_K@Z"] = "?setRawCapacity@?$HashSetBase@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420eedd0@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_1420eedd0@@UNodeHashF@123@UNodeAltHashF@123@U?$AllocatorLH@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420eedd0@@$01@23@V?$HashsetCachedNodeEntry@U?$HashNode@UDynAttrsKey@Object@AS3@GFx@Scaleform@f4m_1420eedd0@@VValue@3456@UHashFunctor@123456@@Scaleform@f4m_1420eedd0@@UNodeHashF@123@@23@@Scaleform@f4m_1420eedd0@@AEAAXPEAX_K@Z"
+    overrides["FUN_14035c240"] = "?FUN_14035c240@RefPointerPair_14035c240@f4m_14035c240@@QEAAXXZ"
+    overrides["FUN_14035c3f0"] = "?FUN_14035c3f0@f4m_14035c3f0@@YAX_K@Z"
+    overrides["FUN_14035c450"] = "?FUN_14035c450@f4m_14035c450@@YA_NXZ"
+    overrides["FUN_1414a60f0"] = "?Destroy@DBTraits@BShkbHkxDB@f4m_1414a60f0@@SAXAEAPEAVBSAnimationDBData@3@@Z"
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
     ov_used = 0
