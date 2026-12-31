@@ -140,10 +140,24 @@ int main(int argc, char** argv) {
     void* game_dx_ctx = NULL;
     void* game_vb = NULL;
     void* game_ib = NULL;
+    void* game_perframe_cb = NULL;
     uint8_t* game_tls_block = NULL;
     uint8_t* game_rd = NULL;
-    void* game_owner_ptr = NULL;
-    void* game_queue_ptr = NULL;
+    /* p106: real Renderer::Begin frame path */
+    void* game_begin_fn = NULL;
+    void* game_renderer = NULL;
+    void* game_rc = NULL;
+    uint64_t game_begin_frames = 0;
+    int first_begin_logged = 0;
+    /* p107: game swapchain create + present bridge */
+    void* game_dx_dev = NULL;
+    void* game_dx_sc = NULL;
+    void* game_create_swapchain_fn = NULL;
+    void* game_present_fn = NULL;
+    int game_swapchain_ready = 0;
+    uint64_t game_present_frames = 0;
+    uint64_t game_present_fail_frames = 0;
+    int first_present_logged = 0;
     fo4_game_trishape game_shape;
     memset(&game_shape, 0, sizeof(game_shape));
     fo4_menu_data menu_data;
@@ -653,7 +667,8 @@ int main(int argc, char** argv) {
                 typedef int32_t (*pfn_create_st_t)(void*, const void*, void**);
                 void* dx_bb = NULL; void* dx_bs = NULL; void* dx_dss = NULL; void* dx_rs = NULL; void* dx_q = NULL;
                 if (dx_sc) {
-                    pfn_get_buf_t fn_gb = (pfn_get_buf_t)(uintptr_t)(*(void***)dx_sc)[9];
+                    /* IDXGISwapChain::GetBuffer = slot 8 in dxgi.h ABI. */
+                    pfn_get_buf_t fn_gb = (pfn_get_buf_t)(uintptr_t)(*(void***)dx_sc)[8];
                     (void)fn_gb(dx_sc, 0u, NULL, &dx_bb);
                 }
                 pfn_create_st_t fn_bs = (pfn_create_st_t)(uintptr_t)vtbl[20];
@@ -672,6 +687,12 @@ int main(int argc, char** argv) {
                 uint32_t gibdesc[6] = { (uint32_t)sizeof(g_game_idx), 0u, 0u, 0u, 0u, 0u };
                 struct { const void* pSysMem; uint32_t pitch; uint32_t slice; } gib_data = { g_game_idx, 0u, 0u };
                 int32_t gib_rc = fn_cb(dx_dev, gibdesc, &gib_data, &game_ib);
+                /* p106: PerFrameConstantBuffer for SetPerFrameConstants (Map writes ~0x2f0 B). */
+                uint32_t gcbdesc[6] = { 0x800u, 0u, 0u, 0u, 0u, 0u };
+                int32_t gcb_rc = fn_cb(dx_dev, gcbdesc, NULL, &game_perframe_cb);
+                (void)gcb_rc;
+                game_dx_dev = dx_dev;
+                game_dx_sc = dx_sc;
                 game_dx_ctx = dx_ctx;
                 snprintf(line, sizeof(line), "[DX11-GAME] ctx=%p vb_rc=%d vb=%p ib_rc=%d ib=%p\n",
                          dx_ctx, (int)gvb_rc, game_vb, (int)gib_rc, game_ib);
@@ -692,14 +713,20 @@ int main(int argc, char** argv) {
             log_line(logh, line);
         }
 
-        /* ---- p105: fake TEB/TLS + RendererData + owner patch for compiled DrawTriShape ---- */
+        /* ---- p105/p106/p107: fake TEB/TLS + Renderer + game swapchain bridge ---- */
         game_draw_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_DRAWTRISHAPE_RVA) : NULL;
-        if (boot_slice_live && game_draw_fn && game_dx_ctx && game_vb && game_ib) {
+        /* p106: compiled Renderer::Begin (this = game_renderer, swapChain = 0). */
+        game_begin_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_RENDERER_BEGIN_RVA) : NULL;
+        /* p107: compiled Renderer::CreateSwapChain + present (FUN_141d0b670). */
+        game_create_swapchain_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_CREATESWAPCHAIN_RVA) : NULL;
+        game_present_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_SWAPCHAIN_PRESENT_RVA) : NULL;
+        if (boot_slice_live && game_draw_fn && game_begin_fn && game_create_swapchain_fn &&
+            game_dx_dev && game_dx_sc && game_dx_ctx && game_vb && game_ib) {
             game_tls_block = (uint8_t*)calloc(1u, FO4_TLS_GAME_BLOCK_SIZE);
             game_rd = (uint8_t*)calloc(1u, 0x4000u);
-            game_owner_ptr = calloc(1u, 16u);
-            game_queue_ptr = calloc(1u, 0x99200u);
-            if (game_tls_block && game_rd && game_owner_ptr && game_queue_ptr) {
+            game_renderer = calloc(1u, 0x10000u);
+            game_rc = calloc(1u, 0x99200u);
+            if (game_tls_block && game_rd && game_renderer && game_rc) {
                 /* Compiled DrawTriShape reads RendererData* at TLS+0x17b740 and
                  * ID3D11DeviceContext* at TLS+0x17b640 (_tls_index == 0). */
                 fo4_put_u64(game_tls_block, 0x17b740u, (uint64_t)(uintptr_t)game_rd);
@@ -713,10 +740,30 @@ int main(int argc, char** argv) {
                 fo4_put_u64(game_rd, 0x21f0u, 0u);
                 fo4_put_u32(game_rd, 0x1b70u, 0u);
                 fo4_put_u32(game_rd, 0x2480u, 0xffffffffu);
-                /* DAT_14609bf80->unk08 = empty Queue (head == 0 -> no-op flush). */
-                fo4_put_u64(game_owner_ptr, 8u, (uint64_t)(uintptr_t)game_queue_ptr);
-                void** owner_slot = (void**)fo4_pe_exec_rva(&boot_img, FO4_BOOT_DAT_14609BF80_RVA);
-                if (owner_slot) *owner_slot = game_owner_ptr;
+                /* p106: Renderer object. Data starts at +0x10:
+                 * shadowState(+0x10), resourceCreator(+0x18). */
+                fo4_put_u64(game_renderer, 0x10u, (uint64_t)(uintptr_t)(game_rd + 0x1b70u));
+                fo4_put_u64(game_renderer, 0x18u, (uint64_t)(uintptr_t)game_rc);
+                /* p107: RendererData fields used by CreateSwapChain/Begin/Present. */
+                fo4_put_u32(game_renderer, 0x50u, 1u); /* Data.presentInterval */
+                fo4_put_u64(game_renderer, 0x58u, (uint64_t)(uintptr_t)game_dx_dev); /* Data.device */
+                fo4_put_u64(game_renderer, 0x60u, (uint64_t)(uintptr_t)game_dx_ctx); /* Data.context */
+                /* DAT_14609bf80 = &Renderer.Data (RendererData*); +8 = resourceCreator. */
+                void** data_slot = (void**)fo4_pe_exec_rva(&boot_img, FO4_BOOT_DAT_14609BF80_RVA);
+                if (data_slot) *data_slot = (uint8_t*)game_renderer + 0x10u;
+                void** dev_slot = (void**)fo4_pe_exec_rva(&boot_img, FO4_BOOT_DAT_14609BF88_RVA);
+                if (dev_slot) *dev_slot = game_dx_dev;
+                void** win_slot = (void**)fo4_pe_exec_rva(&boot_img, FO4_BOOT_DAT_14609BF90_RVA);
+                if (win_slot) *win_slot = (uint8_t*)game_renderer + 0x68u;
+                void** ctx_slot = (void**)fo4_pe_exec_rva(&boot_img, FO4_BOOT_DAT_1461DDC60_RVA);
+                if (ctx_slot) *ctx_slot = game_dx_ctx;
+                void** ctx_state_slot = (void**)fo4_pe_exec_rva(&boot_img, FO4_BOOT_DAT_1461DDC68_RVA);
+                if (ctx_state_slot) *ctx_state_slot = game_rd;
+                /* p106: RendererData.PerFrameConstantBuffer (+0x1b38) -> valid shim CB so
+                 * SetPerFrameConstants' Map returns a real pData instead of garbage. */
+                if (game_perframe_cb) {
+                    fo4_put_u64(game_rd, 0x1b38u, (uint64_t)(uintptr_t)game_perframe_cb);
+                }
                 fo4_put_u64(g_game_vb_obj, 0u, (uint64_t)(uintptr_t)game_vb);
                 fo4_put_u64(g_game_ib_obj, 0u, (uint64_t)(uintptr_t)game_ib);
                 fo4_put_u32(g_game_vb_obj, 0x48u, 0u);
@@ -726,20 +773,45 @@ int main(int argc, char** argv) {
                 game_shape.pIB = g_game_ib_obj;
                 game_shape.uiRefCount = 1u;
                 game_draw_ready = 1;
-                snprintf(line, sizeof(line),
-                         "[RHI-GAME] setup ok fn=%p teb=%p tls=%p rd=%p vb=%p ib=%p owner_slot=%p\n",
-                         game_draw_fn, (void*)g_game_teb, (void*)game_tls_block, (void*)game_rd,
-                         game_vb, game_ib, (void*)owner_slot);
-                log_line(logh, line);
+                /* p107: Renderer::CreateSwapChain(scData{hWnd=0}, bCreateRT=1) ->
+                 * shim IDXGIFactory::CreateSwapChain + real CreateSwapChainRenderTarget. */
+                uint64_t sc_data = 0u;
+                fo4_call_msvc_x18((uint64_t)(uintptr_t)game_create_swapchain_fn,
+                                  (uint64_t)(uintptr_t)g_game_teb,
+                                  (uint64_t)(uintptr_t)game_renderer,
+                                  (uint64_t)(uintptr_t)&sc_data, 1u, 0u);
+                void* sc_ptr = NULL;
+                memcpy(&sc_ptr, (uint8_t*)game_renderer + 0x80u, sizeof(sc_ptr));
+                void* sc_rt = NULL; void* sc_srv = NULL; void* sc_uav = NULL;
+                memcpy(&sc_rt, (uint8_t*)game_renderer + 0x98u, sizeof(sc_rt));
+                memcpy(&sc_srv, (uint8_t*)game_renderer + 0xa0u, sizeof(sc_srv));
+                memcpy(&sc_uav, (uint8_t*)game_renderer + 0xb0u, sizeof(sc_uav));
+                int32_t sc_w = 0, sc_h = 0;
+                memcpy(&sc_w, (uint8_t*)game_renderer + 0x78u, 4u);
+                memcpy(&sc_h, (uint8_t*)game_renderer + 0x7cu, 4u);
+                game_swapchain_ready = (sc_ptr != NULL && sc_rt != NULL) ? 1 : 0;
+                {
+                    fo4_dx11_stats sst;
+                    memset(&sst, 0, sizeof(sst));
+                    fo4_dx11_shim_get_stats_v2(&sst);
+                    snprintf(line, sizeof(line),
+                             "[RHI-GAME] setup ok fn=%p begin=%p sc_fn=%p present_fn=%p renderer=%p sc=%p rt=%p/%p/%p size=%dx%d ready=%d gb=%u rtv=%u srv=%u\n",
+                             game_draw_fn, game_begin_fn, game_create_swapchain_fn, game_present_fn,
+                             game_renderer, sc_ptr, sc_rt, sc_srv, sc_uav, sc_w, sc_h, game_swapchain_ready,
+                             sst.get_buffers, sst.rtvs, sst.srvs);
+                    log_line(logh, line);
+                }
             } else {
-                snprintf(line, sizeof(line), "[RHI-GAME] alloc FAIL tls=%p rd=%p owner=%p queue=%p\n",
-                         (void*)game_tls_block, (void*)game_rd, game_owner_ptr, game_queue_ptr);
+                snprintf(line, sizeof(line),
+                         "[RHI-GAME] alloc FAIL tls=%p rd=%p renderer=%p rc=%p\n",
+                         (void*)game_tls_block, (void*)game_rd, (void*)game_renderer, (void*)game_rc);
                 log_line(logh, line);
             }
         } else {
             snprintf(line, sizeof(line),
-                     "[RHI-GAME] setup skip live=%d fn=%p ctx=%p vb=%p ib=%p\n",
-                     boot_slice_live, game_draw_fn, game_dx_ctx, game_vb, game_ib);
+                     "[RHI-GAME] setup skip live=%d fn=%p begin=%p sc_fn=%p present_fn=%p dev=%p ctx=%p vb=%p ib=%p\n",
+                     boot_slice_live, game_draw_fn, game_begin_fn, game_create_swapchain_fn,
+                     game_present_fn, game_dx_dev, game_dx_ctx, game_vb, game_ib);
             log_line(logh, line);
         }
         draw_ready = (pack_rc == 0 && vs_found && ps_found && vs_rc == 0 && ps_rc == 0 &&
@@ -783,6 +855,23 @@ int main(int argc, char** argv) {
                 (void)fo4_rhi_update_texture_rgba8(rhi, &draw_tex, &menu_staging, menu_fb, FO4_MENU_W * 4u);
             }
             if (fo4_rhi_begin_frame(rhi, cr, cg, cb, 1.0f) == 0) {
+                if (game_begin_fn && game_renderer) {
+                    if (!first_begin_logged) {
+                        snprintf(line, sizeof(line), "[RHI-GAME] begin call fn=%p renderer=%p rc=%p\n",
+                                 game_begin_fn, game_renderer, game_rc);
+                        log_line(logh, line);
+                    }
+                    /* Compiled BSGraphics::Renderer::Begin: x0=this(Renderer*), w1=swapChain(0). */
+                    fo4_call_msvc_x18((uint64_t)(uintptr_t)game_begin_fn,
+                                      (uint64_t)(uintptr_t)g_game_teb,
+                                      (uint64_t)(uintptr_t)game_renderer, 0u, 0u, 0u);
+                    game_begin_frames++;
+                    if (!first_begin_logged) {
+                        snprintf(line, sizeof(line), "[RHI-GAME] begin ok=1 fn=%p\n", game_begin_fn);
+                        log_line(logh, line);
+                        first_begin_logged = 1;
+                    }
+                }
                 if (draw_ready) {
                     static const fo4_rhi_vertex_attrib draw_attribs[2] = {
                         { .location = 0u, .buffer_id = 0u, .offset = 0u,  .components = 4u },
@@ -839,7 +928,21 @@ int main(int argc, char** argv) {
                         game_draw_fail_frames++;
                     }
                 }
-                fo4_rhi_end_frame(rhi);
+                if (game_swapchain_ready && game_present_fn) {
+                    uint8_t skip_present = 0u;
+                    /* p107: compiled FUN_141d0b670 -> swapChain->Present (shim -> fo4_rhi_end_frame). */
+                    fo4_call_msvc_x18((uint64_t)(uintptr_t)game_present_fn,
+                                      (uint64_t)(uintptr_t)g_game_teb,
+                                      (uint64_t)(uintptr_t)&skip_present, 0u, 0u, 0u);
+                    game_present_frames++;
+                    if (!first_present_logged) {
+                        snprintf(line, sizeof(line), "[RHI-GAME] present ok=1 fn=%p\n", game_present_fn);
+                        log_line(logh, line);
+                        first_present_logged = 1;
+                    }
+                } else {
+                    fo4_rhi_end_frame(rhi);
+                }
             }
         }
         {
@@ -858,11 +961,17 @@ int main(int argc, char** argv) {
             fo4_dx11_stats gs2;
             memset(&gs2, 0, sizeof(gs2));
             fo4_dx11_shim_get_stats_v2(&gs2);
+            game_present_fail_frames = game_present_frames > (uint64_t)gs2.presents
+                                       ? game_present_frames - (uint64_t)gs2.presents : 0u;
             snprintf(line, sizeof(line),
-                     "[RHI-GAME] summary frames=%llu fail=%llu ready=%d draws_indexed=%u maps=%u buffers=%u\n",
+                     "[RHI-GAME] summary frames=%llu fail=%llu begin=%llu present=%llu present_fail=%llu presents=%u ready=%d swap=%d draws_indexed=%u maps=%u buffers=%u\n",
                      (unsigned long long)game_draw_frames,
                      (unsigned long long)game_draw_fail_frames,
-                     game_draw_ready, gs2.draws_indexed, gs2.maps, gs2.buffers);
+                     (unsigned long long)game_begin_frames,
+                     (unsigned long long)game_present_frames,
+                     (unsigned long long)game_present_fail_frames,
+                     gs2.presents, game_draw_ready, game_swapchain_ready,
+                     gs2.draws_indexed, gs2.maps, gs2.buffers);
             log_line(logh, line);
         }
         fo4_rhi_stats st;
@@ -875,8 +984,8 @@ int main(int argc, char** argv) {
 
     free(game_tls_block);
     free(game_rd);
-    free(game_owner_ptr);
-    free(game_queue_ptr);
+    free(game_renderer);
+    free(game_rc);
     if (exec_rc == 0) {
         fo4_pe_exec_free(&boot_img);
     }

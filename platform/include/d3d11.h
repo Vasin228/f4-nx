@@ -22,6 +22,15 @@ struct D3D11_QUERY_DESC;
 struct D3D11_MAPPED_SUBRESOURCE;
 struct D3D11_VIEWPORT;
 struct D3D11_SHADER_RESOURCE_VIEW_DESC;
+struct D3D11_RENDER_TARGET_VIEW_DESC;
+struct D3D11_DEPTH_STENCIL_VIEW_DESC;
+struct D3D11_UNORDERED_ACCESS_VIEW_DESC;
+struct D3D11_BLEND_DESC;
+struct D3D11_DEPTH_STENCIL_DESC;
+struct D3D11_RASTERIZER_DESC;
+struct D3D11_SAMPLER_DESC;
+struct D3D11_INPUT_ELEMENT_DESC;
+struct ID3D11ClassLinkage;
 struct IUnknown {
     virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;
     virtual ULONG AddRef() = 0;
@@ -31,7 +40,9 @@ struct ID3D11DeviceChild : IUnknown {};
 struct ID3D11Resource : ID3D11DeviceChild {};
 struct ID3D11Buffer : ID3D11Resource {};
 struct ID3D11Texture1D : ID3D11Resource {};
-struct ID3D11Texture2D : ID3D11Resource {};
+struct ID3D11Texture2D : ID3D11Resource {
+    virtual void GetDesc(struct D3D11_TEXTURE2D_DESC* pDesc) = 0;                                         /* 3 (shim stubs[0]) */
+};
 struct ID3D11Texture3D : ID3D11Resource {};
 struct ID3D11View : ID3D11DeviceChild {};
 struct ID3D11ShaderResourceView : ID3D11View {};
@@ -61,12 +72,19 @@ struct ID3D11Device {
     virtual HRESULT CreateTexture2D(const D3D11_TEXTURE2D_DESC* pDesc, const D3D11_SUBRESOURCE_DATA* pInitialData, ID3D11Texture2D** ppTexture2D) = 0; /* 5 */
     virtual HRESULT CreateTexture3D(const D3D11_TEXTURE3D_DESC* pDesc, const D3D11_SUBRESOURCE_DATA* pInitialData, ID3D11Texture3D** ppTexture3D) = 0; /* 6 */
     virtual HRESULT CreateShaderResourceView(ID3D11Resource* pResource, const D3D11_SHADER_RESOURCE_VIEW_DESC* pDesc, ID3D11ShaderResourceView** ppSRV) = 0; /* 7 (stubs[4]) */
-    virtual void fo4_dev_s08() = 0; virtual void fo4_dev_s09() = 0;                                      /* 8..9 */
-    virtual void fo4_dev_s10() = 0; virtual void fo4_dev_s11() = 0; virtual void fo4_dev_s12() = 0;      /* 10..12 */
-    virtual void fo4_dev_s13() = 0; virtual void fo4_dev_s14() = 0; virtual void fo4_dev_s15() = 0;      /* 13..15 */
+    virtual HRESULT CreateUnorderedAccessView(ID3D11Resource* pResource, const D3D11_UNORDERED_ACCESS_VIEW_DESC* pDesc, ID3D11UnorderedAccessView** ppUAV) = 0; /* 8 (stubs[5]) */
+    virtual HRESULT CreateRenderTargetView(ID3D11Resource* pResource, const D3D11_RENDER_TARGET_VIEW_DESC* pDesc, ID3D11RenderTargetView** ppRTView) = 0; /* 9 (stubs[6]) */
+    virtual HRESULT CreateDepthStencilView(ID3D11Resource* pResource, const D3D11_DEPTH_STENCIL_VIEW_DESC* pDesc, ID3D11DepthStencilView** ppDSV) = 0; /* 10 (stubs[7]) */
+    virtual HRESULT CreateInputLayout(const D3D11_INPUT_ELEMENT_DESC* pInputElementDescs, UINT NumElements, const void* pShaderBytecodeWithInputSignature, SIZE_T BytecodeLength, ID3D11InputLayout** ppInputLayout) = 0; /* 11 (stubs[8]) */
+    virtual HRESULT CreateVertexShader(const void* pShaderBytecode, SIZE_T BytecodeLength, ID3D11ClassLinkage* pClassLinkage, ID3D11VertexShader** ppVertexShader) = 0; /* 12 (stubs[9]) */
+    virtual void fo4_dev_s13() = 0; virtual void fo4_dev_s14() = 0;                                      /* 13..14 */
+    virtual HRESULT CreatePixelShader(const void* pShaderBytecode, SIZE_T BytecodeLength, ID3D11ClassLinkage* pClassLinkage, ID3D11PixelShader** ppPixelShader) = 0; /* 15 (stubs[12]) */
     virtual void fo4_dev_s16() = 0; virtual void fo4_dev_s17() = 0; virtual void fo4_dev_s18() = 0;      /* 16..18 */
-    virtual void fo4_dev_s19() = 0; virtual void fo4_dev_s20() = 0; virtual void fo4_dev_s21() = 0;      /* 19..21 */
-    virtual void fo4_dev_s22() = 0; virtual void fo4_dev_s23() = 0;                                      /* 22..23 */
+    virtual void fo4_dev_s19() = 0;                                                                      /* 19 */
+    virtual HRESULT CreateBlendState(const D3D11_BLEND_DESC* pBlendStateDesc, ID3D11BlendState** ppBlendState) = 0; /* 20 (stubs[17]) */
+    virtual HRESULT CreateDepthStencilState(const D3D11_DEPTH_STENCIL_DESC* pDepthStencilStateDesc, ID3D11DepthStencilState** ppDepthStencilState) = 0; /* 21 (stubs[18]) */
+    virtual HRESULT CreateRasterizerState(const D3D11_RASTERIZER_DESC* pRasterizerDesc, ID3D11RasterizerState** ppRasterizerState) = 0; /* 22 (stubs[19]) */
+    virtual HRESULT CreateSamplerState(const D3D11_SAMPLER_DESC* pSamplerDesc, ID3D11SamplerState** ppSamplerState) = 0; /* 23 (stubs[20]) */
     virtual HRESULT CreateQuery(const D3D11_QUERY_DESC* pQueryDesc, ID3D11Query** ppQuery) = 0;         /* 24 */
 };
 struct ID3D11DeviceContext {

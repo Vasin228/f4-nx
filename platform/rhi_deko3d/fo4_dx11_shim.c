@@ -49,10 +49,16 @@ static fo4_dx11_vtable g_shim_vtable;
 static fo4_dx11_vtable g_swapchain_vtable;
 static fo4_dx11_vtable g_device_vtable;
 static fo4_dx11_vtable g_context_vtable;
+static fo4_dx11_vtable g_dxgi_device_vtable;
+static fo4_dx11_vtable g_dxgi_adapter_vtable;
+static fo4_dx11_vtable g_dxgi_factory_vtable;
 static fo4_dx11_object g_swapchain_obj;
 static fo4_dx11_object g_device_obj;
 static fo4_dx11_object g_context_obj;
 static fo4_dx11_object g_factory_obj;
+static fo4_dx11_object g_dxgi_device_obj;
+static fo4_dx11_object g_dxgi_adapter_obj;
+static fo4_dx11_object g_dxgi_factory_obj;
 static int g_shim_objects_ready;
 static int g_factory_created;
 static fo4_rhi_context* g_shim_rhi;
@@ -105,6 +111,9 @@ static uint32_t g_stat_presents;
 #define FO4_DX11_OBJ_RAST_STATE   16u
 #define FO4_DX11_OBJ_QUERY        17u
 #define FO4_DX11_OBJ_TEX3D        18u
+#define FO4_DX11_OBJ_UAV          19u
+#define FO4_DX11_OBJ_DXGI_DEVICE  20u
+#define FO4_DX11_OBJ_DXGI_ADAPTER 21u
 
 typedef struct fo4_dx11_buffer_obj {
     fo4_dx11_object base;
@@ -173,6 +182,12 @@ static int32_t FO4_DX11_API fo4_dx11_query_interface(void* self, const void* rii
     if (!obj || !out) {
         return FO4_DX11_E_POINTER;
     }
+    /* p107: game Renderer::CreateSwapChain asks the device for IDXGIDevice. */
+    if (self == &g_device_obj) {
+        g_dxgi_device_obj.refcount++;
+        *out = &g_dxgi_device_obj;
+        return FO4_DX11_S_OK;
+    }
     obj->refcount++;
     *out = self;
     return FO4_DX11_S_OK;
@@ -231,7 +246,35 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_get_buffer(
     return FO4_DX11_S_OK;
 }
 
-/* IDXGISwapChain::ResizeBuffers (vtable slot 13 -> stubs[10]) */
+/* IDXGISwapChain::SetFullscreenState (slot 9 -> stubs[6]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_set_fullscreen_state(void* self, int32_t full, void* target) {
+    (void)self; (void)full; (void)target;
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGISwapChain::GetFullscreenState (slot 10 -> stubs[7]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_get_fullscreen_state(
+    void* self, int32_t* fullscreen, void** target) {
+    (void)self;
+    if (fullscreen) *fullscreen = 0;
+    if (target) *target = NULL;
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGISwapChain::GetDesc (slot 11 -> stubs[8]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_get_desc(void* self, void* out_desc) {
+    (void)self;
+    if (out_desc) {
+        uint32_t w = g_shim_width;
+        uint32_t h = g_shim_height;
+        fo4_dx11_zero_bytes(out_desc, 72u);
+        fo4_dx11_copy_bytes(out_desc, &w, 4u);
+        fo4_dx11_copy_bytes((uint8_t*)out_desc + 4u, &h, 4u);
+    }
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGISwapChain::ResizeBuffers (slot 12 -> stubs[9]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_resize_buffers(
     void* self, uint32_t buf_count, uint32_t width, uint32_t height, uint32_t format, uint32_t flags) {
     (void)self; (void)buf_count; (void)format; (void)flags;
@@ -239,6 +282,68 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_resize_buffers(
     if (height > 0u && height <= 8192u) g_shim_height = height;
     g_stat_resizes++;
     return FO4_DX11_S_OK;
+}
+
+/* IDXGISwapChain::ResizeTarget (slot 13 -> stubs[10]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_resize_target(void* self, const void* mode_desc) {
+    (void)self; (void)mode_desc;
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGIObject::GetParent (slot 6 -> stubs[3]) for IDXGIDevice/IDXGIAdapter.
+ * Device -> adapter -> factory chain so Renderer::CreateSwapChain resolves. */
+static int32_t FO4_DX11_API fo4_dx11_dxgi_get_parent(void* self, const void* riid, void** out) {
+    (void)riid;
+    if (!out) return FO4_DX11_E_POINTER;
+    if (self == &g_dxgi_device_obj) {
+        g_dxgi_adapter_obj.refcount++;
+        *out = &g_dxgi_adapter_obj;
+        return FO4_DX11_S_OK;
+    }
+    g_dxgi_factory_obj.refcount++;
+    *out = &g_dxgi_factory_obj;
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGIFactory::MakeWindowAssociation (slot 8 -> stubs[5]) */
+static int32_t FO4_DX11_API fo4_dx11_dxgi_make_window_assoc(void* self, void* hwnd, uint32_t flags) {
+    (void)self; (void)hwnd; (void)flags;
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGIFactory::CreateSwapChain (slot 10 -> stubs[7]) */
+static int32_t FO4_DX11_API fo4_dx11_dxgi_create_swapchain(
+    void* self, void* device, const void* desc, void** out_sc) {
+    (void)self; (void)device;
+    if (!out_sc) return FO4_DX11_E_POINTER;
+    if (desc) {
+        uint32_t w = 0u, h = 0u;
+        /* DXGI_SWAP_CHAIN_DESC starts with DXGI_MODE_DESC { Width, Height, ... }. */
+        fo4_dx11_copy_bytes(&w, desc, 4u);
+        fo4_dx11_copy_bytes(&h, (const uint8_t*)desc + 4u, 4u);
+        if (w > 0u && w <= 8192u) g_shim_width = w;
+        if (h > 0u && h <= 8192u) g_shim_height = h;
+    }
+    g_swapchain_obj.refcount++;
+    *out_sc = &g_swapchain_obj;
+    return FO4_DX11_S_OK;
+}
+
+/* ID3D11Texture2D::GetDesc (slot 3 -> g_shim_vtable.stubs[0]).
+ * D3D11_TEXTURE2D_DESC = 11 x 32-bit fields (44 bytes). */
+static void FO4_DX11_API fo4_dx11_tex2d_get_desc(void* self, void* out_desc) {
+    if (!out_desc) return;
+    uint32_t w = g_shim_width, h = g_shim_height, mips = 1u;
+    if (self && ((fo4_dx11_object*)self)->kind == FO4_DX11_OBJ_TEX2D) {
+        const fo4_dx11_tex2d_obj* t = (const fo4_dx11_tex2d_obj*)self;
+        if (t->rhi_tex.width != 0u) w = t->rhi_tex.width;
+        if (t->rhi_tex.height != 0u) h = t->rhi_tex.height;
+        if (t->rhi_tex.mip_levels != 0u) mips = t->rhi_tex.mip_levels;
+    }
+    uint32_t d[11];
+    d[0] = w; d[1] = h; d[2] = mips; d[3] = 1u; d[4] = 28u; /* DXGI_FORMAT_R8G8B8A8_UNORM */
+    d[5] = 1u; d[6] = 0u; d[7] = 0u; d[8] = 0x28u; d[9] = 0u; d[10] = 0u;
+    fo4_dx11_copy_bytes(out_desc, d, (uint32_t)sizeof(d));
 }
 
 /* Helper to allocate lightweight state/query COM objects (blend/DS/rast/query). */
@@ -503,6 +608,13 @@ static int32_t FO4_DX11_API fo4_dx11_device_create_srv(
     void* self, void* resource, const void* desc, void** out_srv) {
     (void)self;
     return fo4_dx11_alloc_view(FO4_DX11_OBJ_SRV, resource, desc, out_srv);
+}
+
+/* ID3D11Device::CreateUnorderedAccessView (vtable slot 8 -> stubs[5]) */
+static int32_t FO4_DX11_API fo4_dx11_device_create_uav(
+    void* self, void* resource, const void* desc, void** out_uav) {
+    (void)self;
+    return fo4_dx11_alloc_view(FO4_DX11_OBJ_UAV, resource, desc, out_uav);
 }
 
 /* ID3D11Device::CreateRenderTargetView (vtable slot 9 -> stubs[6]) */
@@ -796,16 +908,38 @@ static void fo4_dx11_objects_init(void) {
     fo4_dx11_copy_bytes(&g_swapchain_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
     fo4_dx11_copy_bytes(&g_device_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
     fo4_dx11_copy_bytes(&g_context_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
+    fo4_dx11_copy_bytes(&g_dxgi_device_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
+    fo4_dx11_copy_bytes(&g_dxgi_adapter_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
+    fo4_dx11_copy_bytes(&g_dxgi_factory_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
 
-    /* IDXGISwapChain real DXGI ABI: Present=7, GetBuffer=8, ResizeBuffers=12. */
+    /* IDXGISwapChain ABI (dxgi.h): Present=slot7/stubs[4], GetBuffer=slot8/stubs[5],
+     * SetFullscreenState=slot9/stubs[6], GetFullscreenState=slot10/stubs[7],
+     * GetDesc=slot11/stubs[8], ResizeBuffers=slot12/stubs[9], ResizeTarget=slot13/stubs[10]. */
     g_swapchain_vtable.stubs[4] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
     g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_buffer;
+    g_swapchain_vtable.stubs[6] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_set_fullscreen_state;
+    g_swapchain_vtable.stubs[7] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_fullscreen_state;
+    g_swapchain_vtable.stubs[8] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_desc;
     g_swapchain_vtable.stubs[9] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_buffers;
+    g_swapchain_vtable.stubs[10] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_target;
+
+    /* DXGI device/adapter/factory (IDXGIObject::GetParent = slot6/stubs[3],
+     * IDXGIFactory::MakeWindowAssociation = slot8/stubs[5],
+     * IDXGIFactory::CreateSwapChain = slot10/stubs[7]). */
+    g_dxgi_device_vtable.stubs[3] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_dxgi_get_parent;
+    g_dxgi_adapter_vtable.stubs[3] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_dxgi_get_parent;
+    g_dxgi_factory_vtable.stubs[3] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_dxgi_get_parent;
+    g_dxgi_factory_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_dxgi_make_window_assoc;
+    g_dxgi_factory_vtable.stubs[7] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_dxgi_create_swapchain;
+
+    /* Shared shim vtable slot 3 = ID3D11Texture2D::GetDesc. */
+    g_shim_vtable.stubs[0] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_tex2d_get_desc;
 
     g_device_vtable.stubs[0]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_buffer;
     g_device_vtable.stubs[2]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_texture2d;
     g_device_vtable.stubs[3]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_texture3d;
     g_device_vtable.stubs[4]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_srv;
+    g_device_vtable.stubs[5]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_uav;
     g_device_vtable.stubs[6]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_rtv;
     g_device_vtable.stubs[7]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_dsv;
     g_device_vtable.stubs[8]    = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_device_create_input_layout;
@@ -860,10 +994,19 @@ static void fo4_dx11_objects_init(void) {
     g_context_vtable.stubs[47]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_rtv;
     g_context_vtable.stubs[50]  = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_ctx_clear_dsv;
 
-    fo4_dx11_object* objs[4] = { &g_swapchain_obj, &g_device_obj, &g_context_obj, &g_factory_obj };
-    const fo4_dx11_vtable* vtbls[4] = { &g_swapchain_vtable, &g_device_vtable, &g_context_vtable, &g_shim_vtable };
-    const uint32_t kinds[4] = { FO4_DX11_OBJ_SWAPCHAIN, FO4_DX11_OBJ_DEVICE, FO4_DX11_OBJ_CONTEXT, FO4_DX11_OBJ_FACTORY };
-    for (uint32_t i = 0u; i < 4u; ++i) {
+    fo4_dx11_object* objs[7] = {
+        &g_swapchain_obj, &g_device_obj, &g_context_obj, &g_factory_obj,
+        &g_dxgi_device_obj, &g_dxgi_adapter_obj, &g_dxgi_factory_obj
+    };
+    const fo4_dx11_vtable* vtbls[7] = {
+        &g_swapchain_vtable, &g_device_vtable, &g_context_vtable, &g_dxgi_factory_vtable,
+        &g_dxgi_device_vtable, &g_dxgi_adapter_vtable, &g_dxgi_factory_vtable
+    };
+    const uint32_t kinds[7] = {
+        FO4_DX11_OBJ_SWAPCHAIN, FO4_DX11_OBJ_DEVICE, FO4_DX11_OBJ_CONTEXT, FO4_DX11_OBJ_FACTORY,
+        FO4_DX11_OBJ_DXGI_DEVICE, FO4_DX11_OBJ_DXGI_ADAPTER, FO4_DX11_OBJ_FACTORY
+    };
+    for (uint32_t i = 0u; i < 7u; ++i) {
         objs[i]->vtable = vtbls[i];
         objs[i]->refcount = 1u;
         objs[i]->kind = kinds[i];
@@ -952,6 +1095,35 @@ int32_t FO4_DX11_API CreateDXGIFactory(const void* riid, void** out_factory) {
  * compiled game DrawTriShape. Shim buffers are CPU-mapped and always ready. */
 void f4nx_wait_buffer_ready(const void* buffer, const void* context) {
     (void)buffer;
+    (void)context;
+}
+
+/* p106: Renderer::Begin path. These five callees have no definition in the
+ * decomp units (L2 no_definition traps); shim buffers are CPU-mapped and the
+ * renderer is the Switch deko3d swapchain, so they reduce to state resets. */
+void f4nx_update_pending_buffer_status(void* renderer) {
+    (void)renderer;
+}
+
+void f4nx_shadow_state_invalidate(void* state) {
+    if (state) {
+        *(uint32_t*)state = 0u;
+    }
+}
+
+void f4nx_rt_set_framebuffer_props(void* manager, const void* props) {
+    (void)manager;
+    (void)props;
+}
+
+void f4nx_flush_commands(void* self, void* head, void* context) {
+    (void)self;
+    (void)head;
+    (void)context;
+}
+
+void f4nx_process_deferred_texture_copies(void* self, void* context) {
+    (void)self;
     (void)context;
 }
 

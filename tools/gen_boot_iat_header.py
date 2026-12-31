@@ -41,7 +41,14 @@ def main() -> int:
     findwin_rva = entries.get("FindWindowA", 0)
     getact_rva = entries.get("GetActiveWindow", 0)
     drawtrishape_rva = next((v for k, v in entries.items() if "DrawTriShape" in k), 0)
+    renderer_begin_rva = next((v for k, v in entries.items() if "?Begin@Renderer@" in k), 0)
+    create_swapchain_rva = next((v for k, v in entries.items() if "?CreateSwapChain@Renderer@" in k), 0)
+    swapchain_present_rva = next((v for k, v in entries.items() if "?FUN_141d0b670@" in k), 0)
     dat_14609bf80_rva = dat_rvas.get("DAT_14609bf80", 0)
+    dat_14609bf88_rva = dat_rvas.get("DAT_14609bf88", 0)
+    dat_14609bf90_rva = dat_rvas.get("DAT_14609bf90", 0)
+    dat_1461ddc60_rva = dat_rvas.get("DAT_1461ddc60", 0)
+    dat_1461ddc68_rva = dat_rvas.get("DAT_1461ddc68", 0)
 
     h_lines = [
         "#pragma once",
@@ -64,7 +71,14 @@ def main() -> int:
         f"#define FO4_BOOT_FINDWINDOWA_RVA     0x{findwin_rva:08x}u",
         f"#define FO4_BOOT_GETACTIVEWINDOW_RVA 0x{getact_rva:08x}u",
         f"#define FO4_BOOT_DRAWTRISHAPE_RVA    0x{drawtrishape_rva:08x}u",
+        f"#define FO4_BOOT_RENDERER_BEGIN_RVA  0x{renderer_begin_rva:08x}u",
+        f"#define FO4_BOOT_CREATESWAPCHAIN_RVA 0x{create_swapchain_rva:08x}u",
+        f"#define FO4_BOOT_SWAPCHAIN_PRESENT_RVA 0x{swapchain_present_rva:08x}u",
         f"#define FO4_BOOT_DAT_14609BF80_RVA   0x{dat_14609bf80_rva:08x}u",
+        f"#define FO4_BOOT_DAT_14609BF88_RVA   0x{dat_14609bf88_rva:08x}u",
+        f"#define FO4_BOOT_DAT_14609BF90_RVA   0x{dat_14609bf90_rva:08x}u",
+        f"#define FO4_BOOT_DAT_1461DDC60_RVA   0x{dat_1461ddc60_rva:08x}u",
+        f"#define FO4_BOOT_DAT_1461DDC68_RVA   0x{dat_1461ddc68_rva:08x}u",
         f"#define FO4_BOOT_IAT_SLOT_COUNT      {len(iat_rvas)}u",
         "",
         "typedef struct fo4_boot_iat_slot {",

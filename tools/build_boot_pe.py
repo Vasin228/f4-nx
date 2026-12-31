@@ -1156,6 +1156,8 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_140d30000_b_f4.cpp.obj",
     # p089 (Stage 10): BSGraphics::Renderer::Begin + DrawTriShape + FUN_141d0b390/b3b0
     "src_f4staging_f4blk_141d00000_b_o2.cpp.obj",
+    # p107: real CreateSwapChainRenderTarget (swapchain/backbuffer/present bridge)
+    "src_f4staging_f4blk_141d10000_7_o2.cpp.obj",
     # p092 (Stage 7 finish push): Main ctor + InitializeStaticServices + JobSystem + PlayerStart
     "src_f4staging_f4blk_140d30000_5_f4.cpp.obj",
     "src_f4staging_f4blk_140d30000_c_o2.cpp.obj",
@@ -2104,6 +2106,16 @@ def build_aliases() -> tuple[int, int]:
     overrides["?FUN_1429296a0@f4m_142926de0@@YAXPEAXPEAM@Z"] = "?FUN_1429296a0@Unknown1429296a0@f4m_1429296a0@@QEAAXPEBVUnknownEvent1429296a0@2@@Z"
     # p105: live game draw path (Renderer::DrawTriShape -> DX11 shim -> deko3d)
     overrides["?WaitBufferUntilReady@BSGraphics@f4m_141d0bfb0@@YAXPEBVBuffer@12@PEAUID3D11DeviceContext@@@Z"] = "f4nx_wait_buffer_ready"
+    # p106: real Renderer::Begin frame path (L2 no_definition trap callees)
+    overrides["?UpdatePendingBufferStatus@Renderer@BSGraphics@f4m_141d0b420@@QEAAXXZ"] = "f4nx_update_pending_buffer_status"
+    overrides["?Invalidate@RendererShadowState@BSGraphics@f4m_141d0b420@@QEAAXXZ"] = "f4nx_shadow_state_invalidate"
+    overrides["?SetFrameBufferProperties@RenderTargetManager@BSGraphics@f4m_141d0b420@@QEAAXAEBURenderTargetProperties@23@@Z"] = "f4nx_rt_set_framebuffer_props"
+    overrides["?FlushCommands@BSD3DResourceCreator@f4m_141d49e90@@AEAAXPEAVBuffer@BSGraphics@2@PEAUID3D11DeviceContext@2@@Z"] = "f4nx_flush_commands"
+    overrides["?ProcessDeferredTextureCopies@BSD3DResourceCreator@f4m_141d49e90@@AEAAXPEAUID3D11DeviceContext@2@@Z"] = "f4nx_process_deferred_texture_copies"
+    # p107: real swapchain/backbuffer/present bridge (CreateSwapChainRenderTarget + RT props)
+    overrides["?CreateSwapChainRenderTarget@BSGraphics@f4m_141d0b1b0@@YAXI@Z"] = "?CreateSwapChainRenderTarget@BSGraphics@f4m_141d17be0@@YAXI@Z"
+    overrides["?CreateSwapChainRenderTarget@BSGraphics@f4m_141d0ac00@@YAXI@Z"] = "?CreateSwapChainRenderTarget@BSGraphics@f4m_141d17be0@@YAXI@Z"
+    overrides["?SetFrameBufferProperties@RenderTargetManager@BSGraphics@f4m_141d17be0@@QEAAXAEBURenderTargetProperties@23@@Z"] = "f4nx_rt_set_framebuffer_props"
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
     ov_used = 0
@@ -2394,7 +2406,8 @@ def main() -> int:
                         "?FUN_140d35930@", "?FUN_141b41a60@", "?FUN_140d3ec60@", "?FUN_1401cea50@",
                         "?FUN_140d3ee20@", "?InitSDM@BSResource@", "?FUN_140d69990@",
                         "?KillArchive2ResourceManager@", "?FUN_141b82500@", "?FUN_141b880c0@",
-                        "?FUN_1414813f0@", "?FUN_140d0cc00@", "?DrawTriShape@",
+                        "?FUN_1414813f0@", "?FUN_140d0cc00@", "?DrawTriShape@", "?Begin@Renderer@",
+                        "?CreateSwapChain@Renderer@", "?FUN_141d0b670@",
                     )
                 ):
                     entry_rvas[sym] = rva
