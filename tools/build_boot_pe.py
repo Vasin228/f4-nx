@@ -38,6 +38,7 @@ WORK = ROOT / "build" / "p032"
 SHIM_SPECS = [
     ("platform/win32_compat/fo4_win32_coff_shim.c", "win32_compat", WORK / "fo4_win32_coff_shim.obj"),
     ("platform/win32_compat/fo4_disabled_middleware.c", "win32_compat", WORK / "fo4_disabled_middleware.obj"),
+    ("platform/win32_compat/fo4_scaleform_shims.c", "win32_compat", WORK / "fo4_scaleform_shims.obj"),
     ("platform/crt_compat/fo4_crt_abi.c", "crt_compat", WORK / "fo4_crt_abi.obj"),
     ("platform/rhi_deko3d/fo4_dx11_shim.c", "rhi_deko3d", WORK / "fo4_dx11_shim.obj"),
 ]
@@ -1557,6 +1558,426 @@ BOOT_OBJS = [
     "src_f4staging_f4blk_141d30000_7_o2.cpp.obj",
     "src_f4staging_f4blk_141d40000_9_o2.cpp.obj",
     "src_f4staging_f4blk_142920000_9_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 1 (BSScaleformManager -> Loader/System/Renderer/Font/AS3/Translator/Allocator)
+    "src_f4staging_f4blk_142040000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142040000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142040000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_142040000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_142040000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_142110000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_1_f2.cpp.obj",
+    "src_f4staging_f4blk_142110000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_d_f4.cpp.obj",
+    "src_f4global_f4g_1422e7340.cpp.obj",
+    "src_f4staging_f4blk_142100000_e_o2.cpp.obj",
+    "src_f4global_f4g_142110ad0.cpp.obj",
+    "src_f4staging_f4blk_142970000_7_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 2 (LoaderImpl/ResourceLib/Renderer2D/HAL-D3D1x/DrawTextManager/FontMap/IMenu/Movie)
+    "src_f4global_f4g_141b4a180.cpp.obj",
+    "src_f4global_f4g_141b443c0.cpp.obj",
+    "src_f4global_f4g_1422ea2a0.cpp.obj",
+    "src_f4staging_f4blk_140350000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_141b60000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_141d70000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142100000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142100000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_142100000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_142100000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_142120000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142130000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142140000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_142140000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_142410000_8_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 3 (FontManager/TextKeyMap/Clipboard/ContextImpl/Renderer2DImpl/UIMessage)
+    "src_f4global_f4g_1420b1d20.cpp.obj",
+    "src_f4global_f4g_1422f7ec0.cpp.obj",
+    "src_f4staging_f4blk_142050000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142050000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_142110000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142130000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_142130000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_142140000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142140000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_1422d0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1422d0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1422f0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1422f0000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_142320000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_142330000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142330000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_142330000_a_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 4 (AS3 VM/ASString/ASValue/MovieRoot, Render GlyphCache/MeshCache/MeshGenerator)
+    "src_f4global_f4g_1420c6790.cpp.obj",
+    "src_f4staging_f4blk_142070000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_142080000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142090000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_142090000_b_f4.cpp.obj",
+    "src_f4staging_f4blk_142090000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_142200000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_142320000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142330000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142430000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_142430000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_142430000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_142430000_e_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 5 (AS3 VM error/ExecuteAndRetrieveResult, Value conversions, DisplayObject, NumberUtil)
+    "src_f4global_f4g_14205fb80.cpp.obj",
+    "src_f4global_f4g_142087920.cpp.obj",
+    "src_f4global_f4g_1420bce60.cpp.obj",
+    "src_f4global_f4g_1420d8400.cpp.obj",
+    "src_f4staging_f4blk_140a00000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_142070000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_7_f4.cpp.obj",
+    "src_f4staging_f4blk_142080000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_142090000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1421e0000_6_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 6 (FontMap HashSet node/Set/findIndexCore, SlotInfo/FindFixedSlot, BufferStream)
+    "src_f4staging_f4blk_142090000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_7_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+    "src_f4global_f4g_1400e3d80.cpp.obj",
+    "src_f4global_f4g_140375120.cpp.obj",
+    "src_f4global_f4g_1403bdd10.cpp.obj",
+    "src_f4global_f4g_1403c4ce0.cpp.obj",
+    "src_f4global_f4g_142093ff0.cpp.obj",
+    "src_f4global_f4g_1421ab990.cpp.obj",
+    "src_f4global_f4g_1421e5170.cpp.obj",
+    "src_f4staging_f4blk_140070000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_140090000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_140090000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_1400e0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_1400f0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_140100000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140120000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140120000_7_f4.cpp.obj",
+    "src_f4staging_f4blk_140180000_f_f4_mbsfixedstring-bstarray.cpp.obj",
+    "src_f4staging_f4blk_1401e0000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_140360000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_140390000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_9_f4_mbsscraparray-bstarray.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_1403d0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_1403d0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1403f0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140480000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_140490000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140490000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1404b0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_140630000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140670000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_140680000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_140750000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1407b0000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_1407b0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1407b0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_0_f4_mbstarray-nipoint3copy.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1407c0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140cd0000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_140f00000_3_f4_mbsscraparray-bstarrayheap-bstarray.cpp.obj",
+    "src_f4staging_f4blk_140f00000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_140f00000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_141c80000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142050000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_142090000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_142120000_5_gs.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_e_f5.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_142260000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1422f0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142320000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142370000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142380000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_142380000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_142380000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142430000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142450000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_142470000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142470000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1427a0000_f_o2_mbstarrayheap-bstarray.cpp.obj",
+    "src_f4staging_f4blk_1427b0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142850000_b_f4.cpp.obj",
+    "src_f4staging_f4blk_142850000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1403e0000_0_f5_mbsfixedstring-nipoint2-nipoint3copy-nipoint3.cpp.obj",
+    "src_f4staging_f4blk_140090000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_1400f0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_141b70000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_142030000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_142130000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_d_f5.cpp.obj",
+    "src_f4staging_f4blk_1422e0000_1_f4.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+    "src_f4global_f4g_140375800.cpp.obj",
+    "src_f4global_f4g_1403ce2f0.cpp.obj",
+    "src_f4global_f4g_142063a30.cpp.obj",
+    "src_f4global_f4g_1420dcff0.cpp.obj",
+    "src_f4global_f4g_1420ddab0.cpp.obj",
+    "src_f4global_f4g_1420dde10.cpp.obj",
+    "src_f4global_f4g_1420de4d0.cpp.obj",
+    "src_f4global_f4g_1420dec10.cpp.obj",
+    "src_f4global_f4g_1420df250.cpp.obj",
+    "src_f4global_f4g_1420dfd20.cpp.obj",
+    "src_f4global_f4g_1420e00d0.cpp.obj",
+    "src_f4global_f4g_1420e0580.cpp.obj",
+    "src_f4global_f4g_1420e0780.cpp.obj",
+    "src_f4global_f4g_1420e4680.cpp.obj",
+    "src_f4global_f4g_1420e5420.cpp.obj",
+    "src_f4global_f4g_1420ebc30.cpp.obj",
+    "src_f4global_f4g_1420ec4e0.cpp.obj",
+    "src_f4staging_f4blk_140050000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140090000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_140090000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1400d0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_140150000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_140180000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_140360000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140360000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_140370000_4_f2.cpp.obj",
+    "src_f4staging_f4blk_140370000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_140370000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140370000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_7_f2.cpp.obj",
+    "src_f4staging_f4blk_1403a0000_7_f4_mbstarray.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_1403b0000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_f_f4.cpp.obj",
+    "src_f4staging_f4blk_1403c0000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1403d0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1403d0000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1403d0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1403d0000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_140400000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_140400000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_140660000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_140750000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1407d0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_140cd0000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_140d90000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_140f00000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_140f10000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_1414c0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_1416a0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_142070000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_142080000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_142090000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_7_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_3_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_7_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_9_f5.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_a_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_142100000_f_f5.cpp.obj",
+    "src_f4staging_f4blk_142450000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142300000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_140470000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_140740000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_142110000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_142180000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_140480000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_7_f4.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_9_f4.cpp.obj",
+    "src_f4global_f4g_1420df880.cpp.obj",
+    "src_f4staging_f4blk_1420e0000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_140490000_4_f4.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+    "src_f4staging_f4blk_142160000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_142160000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_142160000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142160000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_142060000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_142060000_d_f4.cpp.obj",
+    "src_f4staging_f4blk_140e30000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_140ce0000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140cf0000_c_f4_mbstarray.cpp.obj",
+    "src_f4staging_f4blk_142080000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_140e20000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_140d70000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_141d00000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140f10000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_140e10000_2_f4.cpp.obj",
+    "src_f4staging_f4blk_140da0000_8_f4.cpp.obj",
+    "src_f4staging_f4blk_142090000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_140090000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140370000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1403e0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_140410000_1_o2.cpp.obj",
+    "src_f4staging_f4blk_140e30000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_140e40000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140f20000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_e_o2.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_142110000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1421a0000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_140e30000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1403f0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_142190000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1403f0000_5_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_140400000_f_o2.cpp.obj",
+    "src_f4staging_f4blk_1409c0000_c_o2.cpp.obj",
+    "src_f4global_f4g_140d0acf0.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_0_f4.cpp.obj",
+    "src_f4staging_f4blk_140ea0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_140710000_c_o2.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_7_f4.cpp.obj",
+    "src_f4global_f4g_142199ee0.cpp.obj",
+    "src_f4staging_f4blk_142190000_a_o2.cpp.obj",
+    "src_f4staging_f4blk_141cb0000_c_f4.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1420c0000_4_o2.cpp.obj",
+    "src_f4staging_f4blk_140d70000_4_f4.cpp.obj",
+    "src_f4staging_f4blk_140080000_9_f4.cpp.obj",
+    "src_f4staging_f4blk_140d70000_a_o2.cpp.obj",
+    "src_f4global_f4g_140d09510.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_1_f4.cpp.obj",
+    "src_f4staging_f4blk_140380000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_1405d0000_6_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_5_f4.cpp.obj",
+    "src_f4staging_f4blk_140f00000_9_o2.cpp.obj",
+    "src_f4staging_f4blk_1420d0000_6_f4.cpp.obj",
+    "src_f4staging_f4blk_1421b0000_0_o2.cpp.obj",
+    "src_f4staging_f4blk_140da0000_9_f2.cpp.obj",
+    "src_f4global_f4g_1420ea5a0.cpp.obj",
+    "src_f4staging_f4blk_140660000_b_o2.cpp.obj",
+    "src_f4staging_f4blk_1420a0000_2_o2.cpp.obj",
+    "src_f4staging_f4blk_142180000_5_o2.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+    "src_f4global_f4g_142180930.cpp.obj",
+    "src_f4staging_f4blk_142070000_d_o2.cpp.obj",
+    "src_f4staging_f4blk_142080000_3_o2.cpp.obj",
+    "src_f4staging_f4blk_1420b0000_e_f4.cpp.obj",
+    "src_f4staging_f4blk_142120000_4_gs.cpp.obj",
+    "src_f4staging_f4blk_1421e0000_5_o2.cpp.obj",
+    "src_f4global_f4g_1421740e0.cpp.obj",
+    "src_f4global_f4g_1422ce0b0.cpp.obj",
+
+    # p110: Scaleform/GFx runtime batch 7 (depth-8 closure: GFx render/AS3 VM/BSResource)
+    "src_f4staging_f4blk_1420c0000_8_o2.cpp.obj",
+    "src_f4staging_f4blk_142160000_7_o2.cpp.obj",
 ]
 
 DATA_SYM_RE = re.compile(r"^(?:DAT_|\?DAT_|\?\?_7|\?\?_R|\?PTR_|PTR_|_tls_index$)")
@@ -1601,6 +2022,10 @@ def build_aliases() -> tuple[int, int]:
     overrides["FUN_141b42ef0"] = _gb
     overrides["?FUN_141b42ef0@f4m_141b42fd0@@YAAEAUBucketTable@1@XZ"] = _gb
     overrides["?FUN_141b42ef0@@YAPEAUBucketTable_141b43db0@@XZ"] = _gb
+    # p110: remaining GFx closure traps (anon-ns renames in aliases_all.rsp use ?A0x@)
+    overrides["?FUN_141b42ef0@@YAPEAUBucketTable_141b443c0@@XZ"] = _gb
+    overrides["?FUN_141b1d380@f4m_141b1d030@@YAPEAXPEAPEAX@Z"] = "??0Source@fo4_anon_f4blk_141b10000_d_o2_0@BSThreadEvent@f4m_141b1d380@@QEAA@XZ"
+    overrides["?FUN_141b43c80@@YA_NAEAPEAUEntry@BSStringPool@@PEB_WG_N@Z"] = "?FindEntry@fo4_anon_f4blk_141b40000_3_o2_0@f4m_141b43c80@@YA_NAEAPEAVEntry@BSStringPool@2@PEB_WG_N@Z"
     overrides["?FUN_141b42ef0@f4m_141b43190@@YAPEAPEAVEntry@BSStringPool@1@XZ"] = _gb
     overrides["?FUN_141b42ef0@f4m_141b432d0@@YAPEAPEAUStringEntry_141b432d0@1@XZ"] = _gb
     # p085: GenerateCRC (FUN_141b106b0) + Main_InitStartCell (FUN_140d3f5c0) anon-ns overrides
@@ -2119,6 +2544,185 @@ def build_aliases() -> tuple[int, int]:
     # p109: RenderTargetManager current platform target index (0 = main swapchain color / depth target)
     overrides["?QCurrentPlatformRenderTarget@RenderTargetManager@BSGraphics@f4m_141d0b8b0@@QEBAHXZ"] = "f4nx_current_render_target"
     overrides["?QCurrentPlatformDepthStencilTarget@RenderTargetManager@BSGraphics@f4m_141d0b970@@QEBAHXZ"] = "f4nx_current_depth_target"
+    # p110: Scaleform/GFx runtime (BSScaleformManager dependencies)
+    overrides["??0BSScaleformAllocatorPaged@fo4_anon_f4g_142110430_0@@QEAA@XZ"] = "??0BSScaleformAllocatorPaged@f4m_1421120c0@@QEAA@XZ"
+    overrides["??0?$Rect@M@Render@Scaleform@@QEAA@XZ"] = "f4nx_gfx_rectf_ctor"
+    overrides["??0Color@Render@Scaleform@@QEAA@XZ"] = "f4nx_gfx_color_ctor"
+    overrides["??0Viewport@Render@Scaleform@@QEAA@XZ"] = "f4nx_gfx_viewport_ctor"
+    overrides["??0EntryData@ContextImpl@Render@Scaleform@@QEAA@W4EntryType@0123@G@Z"] = "f4nx_gfx_entrydata_ctor"
+    overrides["?GetStream@BSResourceStreamParser@@UEBAPEAVNiBinaryStream@@XZ"] = "f4nx_gfx_streamparser_getstream"
+    overrides["?BufferStream@?$BSStreamParser@D@f4m_1421113e0@@QEAA_NXZ"] = "?FUN_142112f20@f4m_142112f20@@YA_NPEAUOwner_142112f20@1@@Z"
+    overrides["?BufferStream@?$BSStreamParser@_W@@AEAA_NXZ"] = "?BufferStream@?$BSStreamParser@_W@f4m_1422e7870@@QEAA_NXZ"
+
+    # p110: auto-resolved Scaleform/AS3 alias + shape matches
+    overrides["??0Array@fl@Instances@AS3@GFx@Scaleform@@IEAA@AEAVTraits@InstanceTraits@345@@Z"] = "??0Array@fl@Instances@AS3@GFx@Scaleform@f4m_142164f00@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"
+    overrides["??0Array@fl@Instances@AS3@GFx@Scaleform@f4m_142098020@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"] = "??0Array@fl@Instances@AS3@GFx@Scaleform@f4m_142164f00@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"
+    overrides["??0Array@fl@Instances@AS3@GFx@Scaleform@f4m_1420e90b0@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"] = "??0Array@fl@Instances@AS3@GFx@Scaleform@f4m_142164f00@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"
+    overrides["??0Catch@fl@Instances@AS3@GFx@Scaleform@f4m_1420e9230@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"] = "?FUN_1421652a0@f4m_1421652a0@@YAPEAXPEAUObject@1@@Z"
+    overrides["??0ExceptionInfo@MethodBodyInfo@Abc@AS3@GFx@Scaleform@f4m_142090720@@QEAA@KKKKK@Z"] = "??0ExceptionInfo@MethodBodyInfo@Abc@AS3@GFx@Scaleform@f4m_1421a89e0@@QEAA@KKKKK@Z"
+    overrides["??0Instance@AS3@GFx@Scaleform@f4m_1420e8f00@@QEAA@AEAVTraits@InstanceTraits@1234@@Z"] = "??0Instance@f4m_142060270@@QEAA@AEAUTraits@1@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@@QEAA@AEAVVMFile@123@AEBV0Abc@123@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e12c0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e26e0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e3700@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e3b10@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e41d0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e48c0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e51c0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e5ae0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420e7d20@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420ed190@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Multiname@AS3@GFx@Scaleform@f4m_1420ed560@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"] = "??0Multiname@AS3@GFx@Scaleform@f4m_1420614a0@@QEAA@AEAVVMFile@1234@AEBV0Abc@1234@@Z"
+    overrides["??0Object@fl@Instances@AS3@GFx@Scaleform@f4m_1420e9c90@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"] = "?FUN_142166f40@f4m_142166f40@@YAPEAXPEAUObject@1@@Z"
+    overrides["??0ReadArgs@AS3@GFx@Scaleform@@QEAA@AEAVVM@123@K@Z"] = "??0ReadArgs@AS3@GFx@Scaleform@f4m_142062230@@QEAA@AEAVVM@1234@K@Z"
+    overrides["??0ReadArgs@AS3@GFx@Scaleform@f4m_1420de180@@QEAA@AEAVVM@1234@K@Z"] = "??0ReadArgs@AS3@GFx@Scaleform@f4m_142062230@@QEAA@AEAVVM@1234@K@Z"
+    overrides["??0ReadArgs@AS3@GFx@Scaleform@f4m_1420de360@@QEAA@AEAVVM@1234@K@Z"] = "??0ReadArgs@AS3@GFx@Scaleform@f4m_142062230@@QEAA@AEAVVM@1234@K@Z"
+    overrides["??0ReadArgs@AS3@GFx@Scaleform@f4m_1420e1110@@QEAA@AEAVVM@1234@K@Z"] = "??0ReadArgs@AS3@GFx@Scaleform@f4m_142062230@@QEAA@AEAVVM@1234@K@Z"
+    overrides["??0ReadArgs@AS3@GFx@Scaleform@f4m_1420e12c0@@QEAA@AEAVVM@1234@K@Z"] = "??0ReadArgs@AS3@GFx@Scaleform@f4m_142062230@@QEAA@AEAVVM@1234@K@Z"
+    overrides["??0ReadArgs@AS3@GFx@Scaleform@f4m_1420e1900@@QEAA@AEAVVM@1234@K@Z"] = "??0ReadArgs@AS3@GFx@Scaleform@f4m_142062230@@QEAA@AEAVVM@1234@K@Z"
+    overrides["??0State@TR@AS3@GFx@Scaleform@@QEAA@AEAVTracer@234@_K@Z"] = "??0State@TR@AS3@GFx@Scaleform@f4m_142063670@@QEAA@AEAVTracer@2345@_K@Z"
+    overrides["??0State@TR@AS3@GFx@Scaleform@f4m_14207ad30@@QEAA@AEBV012345@@Z"] = "?FUN_142063730@f4m_142063730@@YAPEAUObject@1@PEAU21@PEAUArg1@1@@Z"
+    overrides["??0XMLList@fl@Instances@AS3@GFx@Scaleform@f4m_1420e41d0@@IEAA@AEAVTraits@InstanceTraits@3456@@Z"] = "?FUN_142168410@f4m_142168410@@YAPEAXPEAUObject@1@@Z"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e12c0@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e26e0@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e3700@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e3b10@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e41d0@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e51c0@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e5ae0@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e7660@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e7d20@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420e95a0@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420ed190@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1Multiname@AS3@GFx@Scaleform@f4m_1420ed560@@QEAA@XZ"] = "??1Multiname@AS3@GFx@Scaleform@f4m_14206ccf0@@QEAA@XZ"
+    overrides["??1ReadArgs@AS3@GFx@Scaleform@f4m_1420de180@@QEAA@XZ"] = "??1SmallValueList@AS3@GFx@Scaleform@f4m_14206d050@@QEAA@XZ"
+    overrides["??1ReadArgs@AS3@GFx@Scaleform@f4m_1420de360@@QEAA@XZ"] = "??1SmallValueList@AS3@GFx@Scaleform@f4m_14206d050@@QEAA@XZ"
+    overrides["??1ReadArgs@AS3@GFx@Scaleform@f4m_1420e1110@@QEAA@XZ"] = "??1SmallValueList@AS3@GFx@Scaleform@f4m_14206d050@@QEAA@XZ"
+    overrides["??1ReadArgs@AS3@GFx@Scaleform@f4m_1420e12c0@@QEAA@XZ"] = "??1SmallValueList@AS3@GFx@Scaleform@f4m_14206d050@@QEAA@XZ"
+    overrides["??1ReadArgs@AS3@GFx@Scaleform@f4m_1420e1900@@QEAA@XZ"] = "??1SmallValueList@AS3@GFx@Scaleform@f4m_14206d050@@QEAA@XZ"
+    overrides["??1ReadValueObject@AS3@GFx@Scaleform@f4m_1420e7b90@@QEAA@XZ"] = "??1ReadValueObject@AS3@GFx@Scaleform@f4m_14206d950@@QEAA@XZ"
+    overrides["??1ReadValueObject@AS3@GFx@Scaleform@f4m_1420eca10@@QEAA@XZ"] = "??1ReadValueObject@AS3@GFx@Scaleform@f4m_14206d950@@QEAA@XZ"
+    overrides["?ActivateLastDoor@AIProcess@f4m_140d9a9f0@@QEAA_NPEAVActor@2@@Z"] = "?ActivateLastDoor@AIProcess@f4m_140e3cd00@@QEAA_NPEAVActor@2@@Z"
+    overrides["?AddMovedReference@BGSSaveLoadReferencesMap@f4m_140cdc9d0@@QEAAXI@Z"] = "?FUN_140ce2ca0@f4m_140ce2ca0@@YAXPEAUSaveLoadReferencesMap@1@I@Z"
+    overrides["?AddReference@BGSSaveLoadReferencesMap@f4m_140cdc9d0@@QEAAXII@Z"] = "?FUN_140ce2d70@DetectionManager@f4m_140ce2d70@@QEAAXII@Z"
+    overrides["?AddReference@BGSSaveLoadReferencesMap@f4m_140cdc9d0@@QEAAXIIAEBVNiPoint3@@@Z"] = "?AddReference@BGSSaveLoadReferencesMap@f4m_140cfce60@@QEAAXIIAEBVNiPoint3@@@Z"
+    overrides["?CanBeNull@Tracer@AS3@GFx@Scaleform@f4m_142090720@@QEBA?AW4TraceNullType@Value@2345@AEBVTraits@InstanceTraits@2345@@Z"] = "?FUN_142082bd0@f4m_142082bd0@@YAHPEAUObject@1@PEAURef@1@@Z"
+    overrides["?CheckforNewPackage@AIProcess@f4m_140d9a9f0@@QEAA_NPEAVActor@2@_N@Z"] = "?CheckforNewPackage@AIProcess@f4m_140e28f80@@QEAA_NPEAVActor@2@_N@Z"
+    overrides["?ClearAnimationStates@Actor@f4m_140d9a9f0@@QEAAXXZ"] = "?FUN_140d7dfe0@f4m_140d7dfe0@@YAXPEAUActorStub@1@@Z"
+    overrides["?DecRef@Renderer@BSGraphics@f4m_1403a1fe0@@QEAAXPEAVTriShape@23@@Z"] = "?FUN_141d0c5d0@f4m_141d0c5d0@@YAXPEAUObject@1@PEAUArg1@1@@Z"
+    overrides["?Desync@RefrInteraction@f4m_140d9a9f0@@SAXAEBVTESObjectREFR@2@_N@Z"] = "?Desync@RefrInteraction@f4m_140f1d2d0@@SAXAEBVTESObjectREFR@2@_N@Z"
+    overrides["?DispelPermanentMagic@Actor@f4m_140d9a9f0@@QEAAX_N0000@Z"] = "?DispelPermanentMagic@Actor@f4m_140e12c50@@QEAAX_N0000@Z"
+    overrides["?DoDeathStuff@Actor@f4m_140d9a9f0@@QEAAXXZ"] = "?DoDeathStuff@Actor@f4m_140da8870@@QEAAXXZ"
+    overrides["?ExecuteVTableIndUnsafe@VM@AS3@GFx@Scaleform@@AEAAXKAEBVTraits@234@AEAVValue@234@IPEBV6234@@Z"] = "?ExecuteVTableIndUnsafe@VM@AS3@GFx@Scaleform@f4m_1420995d0@@AEAAXKAEBVTraits@2345@AEAVValue@2345@IPEBV72345@@Z"
+    overrides["?ExecuteVTableIndUnsafe@VM@AS3@GFx@Scaleform@f4m_1420de180@@AEAAXKAEBVTraits@2345@AEAVValue@2345@IPEBV72345@@Z"] = "?ExecuteVTableIndUnsafe@VM@AS3@GFx@Scaleform@f4m_1420995d0@@AEAAXKAEBVTraits@2345@AEAVValue@2345@IPEBV72345@@Z"
+    overrides["?FUN_140094c80@ExtraDataList@f4m_140d9a9f0@@QEAAXXZ"] = "?RemoveSayToTopicInfoExtraData@f4m_140094c80@@YA_NPEAVExtraDataList@1@@Z"
+    overrides["?FUN_140376060@@YA_NPEAUKernel@?$CellMap@UTaskPtr@@@@PEAUEntry@2@IAEBIAEAUAlwaysMatchFunctor@@@Z"] = "?ConditionalRemoveAt@ScatterTable_140376060@f4m_140376060@@QEAA_NPEAUScatterEntry_140376060@2@IPEBIPEAUAlwaysMatch_140376060@2@@Z"
+    overrides["?FUN_1403ee090@f4m_1403c93b0@@YA_NPEAVObject_1403c93b0@1@PEAXI@Z"] = "?MoveToEditorLocation@TESObjectREFR@f4m_1403ee090@@QEAA_NPEAVTESForm@2@_N@Z"
+    overrides["?FUN_140411410@f4m_1403c93b0@@YAPEAXPEAVObject_1403c93b0@1@PEAX@Z"] = "FUN_140411410"
+    overrides["?FUN_140e3d0a0@AIProcess@f4m_140d9a9f0@@QEBA_NXZ"] = "?HasOptionalByteAt10Offset577@f4m_140e3d0a0@@YA_NPEBQEBE@Z"
+    overrides["?FUN_140e447f0@AIProcess@f4m_140d9a9f0@@QEBA_NXZ"] = "?HasOptionalByteAt10Offset581@f4m_140e447f0@@YA_NPEBQEBE@Z"
+    overrides["?FUN_140f287d0@MovementControllerNPC@f4m_140d9a9f0@@QEAAXXZ"] = "?RefreshState@RefreshableObject@f4m_140f287d0@@QEAAXXZ"
+    overrides["?FUN_1420a3550@AS3@GFx@Scaleform@f4m_1420bb4f0@@YAPEAUClassTraits@1234@PEAVVM@1234@PEAUValue@1234@@Z"] = "?GetClassTraits@VM@AS3@GFx@Scaleform@f4m_1420a3550@@QEBAAEBVTraits@ClassTraits@2345@AEBVValue@2345@@Z"
+    overrides["?FUN_1420a9d40@f4m_1420ee130@@YAPEAUSlotTable@1@PEAXPEAUTraits@1@@Z"] = "?FUN_1420a9d40@f4m_1420a9d40@@YA_J_J0@Z"
+    overrides["?FUN_1420bebb0@AS3@GFx@Scaleform@f4m_1420bb4f0@@YAXPEAUValueStack@1234@PEAUValue@1234@_N@Z"] = "?PopReserved@ValueStack@AS3@GFx@Scaleform@f4m_1420bebb0@@QEAAXPEAVValue@2345@_N@Z"
+    overrides["?FUN_1420cbf50@@YAXPEAXPEBX_K@Z"] = "?ResizeNoConstruct@?$ArrayDataBase@VValue@AS3@GFx@Scaleform@f4m_1420cbf50@@U?$AllocatorDH@VValue@AS3@GFx@Scaleform@f4m_1420cbf50@@$01@45@UArrayDefaultPolicy@45@@Scaleform@f4m_1420cbf50@@QEAAXPEBX_K@Z"
+    overrides["?FUN_1420cc3a0@AS3@GFx@Scaleform@f4m_1420bb4f0@@YAPEAUClassTraits@1234@PEAVVM@1234@PEAUVMFile@1234@PEAUMultiname@1234@@Z"] = "?Resolve2ClassTraits@VM@AS3@GFx@Scaleform@f4m_1420cc3a0@@QEAAPEBVTraits@ClassTraits@2345@AEAVVMFile@2345@AEBVMultiname@Abc@2345@@Z"
+    overrides["?FUN_1421192b0@EntryDBBase_140d54b60@f4m_142115480@@QEAAXPEAUEntry_140d54b60@2@I@Z"] = "?ReleaseEntry@EntryDBBase_1421192b0@BSResource@f4m_1421192b0@@QEAAXPEAUEntry_1421192b0@23@I@Z"
+    overrides["?FUN_1421a9920@AS3@GFx@Scaleform@f4m_1420bb4f0@@YA_NPEAUHandlerTable@1234@_KAEA_K@Z"] = "?FindExceptionInfo@Exception@MethodBodyInfo@Abc@AS3@GFx@Scaleform@f4m_1421a9920@@QEBA_N_KAEA_K@Z"
+    overrides["?FinishDying@AIProcess@f4m_140d9a9f0@@QEAAXPEAVActor@2@@Z"] = "?FinishDying@AIProcess@f4m_140e3c000@@QEAAXPEAVActor@2@@Z"
+    overrides["?GetClassTraits@VM@AS3@GFx@Scaleform@f4m_1420dd220@@QEBAAEBVTraits@ClassTraits@2345@AEBVValue@2345@@Z"] = "?GetClassTraits@VM@AS3@GFx@Scaleform@f4m_1420a3550@@QEBAAEBVTraits@ClassTraits@2345@AEBVValue@2345@@Z"
+    overrides["?GetEditorDead@TESObjectREFR@f4m_140d9a9f0@@QEBA_NXZ"] = "?FUN_1403f3ae0@f4m_1403f3ae0@@YA_NPEAUTaggedForm@1@@Z"
+    overrides["?GetNextPropIndex@Namespace@fl@Instances@AS3@GFx@Scaleform@f4m_1420e5ea0@@QEBA?AVGlobalSlotIndex@4567@V84567@@Z"] = "?GetNextPropIndex@Namespace@fl@Instances@AS3@GFx@Scaleform@f4m_1421931f0@@QEBA?AVGlobalSlotIndex@4567@V84567@@Z"
+    overrides["?GetNull@Value@AS3@GFx@Scaleform@f4m_1420e5ea0@@SAAEBV12345@XZ"] = "?FUN_1420a95a0@f4m_1420a95a0@@YAPEAXXZ"
+    overrides["?GetQuestObject@TESObjectREFR@f4m_140d9a9f0@@QEBA_NXZ"] = "?FUN_1403f5d50@f4m_1403f5d50@@YAEPEAX@Z"
+    overrides["?GetSlotInfo@Slots@AS3@GFx@Scaleform@f4m_1420ecc10@@QEBAAEBVSlotInfo@2345@VAbsoluteIndex@2345@@Z"] = "?GetSlotInfo@Slots@f4m_1420ac520@@QEBAAEBUSlotInfo@2@UAbsoluteIndex@2@@Z"
+    overrides["?GetWorldspace@TESObjectREFR@f4m_140cdc9d0@@QEAAPEAVTESWorldSpace@2@XZ"] = "?GetWorldspace@TESObjectREFR@f4m_14040f290@@QEAAPEAVTESWorldSpace@2@XZ"
+    overrides["?HandleLeaveHigh@PowerArmor@f4m_140d9a9f0@@YAXAEAVActor@2@W4PROCESS_TYPE@2@@Z"] = "?HandleLeaveHigh@PowerArmor@f4m_1409cc7d0@@YAXAEAVActor@2@W4PROCESS_TYPE@2@@Z"
+    overrides["?Initialize@BGSUnloadedFormBuffer@f4m_140cdc9d0@@QEAAXPEAVBGSSaveFormBuffer@2@@Z"] = "?Initialize@BGSUnloadedFormBuffer@@QEAAXPEAVBGSSaveFormBuffer@@@Z"
+    overrides["?InitializeBlock@Tracer@AS3@GFx@Scaleform@f4m_1420d9a00@@QEAAXAEAVBlock@TR@2345@AEBV672345@@Z"] = "?InitializeBlock@Tracer@AS3@GFx@Scaleform@f4m_1420b08e0@@QEAAXAEAVBlock@TR@2345@AEBV672345@@Z"
+    overrides["?IsActorFollowingEscortingPlayer@PlayerCharacter@f4m_140d9a9f0@@QEAA_NPEAVActor@2@@Z"] = "?IsActorFollowingEscortingPlayer@PlayerCharacter@f4m_140ea2040@@QEAA_NPEAVActor@2@@Z"
+    overrides["?IsInterruptPackage@TESPackage@f4m_140d9a9f0@@QEAA_NXZ"] = "?IsInterruptPackage@TESPackage@f4m_14071c7d0@@QEAA_NXZ"
+    overrides["?MergeBlock@Tracer@AS3@GFx@Scaleform@f4m_1420d9a00@@QEAA?AVCheckResult@2345@AEAVBlock@TR@2345@AEBV782345@@Z"] = "?MergeBlock@Tracer@AS3@GFx@Scaleform@f4m_1420b7f90@@QEAA?AVCheckResult@2345@AEAVBlock@TR@2345@AEBV782345@@Z"
+    overrides["?Pick@SparseArray@Impl@AS3@GFx@Scaleform@f4m_1420e90b0@@QEAAXAEAVValueStack@3456@_K@Z"] = "?Pick@SparseArray@Impl@AS3@GFx@Scaleform@@QEAAXAEAVValueStack@345@_K@Z"
+    overrides["?Pick@Value@AS3@GFx@Scaleform@f4m_1420e41d0@@QEAAXPEAVObject@2345@@Z"] = "?FUN_1420be0d0@f4m_1420be0d0@@YAXPEAVValue@AS3@GFx@Scaleform@1@PEAVObject@3451@@Z"
+    overrides["?Pick@Value@AS3@GFx@Scaleform@f4m_1420e95a0@@QEAAXPEAVClass@2345@@Z"] = "?Pick@Value@AS3@GFx@Scaleform@f4m_1420be050@@QEAAXPEAVClass@2345@@Z"
+    overrides["?PickUnsafe@Value@AS3@GFx@Scaleform@f4m_1420e99e0@@QEAAXPEAVFunctionBase@Instances@2345@@Z"] = "?PickUnsafe@Value@AS3@GFx@Scaleform@f4m_14219a1d0@@QEAAXPEAVFunctionBase@Instances@2345@@Z"
+    overrides["?ProcessQueue@BSPortalGraph@f4m_142813310@@QEAAXXZ"] = "?ProcessQueue@BSPortalGraph@f4m_141cbcf00@@QEAAXXZ"
+    overrides["?PushBack@SparseArray@Impl@AS3@GFx@Scaleform@@QEAAXAEBVValue@345@@Z"] = "?FUN_14219ad70@f4m_14219ad70@@YAXPEAUNode_14219ad70@1@PEAX@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@@IEAAXAEAVMultiname@234@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e12c0@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e26e0@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e3700@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e3b10@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e41d0@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e51c0@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e5ae0@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420e7d20@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420ed190@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?Read@StackReader@AS3@GFx@Scaleform@f4m_1420ed560@@IEAAXAEAVMultiname@2345@@Z"] = "?Read@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVMultiname@2345@@Z"
+    overrides["?RegisterOrigOpCode@Tracer@AS3@GFx@Scaleform@f4m_1420d9a00@@AEAAX_K@Z"] = "?RegisterOrigOpCode@Tracer@AS3@GFx@Scaleform@f4m_1420c4f50@@AEAAX_K@Z"
+    overrides["?RemoveFarSkinObject@Actor@f4m_140d9a9f0@@QEAAXXZ"] = "?RemoveFarSkinObject@Actor@f4m_140d74b70@@QEAAXXZ"
+    overrides["?RemoveLargeRefOwnerCell@ExtraDataList@@QEAAXPEAVTESObjectCELL@@@Z"] = "?RemoveLargeRefOwnerCell@ExtraDataList@f4m_140089910@@QEAAXPEAVTESObjectCELL@2@@Z"
+    overrides["?Resolve2ClassTraits@VM@AS3@GFx@Scaleform@@QEAAPEBVTraits@ClassTraits@234@AEAVVMFile@234@AEBVMultiname@Abc@234@@Z"] = "?Resolve2ClassTraits@VM@AS3@GFx@Scaleform@f4m_1420cc3a0@@QEAAPEBVTraits@ClassTraits@2345@AEAVVMFile@2345@AEBVMultiname@Abc@2345@@Z"
+    overrides["?RestoreFullHealthAndConditions@Actor@f4m_140d9a9f0@@QEAAXXZ"] = "?RestoreFullHealthAndConditions@Actor@f4m_140d7a370@@QEAAXXZ"
+    overrides["?SetHeader@BGSSaveFormBuffer@f4m_140cdc9d0@@QEAAXIVBGSChangeFlags@2@W4ENUM_FORM_ID@@E@Z"] = "?FUN_140d09510@@YAXPEAVBGSSaveFormBuffer@@IVBGSChangeFlags@@W4ENUM_FORM_ID@@E@Z"
+    overrides["?SetProperty@AS3@GFx@Scaleform@f4m_1420e7d20@@YA?AVCheckResult@1234@AEAVVM@1234@AEBVValue@1234@AEBVMultiname@1234@1@Z"] = "?FUN_1420d1140@f4m_1420d1140@@YA?AUCheckResult@AS3@GFx@Scaleform@1@AEAVVM@3451@AEBVValue@3451@AEBVMultiname@3451@1@Z"
+    overrides["?SetProperty@AS3@GFx@Scaleform@f4m_1420ed190@@YA?AVCheckResult@1234@AEAVVM@1234@AEBVValue@1234@AEBVMultiname@1234@1@Z"] = "?FUN_1420d1140@f4m_1420d1140@@YA?AUCheckResult@AS3@GFx@Scaleform@1@AEAVVM@3451@AEBVValue@3451@AEBVMultiname@3451@1@Z"
+    overrides["?SetRTNameUnsafe@Multiname@AS3@GFx@Scaleform@f4m_1420e7660@@IEAAXAEBVValue@2345@@Z"] = "?SetRTNameUnsafe@Multiname@AS3@GFx@Scaleform@f4m_1420d1dc0@@QEAAXAEBVValue@2345@@Z"
+    overrides["?SetRefMetaDataSeenTime@BGSLocation@f4m_140d9a9f0@@SAXII@Z"] = "?FUN_140380de0@f4m_140380de0@@YAXHH@Z"
+    overrides["?SetWantDormant@TESQuest@f4m_14037f900@@QEAAX_N@Z"] = "?FUN_1405d6600@f4m_1405d6600@@YAX_K0@Z"
+    overrides["?SkipDeadCode@Tracer@AS3@GFx@Scaleform@f4m_1420d9a00@@AEAAXAEA_K@Z"] = "?SkipDeadCode@Tracer@AS3@GFx@Scaleform@f4m_1420d5d50@@AEAAXAEA_K@Z"
+    overrides["?StopCombatandAlarmonActor@ProcessLists@f4m_140d9a9f0@@QEAAXPEAVActor@2@_N@Z"] = "?FUN_140f094e0@f4m_140f094e0@@YAX_K0E@Z"
+    overrides["?SubstituteOpCode@Tracer@AS3@GFx@Scaleform@f4m_1420d9a00@@AEAA_NW4OpCode@Code@Abc@2345@AEA_KAEAVState@TR@2345@@Z"] = "?SubstituteOpCode@Tracer@AS3@GFx@Scaleform@f4m_1420d68a0@@AEAA_NW4OpCode@Code@Abc@2345@AEA_KAEAVState@TR@2345@@Z"
+    overrides["?ToStringDataPtr@StringView@Abc@AS3@GFx@Scaleform@@QEBA?AVStringDataPtr@5@XZ"] = "?FUN_1421b0770@f4m_1421b0770@@YAPEAXPEAUObject@1@PEIAUObject2@1@@Z"
+    overrides["?UpdateVoiceTimer@Actor@f4m_140d9a9f0@@QEAAX_N@Z"] = "?UpdateVoiceTimer@Actor@f4m_140da9af0@@QEAAX_N@Z"
+    overrides["?exec_opcode@State@TR@AS3@GFx@Scaleform@f4m_1420d9a00@@QEAAXW4OpCode@Code@Abc@3456@AEA_K@Z"] = "?FUN_1420ea5a0@Tracer@@QEAAXHPEA_K@Z"
+    overrides["FUN_14066b6c0"] = "?FUN_14066b6c0@f4m_14066b6c0@@YA_N_K0@Z"
+    overrides["FUN_1420a2e70"] = "?FUN_1420a2e70@f4m_1420a2e70@@YAPEAXPEAUCacheOwner_1420a2e70@1@@Z"
+    overrides["FUN_1420a3550"] = "?GetClassTraits@VM@AS3@GFx@Scaleform@f4m_1420a3550@@QEBAAEBVTraits@ClassTraits@2345@AEBVValue@2345@@Z"
+    overrides["FUN_142185e50"] = "?EscapeElementValue@XML@fl@Instances@AS3@GFx@Scaleform@f4m_142185e50@@SAXAEAVStringBuffer@67@AEBVASString@567@@Z"
+
+    # p110: auto-resolved Scaleform/AS3 alias + shape matches
+    overrides["?Append@SparseArray@Impl@AS3@GFx@Scaleform@@QEAAXIPEBVValue@345@@Z"] = "?Append@SparseArray@Impl@AS3@GFx@Scaleform@@QEAAXIPEBVValue@345@@Z"
+    overrides["?Append@SparseArray@Impl@AS3@GFx@Scaleform@f4m_142098020@@QEAAXIPEBVValue@3456@@Z"] = "?Append@SparseArray@Impl@AS3@GFx@Scaleform@@QEAAXIPEBVValue@345@@Z"
+    overrides["?AppendChar@StringBuffer@Scaleform@f4m_142185e50@@QEAAXK@Z"] = "?FUN_1421240c0@f4m_1421240c0@@YAXPEA_JI@Z"
+    overrides["?CheckObject@StackReader@AS3@GFx@Scaleform@f4m_1420c38d0@@QEBAXAEBVValue@2345@@Z"] = "?FUN_1420835b0@f4m_1420835b0@@YAXPEAUContext_1420835b0@1@PEAUInfo_1420835b0@1@@Z"
+    overrides["?GetAbsolutePath@DisplayObject@GFx@Scaleform@@QEBAPEBDPEAVString@23@@Z"] = "?GetAbsolutePath@DisplayObject@GFx@Scaleform@f4m_1421e56d0@@QEBAPEBDPEAVString@34@@Z"
+    overrides["?PickRTNameUnsafe@Multiname@AS3@GFx@Scaleform@f4m_1420c38d0@@IEAAXAEAVVSBase@2345@@Z"] = "?PickRTNameUnsafe@Multiname@AS3@GFx@Scaleform@f4m_1420be180@@QEAAXAEAVVSBase@2345@@Z"
+    overrides["?PushBack@SparseArray@Impl@AS3@GFx@Scaleform@f4m_142098020@@QEAAXAEBVValue@3456@@Z"] = "?PushBack@SparseArray@Impl@AS3@GFx@Scaleform@@QEAAXAEBVValue@345@@Z"
+    overrides["FUN_14207dae0"] = "?AddRefInternal@Value@AS3@GFx@Scaleform@f4m_14207dae0@@QEBAXXZ"
+    overrides["FUN_14207db50"] = "?AddRefWeakRef@Value@AS3@GFx@Scaleform@f4m_14207db50@@AEBAXXZ"
+    # p110: CRT/math tail from GFx closure (fo4_crt_abi.c _WIN32 implementations)
+    overrides["_mm_prefetch"] = "fo4_mm_prefetch"
+    overrides["FUN_14293764e"] = "modf"
+
+    # p110: auto-resolved Scaleform/AS3 alias + shape matches
+    overrides["?Assign@Value@AS3@GFx@Scaleform@f4m_1420e7660@@QEAAXAEBV12345@@Z"] = "?Assign@Value@AS3@GFx@Scaleform@f4m_142078dc0@@QEAAXAEBV12345@@Z"
+    overrides["?AssignUnsafe@Value@AS3@GFx@Scaleform@f4m_142078590@@QEAAXPEAUASStringNode@345@@Z"] = "?AssignUnsafe@Value@AS3@GFx@Scaleform@@QEAAXPEAUASStringNode@34@@Z"
+    overrides["?AssignUnsafe@Value@AS3@GFx@Scaleform@f4m_14207a290@@QEAAXPEAUASStringNode@345@@Z"] = "?AssignUnsafe@Value@AS3@GFx@Scaleform@@QEAAXPEAUASStringNode@34@@Z"
+    overrides["?ContainsNamespace@Multiname@AS3@GFx@Scaleform@f4m_1420e7660@@QEBA_NAEBVNamespace@fl@Instances@2345@@Z"] = "?ContainsNamespace@Multiname@AS3@GFx@Scaleform@f4m_142086ea0@@QEBA_NAEBVNamespace@fl@Instances@2345@@Z"
+    overrides["?Convert2PrimitiveValueUnsafeHintNumber@Value@AS3@GFx@Scaleform@@QEBA?AVCheckResult@234@AEAV1234@@Z"] = "?Convert2PrimitiveValueUnsafeHintNumber@Value@AS3@GFx@Scaleform@f4m_142078dc0@@QEBA?AVCheckResult@2345@AEAV12345@@Z"
+    overrides["?CreateConstStringNode@ASStringManager@GFx@Scaleform@f4m_142078590@@QEAAPEAUASStringNode@234@PEBD_KK@Z"] = "?CreateConstStringNode@ASStringManager@GFx@Scaleform@f4m_1421abe60@@QEAAPEAUASStringNode@234@PEBD_KK@Z"
+    overrides["?CreateConstStringNode@ASStringManager@GFx@Scaleform@f4m_14207a290@@QEAAPEAUASStringNode@234@PEBD_KK@Z"] = "?CreateConstStringNode@ASStringManager@GFx@Scaleform@f4m_1421abe60@@QEAAPEAUASStringNode@234@PEBD_KK@Z"
+    overrides["?CreateConstStringNode@ASStringManager@GFx@Scaleform@f4m_142098020@@QEAAPEAUASStringNode@234@PEBD_KK@Z"] = "?CreateConstStringNode@ASStringManager@GFx@Scaleform@f4m_1421abe60@@QEAAPEAUASStringNode@234@PEBD_KK@Z"
+    overrides["?FindProperty@Object@AS3@GFx@Scaleform@f4m_1420e7660@@QEAAXAEAVPropRef@2345@AEBVMultiname@2345@W4FindPropAttr@2345@@Z"] = "?FindProperty@Object@AS3@GFx@Scaleform@f4m_14209bba0@@QEAAXAEAVPropRef@2345@AEBVMultiname@2345@W4FindPropAttr@2345@@Z"
+    overrides["?GetDetailValue@VMAbcFile@AS3@GFx@Scaleform@f4m_142098020@@QEAA?AVValue@2345@AEBVValueDetail@Abc@2345@@Z"] = "?GetDetailValue@VMAbcFile@AS3@GFx@Scaleform@f4m_1420a4f30@@QEAA?AVValue@2345@AEBVValueDetail@Abc@2345@@Z"
+    overrides["?IsNEGATIVE_ZERO@NumberUtil@GFx@Scaleform@f4m_142088350@@YA_NN@Z"] = "?IsNEGATIVE_ZERO@NumberUtil@GFx@Scaleform@f4m_1421ae800@@YA_NN@Z"
+    overrides["?IsNaN@Value@AS3@GFx@Scaleform@@QEBA_NXZ"] = "?IsNaN@Value@AS3@GFx@Scaleform@f4m_1420b42e0@@QEBA_NXZ"
+    overrides["?IsPOSITIVE_ZERO@NumberUtil@GFx@Scaleform@f4m_142088350@@YA_NN@Z"] = "?IsPOSITIVE_ZERO@NumberUtil@GFx@Scaleform@f4m_1421ae820@@YA_NN@Z"
+    overrides["?IsXMLObject@AS3@GFx@Scaleform@f4m_1420e7660@@YA_NPEAVObject@1234@@Z"] = "?IsXMLObject@AS3@GFx@Scaleform@f4m_142078590@@YA_NPEAVObject@1234@@Z"
+    overrides["?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@f4m_142088350@@AEBAXXZ"] = "?ReleaseInternal@?$RefCountBaseGC@$0BEI@@AS3@GFx@Scaleform@@AEBAXXZ"
+    overrides["?ReleaseInternal@Value@AS3@GFx@Scaleform@f4m_1420614a0@@AEAAXXZ"] = "?ReleaseInternal@Value@AS3@GFx@Scaleform@f4m_142078dc0@@AEAAXXZ"
+    overrides["?ReleaseInternal@Value@AS3@GFx@Scaleform@f4m_1420ed3e0@@AEAAXXZ"] = "?ReleaseInternal@Value@AS3@GFx@Scaleform@f4m_142078dc0@@AEAAXXZ"
+    overrides["?ReleaseReserved@ValueRegisterFile@AS3@GFx@Scaleform@@QEAAXG@Z"] = "?ReleaseReserved@ValueRegisterFile@AS3@GFx@Scaleform@f4m_1420c6950@@QEAAXG@Z"
+    overrides["?ReleaseReserved@ValueRegisterFile@AS3@GFx@Scaleform@f4m_142098020@@QEAAXG@Z"] = "?ReleaseReserved@ValueRegisterFile@AS3@GFx@Scaleform@f4m_1420c6950@@QEAAXG@Z"
+    overrides["?ReleaseReserved@ValueStack@AS3@GFx@Scaleform@@QEAAXPEAVValue@234@@Z"] = "?ReleaseReserved@ValueStack@AS3@GFx@Scaleform@f4m_1420c6a90@@QEAAXPEAVValue@2345@@Z"
+    overrides["?ReleaseReserved@ValueStack@AS3@GFx@Scaleform@f4m_142098020@@QEAAXPEAVValue@2345@@Z"] = "?ReleaseReserved@ValueStack@AS3@GFx@Scaleform@f4m_1420c6a90@@QEAAXPEAVValue@2345@@Z"
+    overrides["?ToNumberValueInline@Value@AS3@GFx@Scaleform@@QEAA?AVCheckResult@234@XZ"] = "?ToNumberValueInline@Value@AS3@GFx@Scaleform@f4m_1420d8e40@@QEAA?AVCheckResult@2345@XZ"
+
+    # p110: auto-resolved Scaleform/AS3 alias + shape matches
+    overrides["?FUN_1420c8930@f4m_1420cb580@@YAXPEAUPointerArray_1420cb580@1@PEAX_K@Z"] = "?Reserve@?$ArrayDataBase@V?$SPtr@UASStringNode@GFx@Scaleform@f4m_1420c8930@@@AS3@GFx@Scaleform@f4m_1420c8930@@U?$AllocatorLH@V?$SPtr@UASStringNode@GFx@Scaleform@f4m_1420c8930@@@AS3@GFx@Scaleform@f4m_1420c8930@@$0BFE@@45@UArrayDefaultPolicy@45@@Scaleform@f4m_1420c8930@@QEAAXPEBX_K@Z"
+    overrides["?FUN_142167f10@Value@AS3@GFx@Scaleform@f4m_1420a4f30@@SA?AV12345@PEAVNamespace@fl@Instances@2345@@Z"] = "?FUN_142167f10@f4m_142167f10@@YAPEAIPEAI_J@Z"
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
     ov_used = 0

@@ -90,10 +90,19 @@ M128_CALL_RE = re.compile(
 )
 
 
+M128_SIMPLE_CALL_RE = re.compile(
+    r"((?:[A-Za-z_][A-Za-z0-9_]*::)*[A-Za-z_][A-Za-z0-9_]*\s*(?:<[^;()\n]+>)?\s*\([^()\n]*\))\s*\.\s*(m128(?:d|i)?_[fiu](?:8|16|32|64))\b"
+)
+
+
 def rewrite_m128_fields(text: str) -> str:
     if ".m128" not in text:
         return text
     text = M128_CALL_RE.sub(
+        lambda m: f"fo4_m128_ptr<{M128_FIELD_TYPES[m.group(2)]}>({m.group(1)})",
+        text,
+    )
+    text = M128_SIMPLE_CALL_RE.sub(
         lambda m: f"fo4_m128_ptr<{M128_FIELD_TYPES[m.group(2)]}>({m.group(1)})",
         text,
     )
@@ -231,8 +240,21 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
     ext_c_depth = 0
     paren_depth = 0
     pending_first: str | None = None
-    for line in lines:
+    for li, line in enumerate(lines):
         if not in_ext_c and re.match(r'^\s*extern\s+"C"\s*\{\s*$', line):
+            # Look ahead: blocks that define types/variables only (no `(`) are valid as-is.
+            d = 0
+            block_has_paren = False
+            for lj in range(li, len(lines)):
+                s2 = re.sub(r"//.*", "", lines[lj])
+                d += s2.count("{") - s2.count("}")
+                if "(" in s2:
+                    block_has_paren = True
+                if lj > li and d <= 0:
+                    break
+            if not block_has_paren:
+                out.append(line)
+                continue
             # Replace opening line with empty comment so line numbers stay aligned
             out.append("/* extern-c-isolated */\n")
             in_ext_c = True
@@ -302,7 +324,15 @@ def rewrite_extern_c_f4_syms(text: str) -> str:
                 out.append(f'{indent}extern "C" {stripped_l}')
                 continue
         out.append(line)
-    return "".join(out)
+    result = "".join(out)
+    # Drop `extern "C"` from FUN_/DAT_ definitions so they match the asm-label
+    # declarations emitted above (same C++ language linkage, symbol pinned by asm).
+    result = re.sub(
+        r'(?m)^([ \t]*)extern\s+"C"\s+([^\n{};]*?\b(?:FUN|DAT)_[0-9A-Fa-f]{7,}\b[^\n{};]*?)(?=\s*\{)',
+        lambda m: m.group(1) + m.group(2),
+        result,
+    )
+    return result
 
 
 def normalize_win_includes(text: str) -> str:
@@ -430,29 +460,72 @@ def rewrite_namespace_placement_new(text: str) -> str:
 
 
 def rewrite_scaleform_fwd_decls(text: str) -> str:
-    """Add missing forward declarations before Scaleform HashSetBase default template args."""
+    """Add missing forward declarations before Scaleform HashSetBase default template args.
+
+    Staging units repeat `namespace Scaleform { ... }` blocks inside different `f4m_<va>`
+    namespaces; the helpers (FixedSizeHash / AllocatorGH / HashsetCachedEntry) are only
+    declared in the namespace block that first defined them, so check per enclosing block.
+    """
     marker = "template<class C, class HashF = FixedSizeHash<C>"
-    idx = text.find(marker)
-    if idx < 0:
-        return text
-    prefix = text[:idx]
-    decls = []
-    if not re.search(r"\b(?:class|struct)\s+FixedSizeHash\b", prefix):
-        decls.append("template<class T> class FixedSizeHash;")
-    if not re.search(r"\b(?:class|struct)\s+AllocatorGH\b", prefix):
-        decls.append("template<class T, int SID = 0> class AllocatorGH;")
-    if not re.search(r"\b(?:class|struct)\s+HashsetCachedEntry\b", prefix):
-        decls.append("template<class T, class HashF> class HashsetCachedEntry;")
-    if not re.search(r"\b(?:class|struct)\s+HashsetCachedNodeEntry\b", prefix):
-        decls.append("template<class T, class HashF> class HashsetCachedNodeEntry;")
-    if not decls:
-        return text
-    return prefix + " ".join(decls) + "\n" + text[idx:]
+    parts: list[str] = []
+    added: dict[int, set[str]] = {}
+    pos = 0
+    while True:
+        idx = text.find(marker, pos)
+        if idx < 0:
+            parts.append(text[pos:])
+            break
+        ns_idx = text.rfind("namespace f4m_", 0, idx)
+        block_prefix = text[ns_idx:idx] if ns_idx >= 0 else text[:idx]
+        already = added.setdefault(ns_idx, set())
+        decls = []
+        for kind, pat, decl in (
+            ("FixedSizeHash", r"\b(?:class|struct)\s+FixedSizeHash\b", "template<class T> class FixedSizeHash;"),
+            ("AllocatorGH", r"\b(?:class|struct)\s+AllocatorGH\b", "template<class T, int SID = 0> class AllocatorGH;"),
+            ("HashsetCachedEntry", r"\b(?:class|struct)\s+HashsetCachedEntry\b", "template<class T, class HashF> class HashsetCachedEntry;"),
+            ("HashsetCachedNodeEntry", r"\b(?:class|struct)\s+HashsetCachedNodeEntry\b", "template<class T, class HashF> class HashsetCachedNodeEntry;"),
+        ):
+            if kind in already or re.search(pat, block_prefix):
+                continue
+            decls.append(decl)
+            already.add(kind)
+        parts.append(text[pos:idx])
+        if decls:
+            parts.append(" ".join(decls) + "\n")
+        parts.append(marker)
+        pos = idx + len(marker)
+    result = "".join(parts)
+    # `class HashNode = Scaleform::HashNode<C,U,HashF>` default argument needs the
+    # primary template declared earlier in the same namespace block.
+    marker2 = "class HashNode = Scaleform::HashNode<C,U,HashF>"
+    if marker2 in result:
+        parts = []
+        pos = 0
+        added2: set[int] = set()
+        while True:
+            idx = result.find(marker2, pos)
+            if idx < 0:
+                parts.append(result[pos:])
+                break
+            tstart = result.rfind("template<", pos, idx)
+            if tstart < 0:
+                tstart = idx
+            ns_idx = result.rfind("namespace f4m_", 0, tstart)
+            if ns_idx not in added2:
+                added2.add(ns_idx)
+                parts.append(result[pos:tstart])
+                parts.append("template<class C, class U, class HashF> struct HashNode;\n")
+                pos = tstart
+                continue
+            parts.append(result[pos:idx + len(marker2)])
+            pos = idx + len(marker2)
+        result = "".join(parts)
+    return result
 
 
 MISSING_TMPL_SPEC_RE = re.compile(
     r"^([ \t]*)(?!(?:template|return|typedef|using|friend|class|struct|enum)\b)"
-    r"(?:([A-Za-z_][A-Za-z0-9_:*& \t]*?[ \t]+))?"
+    r"(?:([A-Za-z_][A-Za-z0-9_:*& \t]*?[*& \t]+))?"
     r"((?:[A-Za-z_][A-Za-z0-9_]*::)*[A-Za-z_][A-Za-z0-9_]*)\s*(<[^;\n]+>\s*::\s*[A-Za-z_~][A-Za-z0-9_]*\s*\([^\n;]*)$"
 )
 
@@ -496,12 +569,15 @@ def rewrite_missing_template_spec(text: str) -> str:
             # Check if the previous non-empty line is a split return type ending in `*` or `&`
             prev_idx = -1
             prev_sig = ""
-            for j in range(i - 1, max(-1, i - 4), -1):
+            j = i - 1
+            while j >= 0 and j >= i - 6:
                 s = lines[j].strip()
-                if s and not s.startswith("//"):
-                    prev_idx = j
-                    prev_sig = s
-                    break
+                if not s or s.startswith("//") or s in ("inline", "__forceinline"):
+                    j -= 1
+                    continue
+                prev_idx = j
+                prev_sig = s
+                break
             is_split_ret = (
                 ret_part is None
                 and prev_idx >= 0
@@ -782,6 +858,24 @@ def _strip_shadowing_fwd_decls(text: str) -> str:
     return "".join("" if k in drop else ln for k, ln in enumerate(lines))
 
 
+def rewrite_scaleform_new_override_delete(text: str) -> str:
+    """Clang deletes a virtual destructor when the class declares only a placement
+    operator delete (Scaleform NewOverrideBase); add the ordinary form."""
+    m = re.search(r"class NewOverrideBase\s*\{(?:(?!\n\};).)*\n\};", text, re.S)
+    if not m:
+        return text
+    blk = m.group(0)
+    if re.search(r"operator\s+delete\s*\(\s*void\s*\*\s*\)", blk):
+        return text
+    new_blk = re.sub(
+        r"(void\s+operator\s+delete\s*\([^)]*\)\s*;)",
+        r"\1\n     void operator delete(void *p);",
+        blk,
+        count=1,
+    )
+    return text[: m.start()] + new_blk + text[m.end() :]
+
+
 def hoist_class_template_specializations(text: str) -> str:
     """Move class template specializations out of the unit's namespace to
     global scope (MSVC accepts them nested, Clang requires the primary
@@ -834,22 +928,44 @@ def hoist_class_template_specializations(text: str) -> str:
                     j += 1
                 if end is not None:
                     ns_name = ns_stack[0][0]
-                    out.append(f"}}  // fo4-hoist: close {ns_name}\n")
-                    out.append(f"using namespace {ns_name};\n")
-                    out.extend(lines[i : end + 1])
-                    out.append(f"namespace {ns_name} {{\n")
-                    depth = ns_stack[0][1] + 1
-                    i = end + 1
-                    continue
+                    # The primary template may live in this same f4m_* namespace (declared
+                    # earlier in this file); clang accepts the specialization in place, and
+                    # hoisting would pull in `using namespace f4m_*` and make lookups in the
+                    # specialization ambiguous across sibling f4m_* namespaces.
+                    spec_name = None
+                    m_name = re.match(r"^(?:class|struct)\s+([A-Za-z_]\w*)", rest)
+                    if m_name:
+                        spec_name = m_name.group(1)
+                    elif i + 1 < n:
+                        m_name = re.match(r"^\s*(?:class|struct)\s+([A-Za-z_]\w*)", lines[i + 1])
+                        if m_name:
+                            spec_name = m_name.group(1)
+                    local_primary = False
+                    if spec_name:
+                        block_start = ns_stack[0][2]
+                        block_txt = "".join(lines[block_start:i])
+                        if re.search(
+                            r"template\s*<[^;{}]{0,240}?(?:class|struct)\s+" + re.escape(spec_name) + r"\b",
+                            block_txt,
+                        ):
+                            local_primary = True
+                    if not local_primary:
+                        out.append(f"}}  // fo4-hoist: close {ns_name}\n")
+                        out.append(f"using namespace {ns_name};\n")
+                        out.extend(lines[i : end + 1])
+                        out.append(f"namespace {ns_name} {{\n")
+                        depth = ns_stack[0][1] + 1
+                        i = end + 1
+                        continue
         # Normal line: update depth / namespace stack
         depth += stripped.count("{") - stripped.count("}")
         mn = ns_re.match(stripped)
         # detect namespace open at top level
         if mn:
             if not ns_stack and before == 0:
-                ns_stack.append((mn.group(1), 0))
+                ns_stack.append((mn.group(1), 0, i))
             elif ns_stack and before == ns_stack[-1][1] + 1:
-                ns_stack.append((mn.group(1), before))
+                ns_stack.append((mn.group(1), before, i))
         while ns_stack and depth <= ns_stack[-1][1]:
             ns_stack.pop()
         out.append(line)
@@ -939,6 +1055,35 @@ def rewrite_member_template_stubs(text: str) -> str:
     )
 
 
+def rewrite_hashnode_multiline_spec(text: str) -> str:
+    """Insert `template<>` before out-of-class specializations of HashNode<Concrete...>
+    whose header spans lines. Template-parameterized definitions (HashNode<Key, Value, Hash>)
+    are left alone."""
+    if "<" not in text:
+        return text
+    pat = re.compile(
+        r"(?m)^(?!template\s*<>)([ \t]*)((?:unsigned\s+__int64|unsigned\s+long\s+long|uint64_t|int64_t|int|bool|void)\s+(?:Scaleform::)?[A-Za-z_]\w*\s*<)"
+    )
+    edits: list[tuple[int, int]] = []
+    for m in pat.finditer(text):
+        i = m.end()
+        depth = 1
+        while i < len(text) and depth > 0 and i < m.end() + 600:
+            if text[i] == "<":
+                depth += 1
+            elif text[i] == ">":
+                depth -= 1
+            i += 1
+        args = text[m.end() : i - 1]
+        rest = text[i : i + 80].lstrip()
+        prev_line = text[: m.start()].rstrip().rsplit("\n", 1)[-1].strip()
+        if "::" in args and rest.startswith("::") and not re.match(r"template\s*<>\s*$", prev_line):
+            edits.append((m.start(), m.start() + len(m.group(1))))
+    for s, e in reversed(edits):
+        text = text[:s] + text[s:e] + "template<> " + text[e:]
+    return text
+
+
 def rewrite_misc_msvc_quirks(text: str) -> str:
     """Fix small MSVC-accepted C++ idioms rejected by Clang (-fms-compatibility)."""
     if "Sleep(" in text:
@@ -966,6 +1111,188 @@ def rewrite_misc_msvc_quirks(text: str) -> str:
             "CompareExchange(const volatile unsigned int& aExpected, const volatile unsigned int& aNew)",
             "CompareExchange(unsigned int aExpected, unsigned int aNew)",
         )
+    # MSVC accepts multi-word functional casts like `unsigned __int64(1)`; rewrite to C-style cast.
+    text = re.sub(
+        r"\b((?:unsigned|signed)\s+(?:__int(?:8|16|32|64)|int|long(?:\s+long)?|short|char))\s*\(",
+        r"(\1)(",
+        text,
+    )
+    # Decompiled prototype says void*, but call sites pass string literals.
+    text = text.replace(
+        "void* FUN_142124140(void*, void*, __int64);",
+        "void* FUN_142124140(void*, const void*, __int64);",
+    )
+    # Decompiler prints compiler-generated StringLH_HashNode ctors as bodyless
+    # `template <> ... : First(...), Second(...);` stanzas; the implicit copy ctor
+    # already does the same, so drop them.
+    text = re.sub(
+        r"template\s*<>\s+StringLH_HashNode<[^;{}]*?;\n",
+        "/* fo4-nx: drop StringLH_HashNode ctor pseudo-specialization */\n",
+        text,
+    )
+    text = re.sub(
+        r"template\s*<>\s+HashsetCachedNodeEntry<[^;{}]*?;\n",
+        "/* fo4-nx: drop HashsetCachedNodeEntry ctor pseudo-specialization */\n",
+        text,
+    )
+    # Explicit specialization defined outside namespace Scaleform needs `template<>`.
+    text = text.replace(
+        "Scaleform::StringLH_HashNode<Scaleform::GFx::FontMap::MapEntry, Scaleform::String::NoCaseHashFunctor>&\n"
+        "Scaleform::StringLH_HashNode<Scaleform::GFx::FontMap::MapEntry, Scaleform::String::NoCaseHashFunctor>::operator=(",
+        "template<> Scaleform::StringLH_HashNode<Scaleform::GFx::FontMap::MapEntry, Scaleform::String::NoCaseHashFunctor>&\n"
+        "Scaleform::StringLH_HashNode<Scaleform::GFx::FontMap::MapEntry, Scaleform::String::NoCaseHashFunctor>::operator=(",
+    )
+    # Clang rejects bodyless out-of-line member template declarations (`... const;`).
+    text = re.sub(
+        r"template\s*<[^<>]*>\s*template\s*<[^<>]*>\s*int64_t\s+HashSetBase<[^;{}]*?;\n",
+        "/* fo4-nx: drop bodyless out-of-line HashSetBase::findIndexCore declaration */\n",
+        text,
+    )
+    # Stub `struct Iterator : public ConstIterator` lacks the base declaration.
+    if "struct Iterator : public ConstIterator" in text and "struct ConstIterator" not in text:
+        text = re.sub(
+            r"(?m)^([ \t]*)struct Iterator : public ConstIterator",
+            r"\1struct ConstIterator {};\n\1struct Iterator : public ConstIterator",
+            text,
+        )
+    # Decompiler writes IAT function pointers as `extern (RET)(__stdcall* NAME)(ARGS);`.
+    text = re.sub(
+        r"(?m)^([ \t]*)extern\s*\(([^()\n]+)\)\s*\(\s*(__stdcall\s*\*\s*[A-Za-z_]\w*)\s*\)\s*\(([^)\n]*)\)\s*;",
+        r"\1extern \2 (\3)(\4);",
+        text,
+    )
+    # Units redeclare Win32 sync primitives with their own local CRITICAL_SECTION
+    # layout; drop the local struct and conflicting dllimport declarations so the
+    # windows.h prototypes/types are used.
+    if "struct CRITICAL_SECTION" in text:
+        text = re.sub(
+            r"(?ms)^[ \t]*struct CRITICAL_SECTION\s*\{.*?\n\s*\};\s*\n",
+            "/* fo4-nx: use windows.h CRITICAL_SECTION */\n",
+            text,
+        )
+        text = re.sub(
+            r"(?m)^[ \t]*__declspec\(dllimport\)\s+(?:void|int|BOOL)\s+(?:EnterCriticalSection|LeaveCriticalSection|SetEvent|ResetEvent|TryEnterCriticalSection)\s*\([^;\n]*\)\s*;\s*$",
+            "/* fo4-nx: sync primitive declared in windows.h */",
+            text,
+        )
+    # MSVC allows taking the address of a temporary functor (`&Less()`,
+    # `&TREE::Force::get()`); route the former through a static instance and drop
+    # the `&` on getter-returning-function-pointer calls.
+    text = re.sub(
+        r"([,(=]\s*)&\s*([A-Z][A-Za-z0-9_]*)\s*\(\s*\)(\s*[),;])",
+        r"\1fo4_perm_temp<\2>()\3",
+        text,
+    )
+    text = re.sub(
+        r"([,(=]\s*)&\s*([A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*)*::get)\s*\(\s*\)",
+        r"\1\2()",
+        text,
+    )
+    # Units re-declare/define the global placement new/delete that <new> already provides.
+    text = re.sub(
+        r"(?m)^(?:inline\s+)?void\s*\*?\s*operator\s+(?:new|delete)\s*\([^()\n]*,[^()\n]*\)[^;{}\n]*\{[^{}\n]*\}[ \t]*$",
+        "/* fo4-nx: placement new/delete provided by <new> */",
+        text,
+    )
+    text = re.sub(
+        r"(?m)^(?:inline\s+)?void\s*\*?\s*operator\s+(?:new|delete)\s*\([^()\n]*,[^()\n]*\)[^;{}\n]*;[ \t]*$",
+        "/* fo4-nx: placement new/delete provided by <new> */",
+        text,
+    )
+    # Decompiled structs type pointer fields as void*; clang rejects `ptr > 0`.
+    text = re.sub(
+        r"\bthis->([A-Za-z_]\w*)\s*>\s*0\b",
+        r"((uintptr_t)(this->\1) > 0)",
+        text,
+    )
+    # `lambda_xxx* p = &lambda_xxx(args);` — bind the temporary to a named local.
+    text = re.sub(
+        r"(?m)^([ \t]*)([A-Za-z_]\w*)\s*\*\s*([A-Za-z_]\w*)\s*=\s*&\s*(lambda_[A-Za-z0-9_]*\s*\([^\n;]*\))\s*;",
+        r"\1\2 fo4_tmp_\3(\4); \2* \3 = &fo4_tmp_\3;",
+        text,
+    )
+    text = text.replace(
+        "BSExtraData* FUN_1400436a0(class ExtraDataList* apList, uint8_t aeType);",
+        "BSExtraData* FUN_1400436a0(void* apList, uint8_t aeType);",
+    )
+    # Multi-line explicit specializations of HashNode<...>::GetHash() missing `template<>`.
+    text = rewrite_hashnode_multiline_spec(text)
+    # `__forceinline` left in front of a temporary-functor call statement.
+    text = re.sub(
+        r"(?m)^([ \t]*)__forceinline\s+(?=[A-Za-z_]\w*\s*\([^\n;{}]*\)\s*\([^\n]*\);)",
+        r"\1",
+        text,
+    )
+    # Default template argument `= Array<T>` without the Scaleform Array declaration.
+    if "= Array<T>" in text and not re.search(r"\b(?:class|struct)\s+Array\s*[:<{;]", text):
+        m_arr = re.search(r"(?m)^([ \t]*)template\s*<[^\n]*= Array<T>", text)
+        if m_arr:
+            text = (
+                text[: m_arr.start()]
+                + m_arr.group(1)
+                + "template<class T, int SID = 0, class SizePolicy = void> class Array;\n"
+                + text[m_arr.start() :]
+            )
+    # Scaleform stat-id enum member used as a template default without its enum.
+    if "Stat_Default_Mem" in text and not re.search(r"Stat_Default_Mem\s*=", text):
+        idx = text.find("Stat_Default_Mem")
+        ns_idx = text.rfind("namespace Scaleform", 0, idx)
+        brace = text.find("{", ns_idx) if ns_idx >= 0 else -1
+        if brace >= 0:
+            text = text[: brace + 1] + "\nenum { Stat_Default_Mem = 0 };" + text[brace + 1 :]
+    return text
+
+
+def rewrite_missing_unary_delete(text: str) -> str:
+    """Clang deletes the implicit virtual destructor of a class that declares only
+    a placement operator delete(...). Add an ordinary unary declaration so the
+    destructor stays non-deleted (only a declaration is needed; delete is never called)."""
+    if "operator delete" not in text:
+        return text
+    n = len(text)
+    edits: list[tuple[int, str]] = []
+    header_re = re.compile(
+        r"(?:^|\n)[ \t]*(?:template\s*<[^>{};]*>\s*)?(?:class|struct)\s+(?:__declspec\([^)]*\)\s+)?[A-Za-z_]\w*[^;{}]*\{"
+    )
+    for m in header_re.finditer(text):
+        ob = m.end() - 1
+        depth = 0
+        j = ob
+        while j < n:
+            c = text[j]
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif c == "/" and j + 1 < n and text[j + 1] == "/":
+                k = text.find("\n", j)
+                j = n if k < 0 else k
+            elif c == "/" and j + 1 < n and text[j + 1] == "*":
+                k = text.find("*/", j + 2)
+                j = n if k < 0 else k + 1
+            elif c in "\"'":
+                q = c
+                j += 1
+                while j < n and text[j] != q:
+                    if text[j] == "\\":
+                        j += 1
+                    j += 1
+            j += 1
+        if j >= n:
+            continue
+        body = text[ob:j]
+        if re.search(r"operator\s+delete\s*\(\s*void\s*\*?\s*(?:\w+)?\s*\)", body):
+            continue
+        if not (
+            re.search(r"void\s+operator\s+delete\s*\([^)]*,[^)]*\)\s*(?:;|\{)", body)
+            or re.search(r"fo4_placement_delete\s*\([^)]*,[^)]*\)\s*(?:;|\{)", body)
+        ):
+            continue
+        edits.append((j, "\n    void operator delete(void* p);\n"))
+    for pos, ins in reversed(edits):
+        text = text[:pos] + ins + text[pos:]
     return text
 
 
@@ -986,6 +1313,7 @@ def prepare_file(
         text = rewrite_const_fn_cast(text)
         text = rewrite_m128_fields(text)
         text = rewrite_scaleform_fwd_decls(text)
+        text = rewrite_scaleform_new_override_delete(text)
         text = rewrite_missing_template_spec(text)
         text = rewrite_explicit_spec_before_use(text)
         text = rewrite_misc_msvc_quirks(text)
@@ -996,6 +1324,7 @@ def prepare_file(
             text = rewrite_interlocked_decls(text)
             text = rewrite_namespace_placement_new(text)
             text = rewrite_staging_win32_types(text)
+        text = rewrite_missing_unary_delete(text)
     else:
         if not msvc_abi:
             text = normalize_long_and_ops(text)

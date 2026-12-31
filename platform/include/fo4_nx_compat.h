@@ -13,7 +13,14 @@
 #include <string.h>
 #include <strings.h>
 #include <wchar.h>
+#include <wctype.h>
 #include <errno.h>
+#include <new>
+
+#ifndef _ERRNO_T_DEFINED
+#define _ERRNO_T_DEFINED
+typedef int errno_t;
+#endif
 
 /* Newlib <sys/cdefs.h> defines __alignof(x) using an unnamed struct inside __offsetof,
  * which is illegal in C++ constexpr/template arguments under Clang MSVC mode.
@@ -336,6 +343,28 @@ template <size_t N>
 static inline int wcscat_s(wchar_t (&dest)[N], const wchar_t* src) {
     return wcscat_s(dest, N, src);
 }
+static inline int _itoa_s(int value, char* buffer, size_t size_in_chars, int radix) {
+    if (!buffer || size_in_chars == 0u || radix != 10) return EINVAL;
+    char tmp[32];
+    int n = snprintf(tmp, sizeof(tmp), "%d", value);
+    if (n < 0 || (size_t)n >= size_in_chars) {
+        buffer[0] = 0;
+        return ERANGE;
+    }
+    memcpy(buffer, tmp, (size_t)n + 1u);
+    return 0;
+}
+static inline long long _abs64(long long x) { return x < 0 ? -x : x; }
+static inline void __stosd(unsigned long* dest, unsigned long data, size_t count) {
+    uint32_t* d = (uint32_t*)dest;
+    for (size_t i = 0; i < count; ++i) d[i] = (uint32_t)data;
+}
+
+/* Scaleform atomic helpers (plain loads/stores for init paths) + static temp-address helper. */
+template <class T, class U> static inline void WriteNoFence(T* p, U v) { *p = (T)v; }
+template <class T> static inline T ReadPointerNoFence(const T* p) { return *p; }
+template <class T, class U> static inline void WritePointerNoFence(T* p, U v) { *p = (T)v; }
+template <class T> static inline T* fo4_perm_temp() { static T obj{}; return &obj; }
 static inline int _itow_s(int value, wchar_t* buffer, size_t size_in_words, int radix) {
     if (!buffer || size_in_words == 0u || radix != 10) return EINVAL;
     char tmp[32];

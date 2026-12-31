@@ -376,3 +376,192 @@ uint64_t fo4_rdtsc(void) {
 uint64_t __rdtsc(void) { return fo4_rdtsc(); }
 void __chkstk(void) { /* Switch libnx uses mapped stacks, no Windows guard-page probe. */ }
 #endif
+
+#if defined(_WIN32)
+/* COFF PE shim exports for compiled Scaleform/GFx units (p110). */
+void __chkstk(void) { /* Switch libnx uses mapped stacks, no Windows guard-page probe. */ }
+int vsnprintf(char* buf, size_t buf_sz, const char* fmt, va_list ap) {
+    if (!buf || buf_sz == 0u) return 0;
+    return fo4_coff_format(buf, buf_sz, fmt, ap);
+}
+size_t wcslen(const uint16_t* s) {
+    size_t n = 0u;
+    if (s) { while (s[n]) ++n; }
+    return n;
+}
+int wcscmp(const uint16_t* a, const uint16_t* b) {
+    if (a == b) return 0;
+    if (!a) return -1;
+    if (!b) return 1;
+    while (*a && *a == *b) { ++a; ++b; }
+    return (int)*a - (int)*b;
+}
+int towlower(int c) { return (c >= 'A' && c <= 'Z') ? (c + 32) : c; }
+int isspace(int c) { return c == ' ' || (c >= '\t' && c <= '\r'); }
+int snprintf(char* buf, size_t buf_sz, const char* fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    int r = fo4_coff_format(buf, buf_sz, fmt, ap);
+    va_end(ap);
+    return r;
+}
+struct fo4_lconv {
+    char* decimal_point;
+    char* thousands_sep;
+    char* grouping;
+    char* int_curr_symbol;
+    char* currency_symbol;
+    char* mon_decimal_point;
+    char* mon_thousands_sep;
+    char* mon_grouping;
+    char* positive_sign;
+    char* negative_sign;
+    char int_frac_digits;
+    char frac_digits;
+    char p_cs_precedes;
+    char p_sep_by_space;
+    char n_cs_precedes;
+    char n_sep_by_space;
+    char p_sign_posn;
+    char n_sign_posn;
+    char int_p_cs_precedes;
+    char int_p_sep_by_space;
+    char int_n_cs_precedes;
+    char int_n_sep_by_space;
+    char int_p_sign_posn;
+    char int_n_sign_posn;
+};
+static struct fo4_lconv fo4_c_lconv = {
+    ".", "", "", "", "", ".", "", "", "", "", 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127
+};
+void* localeconv(void) { return &fo4_c_lconv; }
+double strtod(const char* s, char** endptr) {
+    const char* p = s;
+    while (*p == ' ' || (*p >= '\t' && *p <= '\r')) ++p;
+    int neg = 0;
+    if (*p == '+' || *p == '-') {
+        neg = (*p == '-');
+        ++p;
+    }
+    double v = 0.0;
+    int any = 0;
+    while (*p >= '0' && *p <= '9') {
+        v = v * 10.0 + (double)(*p - '0');
+        ++p;
+        any = 1;
+    }
+    if (*p == '.') {
+        ++p;
+        double scale = 0.1;
+        while (*p >= '0' && *p <= '9') {
+            v += (double)(*p - '0') * scale;
+            scale *= 0.1;
+            ++p;
+            any = 1;
+        }
+    }
+    if (any && (*p == 'e' || *p == 'E')) {
+        const char* e = p + 1;
+        int eneg = 0;
+        if (*e == '+' || *e == '-') {
+            eneg = (*e == '-');
+            ++e;
+        }
+        if (*e >= '0' && *e <= '9') {
+            int ex = 0;
+            while (*e >= '0' && *e <= '9') {
+                if (ex < 400) ex = ex * 10 + (*e - '0');
+                ++e;
+            }
+            if (ex > 400) ex = 400;
+            if (eneg) ex = -ex;
+            p = e;
+            while (ex > 0) { v *= 10.0; --ex; }
+            while (ex < 0) { v /= 10.0; ++ex; }
+        }
+    }
+    if (endptr) *endptr = (char*)(any ? p : s);
+    return neg ? -v : v;
+}
+double fmod(double x, double y) {
+    if (y == 0.0 || x != x || y != y) return __builtin_nan("");
+    if (x == __builtin_inf() || x == -__builtin_inf()) return __builtin_nan("");
+    double ax = x < 0.0 ? -x : x;
+    double ay = y < 0.0 ? -y : y;
+    if (ay == __builtin_inf()) return x;
+    if (ax < ay) return x;
+    double d = ay;
+    while (d <= ax * 0.5) d += d;
+    while (d >= ay) {
+        if (ax >= d) ax -= d;
+        d *= 0.5;
+    }
+    return x < 0.0 ? -ax : ax;
+}
+float fmodf(float x, float y) { return (float)fmod((double)x, (double)y); }
+double modf(double x, double* iptr) {
+    if (x != x) {
+        if (iptr) *iptr = x;
+        return x;
+    }
+    double ax = x < 0.0 ? -x : x;
+    if (ax >= 4503599627370496.0) {
+        if (iptr) *iptr = x;
+        if (x == __builtin_inf()) return 0.0;
+        if (x == -__builtin_inf()) return -0.0;
+        return 0.0;
+    }
+    double t = (double)(int64_t)x;
+    if (iptr) *iptr = t;
+    return x - t;
+}
+static double fo4_pow_log2(double x) {
+    if (x != x) return x;
+    if (x <= 0.0) return x == 0.0 ? -__builtin_inf() : __builtin_nan("");
+    if (x == __builtin_inf()) return x;
+    union { double d; uint64_t u; } b;
+    b.d = x;
+    int e = (int)((b.u >> 52) & 0x7ffu) - 1023;
+    b.u = (b.u & 0x000fffffffffffffULL) | (1023ULL << 52);
+    double m = b.d;
+    double s = (m - 1.0) / (m + 1.0);
+    double s2 = s * s;
+    double lnm = 2.0 * s * (1.0 + s2 * (1.0 / 3.0 + s2 * (1.0 / 5.0 + s2 * (1.0 / 7.0 + s2 * (1.0 / 9.0 + s2 * (1.0 / 11.0))))));
+    return (double)e + lnm * 1.4426950408889634;
+}
+static double fo4_pow_exp2(double y) {
+    if (y != y) return y;
+    if (y > 1024.0) return __builtin_inf();
+    if (y < -1075.0) return 0.0;
+    int n = (int)(y >= 0.0 ? y + 0.5 : y - 0.5);
+    double f = y - (double)n;
+    double t = f * 0.6931471805599453;
+    double r = 1.0 + t * (1.0 + t * (0.5 + t * (0.16666666666666666 + t * (0.041666666666666664 + t * (0.008333333333333333 + t * 0.001388888888888889)))));
+    if (n > 1023) {
+        r *= 8.98846567431158e307;
+        n -= 1023;
+    }
+    if (n < -1022) {
+        r *= 2.2250738585072014e-308;
+        n += 1022;
+    }
+    union { double d; uint64_t u; } s;
+    s.u = (uint64_t)(n + 1023) << 52;
+    return r * s.d;
+}
+float powf(float x, float y) {
+    double dx = (double)x;
+    double dy = (double)y;
+    int neg = 0;
+    if (dy == 0.0) return 1.0f;
+    if (dx == 0.0) return dy > 0.0 ? 0.0f : __builtin_inff();
+    if (dx < 0.0) {
+        int64_t iy = (int64_t)dy;
+        if ((double)iy != dy) return __builtin_nanf("");
+        neg = (int)(iy & 1);
+        dx = -dx;
+    }
+    float fr = (float)fo4_pow_exp2(dy * fo4_pow_log2(dx));
+    return neg ? -fr : fr;
+}
+#endif

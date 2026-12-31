@@ -166,7 +166,15 @@ Proof: clear color visible behind a game-drawn quad, depth test occludes a farth
 
 ---
 
-## 5. `p110` — Scaleform/GFx runtime init
+## 5. `p110` — Scaleform/GFx runtime init (DONE locally)
+
+Status: implemented + built (`fo4-nx (p110-gfx-runtime)`), HW verification pending until the
+Switch is back. Linked 78 real GFx objects (loader/renderer2D/HAL-D3D1x/fonts/AS3 VM/MovieRoot/
+MsgFormat) into the boot slice; closure from `BSScaleformManager` ctor + `LoadMovie` is **0 traps
+at depth 4** (depth 8 still has 65 inline Scaleform/AS3 helpers the decomp partial classes declare
+without bodies — `Traits::GetParent/IsDynamic`, `Class::GetPrototype`, `ASString`/`Value`
+conversions, `ArrayDataBase`/`HashSetBase` templates, `SlotInfo::SetSlotValue` — these need
+source-level inline bodies or hand shims before AS3 runs in p112).
 
 Goal: bring up the engine-side Scaleform manager (not our SWF parser — the real GFx runtime).
 

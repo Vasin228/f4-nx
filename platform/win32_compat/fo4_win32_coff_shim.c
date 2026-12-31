@@ -183,6 +183,7 @@ uint32_t WaitForSingleObjectEx(void* h, uint32_t timeout_ms, int32_t alertable) 
 void     ExitThread(uint32_t exit_code) { fo4_exit_thread(exit_code); }
 int32_t  GetExitCodeThread(void* h, uint32_t* out_code) { return fo4_get_exit_code_thread(h, out_code); }
 int32_t  SetThreadPriority(void* h, int32_t priority) { return fo4_set_thread_priority(h, priority); }
+uint32_t SuspendThread(void* h) { (void)h; return 0u; /* no cooperative suspend on Switch */ }
 uint32_t ResumeThread(void* h) { return fo4_resume_thread(h); }
 int32_t  TerminateThread(void* h, uint32_t exit_code) { return fo4_terminate_thread(h, exit_code); }
 
