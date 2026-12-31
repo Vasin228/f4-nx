@@ -36,7 +36,7 @@ int fo4_shader_pack_load(const char* path, fo4_shader_pack* out_pack) {
     uint32_t ver = 0u, count = 0u;
     memcpy(&ver, hdr + 4, 4);
     memcpy(&count, hdr + 8, 4);
-    if (ver != 1u || count == 0u || count > 65536u) {
+    if ((ver != 1u && ver != 2u) || count == 0u || count > 65536u) {
         fclose(f);
         return -6;
     }
@@ -72,6 +72,7 @@ int fo4_shader_pack_load(const char* path, fo4_shader_pack* out_pack) {
     out_pack->entries = entries;
     out_pack->blob = blob;
     out_pack->blob_size = (size_t)fsz;
+    out_pack->version = ver;
     return 0;
 }
 
@@ -81,6 +82,31 @@ const fo4_shader_entry* fo4_shader_pack_find_by_offset(const fo4_shader_pack* pa
     }
     for (uint32_t i = 0u; i < pack->count; ++i) {
         if (pack->entries[i].fxp_offset == fxp_offset) {
+            return &pack->entries[i];
+        }
+    }
+    return NULL;
+}
+
+uint32_t fo4_shader_pack_fnv1a32(const void* data, uint64_t len) {
+    if (!data || len == 0u) {
+        return 0u;
+    }
+    const uint8_t* p = (const uint8_t*)data;
+    uint32_t h = 2166136261u;
+    for (uint64_t i = 0u; i < len; ++i) {
+        h ^= (uint32_t)p[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+const fo4_shader_entry* fo4_shader_pack_find_by_hash(const fo4_shader_pack* pack, uint32_t stage, uint32_t hash) {
+    if (!pack || !pack->entries || pack->version < 2u || hash == 0u) {
+        return NULL;
+    }
+    for (uint32_t i = 0u; i < pack->count; ++i) {
+        if (pack->entries[i].stage == stage && pack->entries[i].reserved == hash) {
             return &pack->entries[i];
         }
     }

@@ -31,6 +31,8 @@ struct D3D11_RASTERIZER_DESC;
 struct D3D11_SAMPLER_DESC;
 struct D3D11_INPUT_ELEMENT_DESC;
 struct ID3D11ClassLinkage;
+struct ID3D11ClassInstance;
+struct D3D11_BOX;
 struct IUnknown {
     virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;
     virtual ULONG AddRef() = 0;
@@ -88,37 +90,38 @@ struct ID3D11Device {
     virtual HRESULT CreateQuery(const D3D11_QUERY_DESC* pQueryDesc, ID3D11Query** ppQuery) = 0;         /* 24 */
 };
 struct ID3D11DeviceContext {
+    /* Real D3D11 vtable order (Windows SDK d3d11.h / mingw-w64): slots 3..114
+     * after IUnknown. Decompiled units call these methods by these exact
+     * slots, so the order is locked. Used slots are named; the rest are
+     * fo4_ctx_sNN placeholders (NN = slot index). */
     virtual HRESULT QueryInterface(FO4_REFIID riid, void** ppv) = 0;                                    /* 0 */
     virtual ULONG AddRef() = 0;                                                                          /* 1 */
     virtual ULONG Release() = 0;                                                                         /* 2 */
-    virtual void DrawIndexed(UINT indexCount, UINT startIndex, INT baseVertex) = 0;                      /* 3 (minimal ABI) */
-    virtual void Draw(UINT vertexCount, UINT startVertex) = 0;                                           /* 4 (minimal ABI) */
-    virtual void IASetVertexBuffers(UINT startSlot, UINT numBuffers, ID3D11Buffer* const* ppVertexBuffers, const UINT* pStrides, const UINT* pOffsets) = 0; /* 5 */
-    virtual void IASetIndexBuffer(ID3D11Buffer* pIndexBuffer, DXGI_FORMAT format, UINT offset) = 0;       /* 6 */
-    virtual void ClearRenderTargetView(ID3D11RenderTargetView* pRTV, const FLOAT colorRGBA[4]) = 0;      /* 7 */
-    virtual void ClearDepthStencilView(ID3D11DepthStencilView* pDSV, UINT clearFlags, FLOAT depth, UINT8 stencil) = 0; /* 8 */
-    virtual void ClearState() = 0;                                                                       /* 9 */
-    virtual void Flush() = 0;                                                                            /* 10 */
-    virtual HRESULT GetData(ID3D11Query* pAsync, void* pData, UINT DataSize, UINT GetDataFlags) = 0;     /* 11 */
-    /* Real DX11 slot positions for methods used by newer compiled units; the
-     * shim maps slot N -> stubs[N-3] for the full layout below. Minimal-ABI
-     * aliases 3..11 stay in place for older compiled units. */
-    virtual void PSSetShaderResources(UINT StartSlot, UINT NumViews, ID3D11ShaderResourceView* const* ppSRVs) = 0; /* 12 */
-    virtual void PSSetSamplers(UINT StartSlot, UINT NumSamplers, ID3D11SamplerState* const* ppSamplers) = 0; /* 13 */
+    virtual void GetDevice() = 0;                                                                        /* 3 */
+    virtual void fo4_ctx_s04() = 0; virtual void fo4_ctx_s05() = 0; virtual void fo4_ctx_s06() = 0;      /* 4..6 */
+    virtual void VSSetConstantBuffers(UINT StartSlot, UINT NumBuffers, ID3D11Buffer* const* ppConstantBuffers) = 0; /* 7 */
+    virtual void PSSetShaderResources(UINT StartSlot, UINT NumViews, ID3D11ShaderResourceView* const* ppSRVs) = 0; /* 8 */
+    virtual void PSSetShader(ID3D11PixelShader* pPixelShader, ID3D11ClassInstance* const* ppClassInstances, UINT NumClassInstances) = 0; /* 9 */
+    virtual void PSSetSamplers(UINT StartSlot, UINT NumSamplers, ID3D11SamplerState* const* ppSamplers) = 0; /* 10 */
+    virtual void VSSetShader(ID3D11VertexShader* pVertexShader, ID3D11ClassInstance* const* ppClassInstances, UINT NumClassInstances) = 0; /* 11 */
+    virtual void DrawIndexed(UINT indexCount, UINT startIndex, INT baseVertex) = 0;                      /* 12 */
+    virtual void Draw(UINT vertexCount, UINT startVertex) = 0;                                           /* 13 */
     virtual HRESULT Map(ID3D11Resource* pResource, UINT Subresource, int MapType, UINT MapFlags, D3D11_MAPPED_SUBRESOURCE* pMappedResource) = 0; /* 14 */
     virtual void Unmap(ID3D11Resource* pResource, UINT Subresource) = 0;                                 /* 15 */
-    virtual void fo4_ctx_s16() = 0;                                                                      /* 16 */
+    virtual void PSSetConstantBuffers(UINT StartSlot, UINT NumBuffers, ID3D11Buffer* const* ppConstantBuffers) = 0; /* 16 */
     virtual void IASetInputLayout(ID3D11InputLayout* pInputLayout) = 0;                                  /* 17 */
-    virtual void fo4_ctx_s18() = 0; virtual void fo4_ctx_s19() = 0;                                      /* 18..19 */
-    virtual void fo4_ctx_s20() = 0; virtual void fo4_ctx_s21() = 0;                                      /* 20..21 */
+    virtual void IASetVertexBuffers(UINT startSlot, UINT numBuffers, ID3D11Buffer* const* ppVertexBuffers, const UINT* pStrides, const UINT* pOffsets) = 0; /* 18 */
+    virtual void IASetIndexBuffer(ID3D11Buffer* pIndexBuffer, DXGI_FORMAT format, UINT offset) = 0;       /* 19 */
+    virtual void DrawIndexedInstanced(UINT IndexCountPerInstance, UINT InstanceCount, UINT StartIndexLocation, INT BaseVertexLocation, UINT StartInstanceLocation) = 0; /* 20 */
+    virtual void DrawInstanced(UINT VertexCountPerInstance, UINT InstanceCount, UINT StartVertexLocation, UINT StartInstanceLocation) = 0; /* 21 */
     virtual void fo4_ctx_s22() = 0; virtual void fo4_ctx_s23() = 0;                                      /* 22..23 */
     virtual void IASetPrimitiveTopology(int Topology) = 0;                                               /* 24 */
     virtual void VSSetShaderResources(UINT StartSlot, UINT NumViews, ID3D11ShaderResourceView* const* ppSRVs) = 0; /* 25 */
     virtual void VSSetSamplers(UINT StartSlot, UINT NumSamplers, ID3D11SamplerState* const* ppSamplers) = 0; /* 26 */
     virtual void Begin(ID3D11Query* pAsync) = 0;                                                         /* 27 */
     virtual void End(ID3D11Query* pAsync) = 0;                                                           /* 28 */
-    virtual void fo4_ctx_s29() = 0; virtual void fo4_ctx_s30() = 0;                                      /* 29..30 */
-    virtual void fo4_ctx_s31() = 0; virtual void fo4_ctx_s32() = 0;                                      /* 31..32 */
+    virtual HRESULT GetData(ID3D11Query* pAsync, void* pData, UINT DataSize, UINT GetDataFlags) = 0;     /* 29 */
+    virtual void fo4_ctx_s30() = 0; virtual void fo4_ctx_s31() = 0; virtual void fo4_ctx_s32() = 0;      /* 30..32 */
     virtual void OMSetRenderTargets(UINT NumViews, ID3D11RenderTargetView* const* ppRenderTargetViews, ID3D11DepthStencilView* pDepthStencilView) = 0; /* 33 */
     virtual void fo4_ctx_s34() = 0;                                                                      /* 34 */
     virtual void OMSetBlendState(ID3D11BlendState* pBlendState, const FLOAT BlendFactor[4], UINT SampleMask) = 0; /* 35 */
@@ -127,13 +130,17 @@ struct ID3D11DeviceContext {
     virtual void fo4_ctx_s40() = 0; virtual void fo4_ctx_s41() = 0; virtual void fo4_ctx_s42() = 0;      /* 40..42 */
     virtual void RSSetState(ID3D11RasterizerState* pRasterizerState) = 0;                                /* 43 */
     virtual void RSSetViewports(UINT NumViewports, const D3D11_VIEWPORT* pViewports) = 0;                /* 44 */
-    virtual void fo4_ctx_s45() = 0; virtual void fo4_ctx_s46() = 0;                                      /* 45..46 */
-    virtual void fo4_ctx_s47() = 0; virtual void fo4_ctx_s48() = 0; virtual void fo4_ctx_s49() = 0;      /* 47..49 */
-    virtual void fo4_ctx_s50() = 0; virtual void fo4_ctx_s51() = 0; virtual void fo4_ctx_s52() = 0;      /* 50..52 */
-    virtual void fo4_ctx_s53() = 0; virtual void fo4_ctx_s54() = 0; virtual void fo4_ctx_s55() = 0;      /* 53..55 */
-    virtual void fo4_ctx_s56() = 0; virtual void fo4_ctx_s57() = 0; virtual void fo4_ctx_s58() = 0;      /* 56..58 */
-    virtual void fo4_ctx_s59() = 0; virtual void fo4_ctx_s60() = 0; virtual void fo4_ctx_s61() = 0;      /* 59..61 */
-    virtual void fo4_ctx_s62() = 0;                                                                      /* 62 */
+    virtual void fo4_ctx_s45() = 0;                                                                      /* 45 */
+    virtual void CopySubresourceRegion(ID3D11Resource* pDstResource, UINT DstSubresource, UINT DstX, UINT DstY, UINT DstZ, ID3D11Resource* pSrcResource, UINT SrcSubresource, const D3D11_BOX* pSrcBox) = 0; /* 46 */
+    virtual void CopyResource(ID3D11Resource* pDstResource, ID3D11Resource* pSrcResource) = 0;          /* 47 */
+    virtual void UpdateSubresource(ID3D11Resource* pDstResource, UINT DstSubresource, const D3D11_BOX* pDstBox, const void* pSrcData, UINT SrcRowPitch, UINT SrcDepthPitch) = 0; /* 48 */
+    virtual void fo4_ctx_s49() = 0;                                                                      /* 49 */
+    virtual void ClearRenderTargetView(ID3D11RenderTargetView* pRenderTargetView, const FLOAT colorRGBA[4]) = 0; /* 50 */
+    virtual void fo4_ctx_s51() = 0; virtual void fo4_ctx_s52() = 0;                                      /* 51..52 */
+    virtual void ClearDepthStencilView(ID3D11DepthStencilView* pDepthStencilView, UINT clearFlags, FLOAT depth, UINT8 stencil) = 0; /* 53 */
+    virtual void fo4_ctx_s54() = 0; virtual void fo4_ctx_s55() = 0; virtual void fo4_ctx_s56() = 0;      /* 54..56 */
+    virtual void fo4_ctx_s57() = 0; virtual void fo4_ctx_s58() = 0; virtual void fo4_ctx_s59() = 0;      /* 57..59 */
+    virtual void fo4_ctx_s60() = 0; virtual void fo4_ctx_s61() = 0; virtual void fo4_ctx_s62() = 0;      /* 60..62 */
     virtual void DSSetShaderResources(UINT StartSlot, UINT NumViews, ID3D11ShaderResourceView* const* ppSRVs) = 0; /* 63 */
     virtual void fo4_ctx_s64() = 0;                                                                      /* 64 */
     virtual void DSSetSamplers(UINT StartSlot, UINT NumSamplers, ID3D11SamplerState* const* ppSamplers) = 0; /* 65 */
@@ -142,6 +149,22 @@ struct ID3D11DeviceContext {
     virtual void CSSetUnorderedAccessViews(UINT StartSlot, UINT NumUAVs, ID3D11UnorderedAccessView* const* ppUAVs, const UINT* pUAVInitialCounts) = 0; /* 68 */
     virtual void fo4_ctx_s69() = 0;                                                                      /* 69 */
     virtual void CSSetSamplers(UINT StartSlot, UINT NumSamplers, ID3D11SamplerState* const* ppSamplers) = 0; /* 70 */
+    virtual void fo4_ctx_s71() = 0; virtual void fo4_ctx_s72() = 0; virtual void fo4_ctx_s73() = 0;      /* 71..73 */
+    virtual void fo4_ctx_s74() = 0; virtual void fo4_ctx_s75() = 0; virtual void fo4_ctx_s76() = 0;      /* 74..76 */
+    virtual void fo4_ctx_s77() = 0; virtual void fo4_ctx_s78() = 0; virtual void fo4_ctx_s79() = 0;      /* 77..79 */
+    virtual void fo4_ctx_s80() = 0; virtual void fo4_ctx_s81() = 0; virtual void fo4_ctx_s82() = 0;      /* 80..82 */
+    virtual void fo4_ctx_s83() = 0; virtual void fo4_ctx_s84() = 0; virtual void fo4_ctx_s85() = 0;      /* 83..85 */
+    virtual void fo4_ctx_s86() = 0; virtual void fo4_ctx_s87() = 0; virtual void fo4_ctx_s88() = 0;      /* 86..88 */
+    virtual void fo4_ctx_s89() = 0; virtual void fo4_ctx_s90() = 0; virtual void fo4_ctx_s91() = 0;      /* 89..91 */
+    virtual void fo4_ctx_s92() = 0; virtual void fo4_ctx_s93() = 0; virtual void fo4_ctx_s94() = 0;      /* 92..94 */
+    virtual void fo4_ctx_s95() = 0; virtual void fo4_ctx_s96() = 0; virtual void fo4_ctx_s97() = 0;      /* 95..97 */
+    virtual void fo4_ctx_s98() = 0; virtual void fo4_ctx_s99() = 0; virtual void fo4_ctx_s100() = 0;     /* 98..100 */
+    virtual void fo4_ctx_s101() = 0; virtual void fo4_ctx_s102() = 0; virtual void fo4_ctx_s103() = 0;   /* 101..103 */
+    virtual void fo4_ctx_s104() = 0; virtual void fo4_ctx_s105() = 0; virtual void fo4_ctx_s106() = 0;   /* 104..106 */
+    virtual void fo4_ctx_s107() = 0; virtual void fo4_ctx_s108() = 0; virtual void fo4_ctx_s109() = 0;   /* 107..109 */
+    virtual void ClearState() = 0;                                                                       /* 110 */
+    virtual void Flush() = 0;                                                                            /* 111 */
+    virtual void fo4_ctx_s112() = 0; virtual void fo4_ctx_s113() = 0; virtual void fo4_ctx_s114() = 0;   /* 112..114 */
 };
 struct ID3D10Blob;
 typedef ID3D10Blob ID3DBlob;

@@ -51,6 +51,11 @@ int32_t FO4_DX11_API CreateDXGIFactory(const void* riid, void** out_factory);
 fo4_rhi_context* fo4_dx11_shim_get_rhi(void);
 void fo4_dx11_shim_attach_rhi(fo4_rhi_context* ctx, uint32_t width, uint32_t height);
 int fo4_dx11_shim_get_swap_size(uint32_t* out_width, uint32_t* out_height);
+/* p108: attach the loaded F4SH pack (v2) so CreateVertexShader/CreatePixelShader
+ * resolve game DXBC bytecode to compiled Maxwell .dksh shaders by hash. The
+ * pack must stay alive while attached; pass NULL to detach. */
+struct fo4_shader_pack;
+void fo4_dx11_shim_set_shader_pack(const struct fo4_shader_pack* pack);
 typedef struct fo4_dx11_stats {
     uint32_t buffers;
     uint32_t textures;
@@ -75,6 +80,17 @@ typedef struct fo4_dx11_stats {
     uint32_t draws_indexed;
     uint32_t clears;
     uint32_t presents;
+    /* p108: real shader/CB/input-layout binding counters */
+    uint32_t shader_pack_attached;
+    uint32_t shader_matches;
+    uint32_t shader_misses;
+    uint32_t vs_sets;
+    uint32_t ps_sets;
+    uint32_t layout_sets;
+    uint32_t topology_sets;
+    uint32_t vs_cb_binds;
+    uint32_t srv_sets;
+    uint32_t sampler_sets;
 } fo4_dx11_stats;
 
 void fo4_dx11_shim_get_stats(uint32_t* out_buffers, uint32_t* out_clears, uint32_t* out_presents);

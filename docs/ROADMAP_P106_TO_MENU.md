@@ -80,9 +80,24 @@ Proof: run 1000+ frames with `Begin`/`End`/present all driven by game code; no
 
 ---
 
-## 3. `p108` — Real device objects: shaders, input layouts, constant buffers
+## 3. `p108` — Real device objects: shaders, input layouts, constant buffers (DONE locally)
 
-Goal: stop reusing the p090 menu shaders for the game draw; make game `Create*`/`Set*` calls real.
+Status: implemented + built (`fo4-nx (p108-real-dx11-abi-shader-hash)`), HW verification pending
+until the Switch is online. `ID3D11DeviceContext` now uses the real D3D11 vtable order (slots
+0..114; verified against mingw-w64). F4SH pack v2 stores FNV-1a 32 of the source DXBC in
+`reserved`; shim `CreateVertexShader` / `CreatePixelShader` hash the game bytecode and resolve it
+to the precompiled `.dksh` via `fo4_shader_pack_find_by_hash()` (3,893 entries, 15 benign 1-2-byte
+dksh variants where identical DXBC picks the first match). `main.c` extracts the draw-pair DXBC
+from `Shaders011.fxp` and binds it through the real context slots (`VSSetConstantBuffers=7`,
+`PSSetShader=9`, `PSSetSamplers=10`, `VSSetShader=11`, `PSSetShaderResources=8`,
+`IASetInputLayout=17`, `IASetPrimitiveTopology=24`); compiled `DrawTriShape` / `SetDirtyStates`
+call the real slots (disasm: `#0x60`/`#0x90`/`#0x98` and `#0x88`/`#0xc0`; `Renderer::Begin` clears
+via `#0x370` = slot 110). `useLayout` stays 0 because the layout cache helpers
+(`FUN_141d15e90`/`FUN_141d1c580`) are still trap stubs; `dirty=0x40` makes `DrawTriShape` set
+topology itself. Remaining p108 follow-up: `OMSetDepthStencilState`/`OMSetBlendState`/`RSSetState`/
+`RSSetViewports` deko3d pipeline state is deferred to p109 together with real RTs.
+
+Original p108 goal: stop reusing the p090 menu shaders for the game draw; make game `Create*`/`Set*` calls real.
 
 Work:
 - Turn shim `ID3D11Device::CreateVertexShader` / `CreatePixelShader` / `CreateInputLayout` from

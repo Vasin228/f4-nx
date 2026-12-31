@@ -113,6 +113,13 @@ __asm__(
     ".size fo4_call_msvc_x18, .-fo4_call_msvc_x18\n"
 );
 
+/* p108: real ID3D11DeviceContext methods used from the frame loop (slots per platform/include/d3d11.h). */
+typedef void (*fo4_ctx_set_cbs_fn)(void*, uint32_t, uint32_t, void* const*);
+typedef void (*fo4_ctx_set_shader_fn)(void*, void*, void* const*, uint32_t);
+typedef void (*fo4_ctx_set_ptr_fn)(void*, void*);
+typedef void (*fo4_ctx_set_u32_fn)(void*, uint32_t);
+typedef void (*fo4_ctx_set_res_fn)(void*, uint32_t, uint32_t, void* const*);
+
 static void fo4_put_u32(void* base, size_t off, uint32_t v) {
     memcpy((uint8_t*)base + off, &v, sizeof(v));
 }
@@ -141,6 +148,24 @@ int main(int argc, char** argv) {
     void* game_vb = NULL;
     void* game_ib = NULL;
     void* game_perframe_cb = NULL;
+    /* p108: game-created D3D objects: DXBC from Shaders011.fxp -> F4SH v2 hash -> dksh */
+    void* game_dx_vs = NULL;
+    void* game_dx_ps = NULL;
+    void* game_dx_il = NULL;
+    void* game_dx_srv = NULL;
+    void* game_dx_samp = NULL;
+    uint8_t* game_vs_dxbc = NULL;
+    uint32_t game_vs_dxbc_len = 0u;
+    uint8_t* game_ps_dxbc = NULL;
+    uint32_t game_ps_dxbc_len = 0u;
+    int game_shaders_ready = 0;
+    fo4_ctx_set_cbs_fn game_ctx_vs_cbs = NULL;
+    fo4_ctx_set_shader_fn game_ctx_vs_shader = NULL;
+    fo4_ctx_set_shader_fn game_ctx_ps_shader = NULL;
+    fo4_ctx_set_ptr_fn game_ctx_il = NULL;
+    fo4_ctx_set_u32_fn game_ctx_topo = NULL;
+    fo4_ctx_set_res_fn game_ctx_ps_srvs = NULL;
+    fo4_ctx_set_res_fn game_ctx_ps_samps = NULL;
     uint8_t* game_tls_block = NULL;
     uint8_t* game_rd = NULL;
     /* p106: real Renderer::Begin frame path */
@@ -261,6 +286,41 @@ int main(int argc, char** argv) {
             log_line(logh, line);
             menu_data.esm_mb = (uint32_t)(esm.file_size / (1024ULL * 1024ULL));
             menu_data.iface_files = (if_rc == 0) ? iface_arc.file_count : 0u;
+            /* p108: read ShadersFX\Shaders011.fxp from the shaders BA2 and extract the real DXBC
+             * bytecode the engine hands to CreateVertexShader/CreatePixelShader (draw pair). */
+            if (sh_rc == 0 && fxp_idx >= 0) {
+                uint8_t* fxp_buf = NULL;
+                size_t fxp_len = 0u;
+                int fxp_packed = 0;
+                int fxp_read_rc = fo4_ba2_read_entry(
+                    "sdmc:/Fallout 4 GOTY/Data/Fallout4 - Shaders.ba2",
+                    &sh_arc.entries[fxp_idx], &fxp_buf, &fxp_len, &fxp_packed);
+                if (fxp_read_rc == 0 && fxp_buf && fxp_len > 0xBC0D44u + 32u) {
+                    const uint32_t xoffs[2] = { FO4_DRAW_VS_FXP_OFFSET, FO4_DRAW_PS_FXP_OFFSET };
+                    uint8_t** xdst[2] = { &game_vs_dxbc, &game_ps_dxbc };
+                    uint32_t* xlen[2] = { &game_vs_dxbc_len, &game_ps_dxbc_len };
+                    for (int xi = 0; xi < 2; ++xi) {
+                        uint32_t off = xoffs[xi];
+                        if ((size_t)off + 32u > fxp_len) continue;
+                        const uint8_t* p = fxp_buf + off;
+                        if (p[0] != 'D' || p[1] != 'X' || p[2] != 'B' || p[3] != 'C') continue;
+                        uint32_t total = (uint32_t)p[24] | ((uint32_t)p[25] << 8) |
+                                         ((uint32_t)p[26] << 16) | ((uint32_t)p[27] << 24);
+                        if (total < 64u || total > 4u * 1024u * 1024u || (size_t)off + total > fxp_len) continue;
+                        uint8_t* copy = (uint8_t*)malloc(total);
+                        if (!copy) continue;
+                        memcpy(copy, p, total);
+                        *xdst[xi] = copy;
+                        *xlen[xi] = total;
+                    }
+                }
+                snprintf(line, sizeof(line),
+                         "[SHADER-FXP] rc=%d idx=%d packed=%d read=%zu vs_dxbc=%u ps_dxbc=%u\n",
+                         fxp_read_rc, fxp_idx, fxp_packed, fxp_len,
+                         (unsigned)game_vs_dxbc_len, (unsigned)game_ps_dxbc_len);
+                log_line(logh, line);
+                free(fxp_buf);
+            }
             if (if_rc == 0 && mm_idx >= 0) {
                 uint8_t* mm_buf = NULL;
                 size_t mm_read = 0u;
@@ -593,7 +653,6 @@ int main(int argc, char** argv) {
                     ps_rc = fo4_rhi_create_shader_dksh(rhi, FO4_RHI_STAGE_FRAG, bytes, ps_e->data_size, &draw_ps);
                 }
             }
-            fo4_shader_pack_free(&pack);
         }
         vbuf_rc = fo4_rhi_create_buffer(rhi, sizeof(g_draw_quad), g_draw_quad, &draw_vb);
         menu_data.shader_count = pack_count;
@@ -619,6 +678,8 @@ int main(int argc, char** argv) {
         /* ---- p054/p060: live D3D11 COM vtables (buffers, tex2d, views, shaders, layout, sampler) AFTER texture upload ---- */
         {
             fo4_dx11_shim_attach_rhi(rhi, FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H);
+            /* p108: shim CreateVertexShader/CreatePixelShader resolve game DXBC via F4SH v2 hash. */
+            if (pack_rc == 0) fo4_dx11_shim_set_shader_pack(&pack);
             void* dx_sc = NULL; void* dx_dev = NULL; void* dx_ctx = NULL;
             uint32_t dx_fl = 0u;
             uint32_t dx_sc_desc[2] = { FO4_RHI_DEFAULT_W, FO4_RHI_DEFAULT_H };
@@ -691,6 +752,38 @@ int main(int argc, char** argv) {
                 uint32_t gcbdesc[6] = { 0x800u, 0u, 0u, 0u, 0u, 0u };
                 int32_t gcb_rc = fn_cb(dx_dev, gcbdesc, NULL, &game_perframe_cb);
                 (void)gcb_rc;
+                /* p108: game DXBC (Shaders011.fxp) -> shim CreateVertexShader/CreatePixelShader
+                 * (F4SH v2 hash -> compiled .dksh -> deko3d) + real input layout object. */
+                game_dx_srv = dx_srv;
+                game_dx_samp = dx_samp;
+                int32_t gvs_rc = -1, gps_rc = -1, gil_rc = -1;
+                if (pack_rc == 0 && game_vs_dxbc && game_ps_dxbc) {
+                    gvs_rc = fn_cvs(dx_dev, game_vs_dxbc, game_vs_dxbc_len, NULL, &game_dx_vs);
+                    gps_rc = fn_cps(dx_dev, game_ps_dxbc, game_ps_dxbc_len, NULL, &game_dx_ps);
+                    gil_rc = fn_il(dx_dev, il_desc, 2u, game_vs_dxbc, game_vs_dxbc_len, &game_dx_il);
+                }
+                game_shaders_ready = (gvs_rc == 0 && gps_rc == 0 && gil_rc == 0 &&
+                                      game_dx_vs && game_dx_ps && game_dx_il) ? 1 : 0;
+                {
+                    fo4_dx11_stats sst;
+                    memset(&sst, 0, sizeof(sst));
+                    fo4_dx11_shim_get_stats_v2(&sst);
+                    snprintf(line, sizeof(line),
+                             "[DX11-GAME-SH] vs_rc=%d ps_rc=%d il_rc=%d ready=%d matches=%u misses=%u attached=%u\n",
+                             (int)gvs_rc, (int)gps_rc, (int)gil_rc, game_shaders_ready,
+                             sst.shader_matches, sst.shader_misses, sst.shader_pack_attached);
+                    log_line(logh, line);
+                }
+                if (dx_ctx) {
+                    void** cvt = *(void***)dx_ctx;
+                    game_ctx_vs_cbs = (fo4_ctx_set_cbs_fn)(uintptr_t)cvt[7];      /* VSSetConstantBuffers */
+                    game_ctx_ps_shader = (fo4_ctx_set_shader_fn)(uintptr_t)cvt[9]; /* PSSetShader */
+                    game_ctx_ps_samps = (fo4_ctx_set_res_fn)(uintptr_t)cvt[10];    /* PSSetSamplers */
+                    game_ctx_vs_shader = (fo4_ctx_set_shader_fn)(uintptr_t)cvt[11]; /* VSSetShader */
+                    game_ctx_ps_srvs = (fo4_ctx_set_res_fn)(uintptr_t)cvt[8];      /* PSSetShaderResources */
+                    game_ctx_il = (fo4_ctx_set_ptr_fn)(uintptr_t)cvt[17];          /* IASetInputLayout */
+                    game_ctx_topo = (fo4_ctx_set_u32_fn)(uintptr_t)cvt[24];        /* IASetPrimitiveTopology */
+                }
                 game_dx_dev = dx_dev;
                 game_dx_sc = dx_sc;
                 game_dx_ctx = dx_ctx;
@@ -735,11 +828,13 @@ int main(int argc, char** argv) {
                 g_game_tls_array[0] = game_tls_block;
                 memset(g_game_teb, 0, sizeof(g_game_teb));
                 fo4_put_u64(g_game_teb, 0x58u, (uint64_t)(uintptr_t)g_game_tls_array);
-                /* RendererData: useLayout=1, topology=4, vertexDesc=0, dirty=0. */
-                game_rd[0x1b9au] = 1u;
+                /* p108: compiled SetDirtyStates (FUN_141d16c00) real path. dirty=0x40 makes
+                 * DrawTriShape's flush issue IASetPrimitiveTopology itself; useLayout stays 0
+                 * (layout cache helpers FUN_141d15e90/FUN_141d1c580 are still trap stubs). */
+                game_rd[0x1b9au] = 0u;
                 fo4_put_u32(game_rd, 0x2218u, 4u);
                 fo4_put_u64(game_rd, 0x21f0u, 0u);
-                fo4_put_u32(game_rd, 0x1b70u, 0u);
+                fo4_put_u32(game_rd, 0x1b70u, 0x40u);
                 fo4_put_u32(game_rd, 0x2480u, 0xffffffffu);
                 /* p106: Renderer object. Data starts at +0x10:
                  * shadowState(+0x10), resourceCreator(+0x18). */
@@ -833,6 +928,10 @@ int main(int argc, char** argv) {
                      upload_rc, imgdesc_rc, sampdesc_rc, draw_ready);
             log_line(logh, dline);
         }
+        if (pack_rc == 0) {
+            fo4_dx11_shim_set_shader_pack(NULL);
+            fo4_shader_pack_free(&pack);
+        }
     } else {
         snprintf(line, sizeof(line), "[RHI] init rc=%d\n", rhi_rc);
         log_line(logh, line);
@@ -873,32 +972,60 @@ int main(int argc, char** argv) {
                         first_begin_logged = 1;
                     }
                 }
-                if (draw_ready) {
-                    static const fo4_rhi_vertex_attrib draw_attribs[2] = {
-                        { .location = 0u, .buffer_id = 0u, .offset = 0u,  .components = 4u },
-                        { .location = 1u, .buffer_id = 0u, .offset = 16u, .components = 2u },
-                    };
-                    static const uint32_t draw_strides[1] = { 24u };
-                    int desc_rc = fo4_rhi_bind_descriptor_sets(rhi, 1u, 1u);
-                    int texslot_rc = fo4_rhi_bind_texture_slot(rhi, FO4_RHI_STAGE_FRAG, 0u, 0u, 0u);
-                    int attrib_rc = fo4_rhi_bind_vertex_attribs(rhi, draw_attribs, 2u, draw_strides, 1u);
-                    int vbind_rc = fo4_rhi_bind_vertex_buffer(rhi, &draw_vb, 0u, (uint32_t)sizeof(g_draw_quad));
-                    int draw_rc = -99;
-                    if (desc_rc == 0 && texslot_rc == 0 && attrib_rc == 0 && vbind_rc == 0) {
-                        draw_rc = fo4_rhi_draw_shader_pair(rhi, &draw_vs, &draw_ps, 6u, 0u);
+                {
+                    static int game_sh_path_logged = 0;
+                    int game_shader_path = (game_shaders_ready && game_draw_ready && draw_ready &&
+                                            game_ctx_vs_shader && game_ctx_ps_shader) ? 1 : 0;
+                    if (game_shader_path && !game_sh_path_logged) {
+                        snprintf(line, sizeof(line),
+                                 "[RHI-GAME] shader path=game_shader+real_ctx_slots (synthetic p090 draw off)\n");
+                        log_line(logh, line);
+                        game_sh_path_logged = 1;
                     }
-                    if (!first_draw_logged) {
-                        char dline[512];
-                        snprintf(dline, sizeof(dline),
-                                 "[RHI-DRAW] frame bind_desc_rc=%d tex_slot_rc=%d attrib_rc=%d vbuf_bind_rc=%d draw_rc=%d\n",
-                                 desc_rc, texslot_rc, attrib_rc, vbind_rc, draw_rc);
-                        log_line(logh, dline);
-                        first_draw_logged = 1;
-                    }
-                    if (draw_rc == 0) {
-                        draw_ok_frames++;
-                    } else {
-                        draw_fail_frames++;
+                    if (draw_ready) {
+                        static const fo4_rhi_vertex_attrib draw_attribs[2] = {
+                            { .location = 0u, .buffer_id = 0u, .offset = 0u,  .components = 4u },
+                            { .location = 1u, .buffer_id = 0u, .offset = 16u, .components = 2u },
+                        };
+                        static const uint32_t draw_strides[1] = { 24u };
+                        int desc_rc = fo4_rhi_bind_descriptor_sets(rhi, 1u, 1u);
+                        int texslot_rc = fo4_rhi_bind_texture_slot(rhi, FO4_RHI_STAGE_FRAG, 0u, 0u, 0u);
+                        int attrib_rc = fo4_rhi_bind_vertex_attribs(rhi, draw_attribs, 2u, draw_strides, 1u);
+                        if (game_shader_path) {
+                            /* p108: rebind game state through the real D3D11 context slots (Renderer::Begin
+                             * calls ClearState every frame); compiled DrawTriShape then binds the game
+                             * VB/IB via the shim and issues DrawIndexed. */
+                            void* cbs[1] = { game_perframe_cb };
+                            game_ctx_vs_cbs(game_dx_ctx, 0u, 1u, cbs);
+                            game_ctx_vs_shader(game_dx_ctx, game_dx_vs, NULL, 0u);
+                            game_ctx_ps_shader(game_dx_ctx, game_dx_ps, NULL, 0u);
+                            if (game_ctx_il) game_ctx_il(game_dx_ctx, game_dx_il);
+                            if (game_ctx_topo) game_ctx_topo(game_dx_ctx, 4u);
+                            if (game_ctx_ps_srvs && game_dx_srv) game_ctx_ps_srvs(game_dx_ctx, 0u, 1u, &game_dx_srv);
+                            if (game_ctx_ps_samps && game_dx_samp) game_ctx_ps_samps(game_dx_ctx, 0u, 1u, &game_dx_samp);
+                            if (desc_rc != 0 || texslot_rc != 0 || attrib_rc != 0) {
+                                draw_fail_frames++;
+                            }
+                        } else {
+                            int vbind_rc = fo4_rhi_bind_vertex_buffer(rhi, &draw_vb, 0u, (uint32_t)sizeof(g_draw_quad));
+                            int draw_rc = -99;
+                            if (desc_rc == 0 && texslot_rc == 0 && attrib_rc == 0 && vbind_rc == 0) {
+                                draw_rc = fo4_rhi_draw_shader_pair(rhi, &draw_vs, &draw_ps, 6u, 0u);
+                            }
+                            if (!first_draw_logged) {
+                                char dline[512];
+                                snprintf(dline, sizeof(dline),
+                                         "[RHI-DRAW] frame bind_desc_rc=%d tex_slot_rc=%d attrib_rc=%d vbuf_bind_rc=%d draw_rc=%d\n",
+                                         desc_rc, texslot_rc, attrib_rc, vbind_rc, draw_rc);
+                                log_line(logh, dline);
+                                first_draw_logged = 1;
+                            }
+                            if (draw_rc == 0) {
+                                draw_ok_frames++;
+                            } else {
+                                draw_fail_frames++;
+                            }
+                        }
                     }
                 }
                 if (game_draw_ready && draw_ready) {
@@ -920,8 +1047,12 @@ int main(int argc, char** argv) {
                             memset(&gs, 0, sizeof(gs));
                             fo4_dx11_shim_get_stats_v2(&gs);
                             snprintf(line, sizeof(line),
-                                     "[RHI-GAME] frame0 drawtrishape_ok=1 draws_indexed=%u buffers=%u\n",
-                                     gs.draws_indexed, gs.buffers);
+                                     "[RHI-GAME] frame0 drawtrishape_ok=1 draws_indexed=%u buffers=%u "
+                                     "vs_sets=%u ps_sets=%u layout_sets=%u topo_sets=%u vs_cb=%u srv_sets=%u samp_sets=%u "
+                                     "sh_matches=%u sh_misses=%u attached=%u\n",
+                                     gs.draws_indexed, gs.buffers, gs.vs_sets, gs.ps_sets, gs.layout_sets,
+                                     gs.topology_sets, gs.vs_cb_binds, gs.srv_sets, gs.sampler_sets,
+                                     gs.shader_matches, gs.shader_misses, gs.shader_pack_attached);
                             log_line(logh, line);
                             first_game_draw_logged = 1;
                         }
@@ -973,6 +1104,13 @@ int main(int argc, char** argv) {
                      (unsigned long long)game_present_fail_frames,
                      gs2.presents, game_draw_ready, game_swapchain_ready,
                      gs2.draws_indexed, gs2.maps, gs2.buffers);
+            log_line(logh, line);
+            snprintf(line, sizeof(line),
+                     "[RHI-GAME] shaders ready=%d vs_sets=%u ps_sets=%u layout_sets=%u topo_sets=%u vs_cb=%u "
+                     "srv_sets=%u samp_sets=%u sh_matches=%u sh_misses=%u attached=%u\n",
+                     game_shaders_ready, gs2.vs_sets, gs2.ps_sets, gs2.layout_sets, gs2.topology_sets,
+                     gs2.vs_cb_binds, gs2.srv_sets, gs2.sampler_sets,
+                     gs2.shader_matches, gs2.shader_misses, gs2.shader_pack_attached);
             log_line(logh, line);
         }
         fo4_rhi_stats st;

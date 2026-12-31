@@ -8,6 +8,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "fo4_dx11_shim.h"
@@ -140,20 +141,39 @@ static void test_shader_pack_pair(const char* path) {
     assert(vs_blob != NULL && ps_blob != NULL);
     assert(memcmp(vs_blob, "DKSH", 4u) == 0 && memcmp(ps_blob, "DKSH", 4u) == 0);
 
-    /* p064: verify real Fallout 4 DKSH shader blobs flow through DX11 CreateVS/CreatePS/VSSet/PSSet */
+    /* p064: verify real Fallout 4 DKSH shader blobs flow through DX11 CreateVS/CreatePS/VSSet/PSSet
+     * p108: real D3D11 context slots (VSSetShader=11, PSSetShader=9, ClearRTV=50, VSSetConstantBuffers=7,
+     *       IASetInputLayout=17, IASetPrimitiveTopology=24, PSSetShaderResources=8, PSSetSamplers=10) and
+     *       game DXBC bytecode -> F4SH v2 hash lookup -> compiled .dksh -> deko3d. */
     {
         void* sc = NULL; void* dev = NULL; void* ctx = NULL; uint32_t fl = 0u;
         assert(D3D11CreateDeviceAndSwapChain(NULL, 1u, NULL, 0u, NULL, 0u, 7u, NULL, &sc, &dev, &fl, &ctx) == FO4_DX11_S_OK);
         void** dvt = *(void***)dev;
         void** cvt = *(void***)ctx;
         typedef int32_t (FO4_DX11_API *fn_sh_t)(void*, const void*, uint64_t, void*, void**);
+        typedef int32_t (FO4_DX11_API *fn_il_t)(void*, const void*, uint32_t, const void*, uint64_t, void**);
+        typedef int32_t (FO4_DX11_API *fn_cb_t)(void*, const void*, const void*, void**);
+        typedef int32_t (FO4_DX11_API *fn_ct_t)(void*, const void*, const void*, void**);
+        typedef int32_t (FO4_DX11_API *fn_view_t)(void*, void*, const void*, void**);
+        typedef int32_t (FO4_DX11_API *fn_samp_t)(void*, const void*, void**);
         typedef void (FO4_DX11_API *fn_set_sh_t)(void*, void*, void* const*, uint32_t);
         typedef void (FO4_DX11_API *fn_clear_t)(void*, void*, const float[4]);
         typedef int32_t (FO4_DX11_API *fn_pres_t)(void*, uint32_t, uint32_t);
+        typedef void (FO4_DX11_API *fn_set_cbs_t)(void*, uint32_t, uint32_t, void* const*);
+        typedef void (FO4_DX11_API *fn_set_il_t)(void*, void*);
+        typedef void (FO4_DX11_API *fn_set_u32_t)(void*, uint32_t);
+        typedef void (FO4_DX11_API *fn_set_res_t)(void*, uint32_t, uint32_t, void* const*);
         fn_sh_t f_cvs = (fn_sh_t)(uintptr_t)dvt[12];
         fn_sh_t f_cps = (fn_sh_t)(uintptr_t)dvt[15];
+        fn_il_t f_il = (fn_il_t)(uintptr_t)dvt[11];
         fn_set_sh_t f_svs = (fn_set_sh_t)(uintptr_t)cvt[11];
-        fn_clear_t f_clr = (fn_clear_t)(uintptr_t)cvt[7];
+        fn_set_sh_t f_sps = (fn_set_sh_t)(uintptr_t)cvt[9];
+        fn_clear_t f_clr = (fn_clear_t)(uintptr_t)cvt[50];
+        fn_set_cbs_t f_vs_cbs = (fn_set_cbs_t)(uintptr_t)cvt[7];
+        fn_set_il_t f_il_set = (fn_set_il_t)(uintptr_t)cvt[17];
+        fn_set_u32_t f_topo = (fn_set_u32_t)(uintptr_t)cvt[24];
+        fn_set_res_t f_ps_srvs = (fn_set_res_t)(uintptr_t)cvt[8];
+        fn_set_res_t f_ps_samps = (fn_set_res_t)(uintptr_t)cvt[10];
         fn_pres_t f_pre = (fn_pres_t)(uintptr_t)(*(void***)sc)[8];
         void* dx_vs = NULL; void* dx_ps = NULL;
         assert(f_cvs(dev, vs_blob, vs->data_size, NULL, &dx_vs) == FO4_DX11_S_OK && dx_vs != NULL);
@@ -163,8 +183,78 @@ static void test_shader_pack_pair(const char* path) {
         f_svs(ctx, dx_vs, NULL, 0u);
         assert(f_pre(sc, 1u, 0u) == FO4_DX11_S_OK);
         fo4_dx11_stats ds;
+        memset(&ds, 0, sizeof(ds));
         fo4_dx11_shim_get_stats_v2(&ds);
         assert(ds.shaders == 2u && ds.clears == 1u && ds.presents == 1u);
+        assert(ds.vs_sets == 1u && ds.shader_pack_attached == 0u);
+
+        if (pack.version >= 2u) {
+            FILE* fxp = fopen("build/shaders_raw/Shaders011.fxp", "rb");
+            if (fxp) {
+                uint8_t* vdx = NULL; uint32_t vlen = 0u;
+                uint8_t* pdx = NULL; uint32_t plen = 0u;
+                const uint32_t offs[2] = { PACK_VS_OFFSET, PACK_PS_OFFSET };
+                uint8_t** bufs[2] = { &vdx, &pdx };
+                uint32_t* lens[2] = { &vlen, &plen };
+                for (int i = 0; i < 2; ++i) {
+                    uint8_t hdr[32];
+                    assert(fseek(fxp, (long)offs[i], SEEK_SET) == 0 && fread(hdr, 1, sizeof(hdr), fxp) == sizeof(hdr));
+                    assert(memcmp(hdr, "DXBC", 4u) == 0);
+                    uint32_t total = 0u;
+                    memcpy(&total, hdr + 24, 4u);
+                    assert(total >= 64u && total <= 4u * 1024u * 1024u);
+                    *bufs[i] = (uint8_t*)malloc(total);
+                    assert(*bufs[i] != NULL);
+                    assert(fseek(fxp, (long)offs[i], SEEK_SET) == 0 && fread(*bufs[i], 1, total, fxp) == total);
+                    *lens[i] = total;
+                }
+                fclose(fxp);
+                uint32_t vh = fo4_shader_pack_fnv1a32(vdx, vlen);
+                uint32_t ph = fo4_shader_pack_fnv1a32(pdx, plen);
+                const fo4_shader_entry* ve = fo4_shader_pack_find_by_hash(&pack, FO4_SHADER_STAGE_VS, vh);
+                const fo4_shader_entry* pe = fo4_shader_pack_find_by_hash(&pack, FO4_SHADER_STAGE_PS, ph);
+                assert(ve != NULL && ve->fxp_offset == PACK_VS_OFFSET && ve->index == vs->index);
+                assert(pe != NULL && pe->fxp_offset == PACK_PS_OFFSET && pe->index == ps->index);
+                assert(fo4_shader_pack_find_by_hash(&pack, FO4_SHADER_STAGE_PS, vh) == NULL);
+
+                fo4_dx11_shim_set_shader_pack(&pack);
+                void* dx_vs2 = NULL; void* dx_ps2 = NULL; void* dx_il = NULL;
+                void* cb = NULL; void* tex = NULL; void* srv = NULL; void* samp = NULL;
+                assert(f_cvs(dev, vdx, vlen, NULL, &dx_vs2) == FO4_DX11_S_OK && dx_vs2 != NULL);
+                assert(f_cps(dev, pdx, plen, NULL, &dx_ps2) == FO4_DX11_S_OK && dx_ps2 != NULL);
+                uint32_t il_desc[8] = { 0 };
+                assert(f_il(dev, il_desc, 2u, vdx, vlen, &dx_il) == FO4_DX11_S_OK && dx_il != NULL);
+                uint32_t cb_desc[6] = { 256u, 0u, 0u, 0u, 0u, 0u };
+                assert(((fn_cb_t)(uintptr_t)dvt[3])(dev, cb_desc, NULL, &cb) == FO4_DX11_S_OK && cb != NULL);
+                uint32_t tex_desc[11] = { 32u, 32u, 1u, 1u, 28u, 1u, 0u, 0u, 8u, 0u, 0u };
+                assert(((fn_ct_t)(uintptr_t)dvt[5])(dev, tex_desc, NULL, &tex) == FO4_DX11_S_OK && tex != NULL);
+                assert(((fn_view_t)(uintptr_t)dvt[7])(dev, tex, NULL, &srv) == FO4_DX11_S_OK && srv != NULL);
+                uint32_t samp_desc[13] = { 0 };
+                assert(((fn_samp_t)(uintptr_t)dvt[23])(dev, samp_desc, &samp) == FO4_DX11_S_OK && samp != NULL);
+                /* p064's Present above closed the frame; reopen it so deko3d CB binds succeed. */
+                assert(fo4_rhi_begin_frame(fo4_dx11_shim_get_rhi(), 0.0f, 0.0f, 0.0f, 1.0f) == 0);
+                void* cbs[1] = { cb };
+                f_vs_cbs(ctx, 0u, 1u, cbs);
+                f_svs(ctx, dx_vs2, NULL, 0u);
+                f_sps(ctx, dx_ps2, NULL, 0u);
+                f_il_set(ctx, dx_il);
+                f_topo(ctx, 4u);
+                f_ps_srvs(ctx, 0u, 1u, &srv);
+                f_ps_samps(ctx, 0u, 1u, &samp);
+                memset(&ds, 0, sizeof(ds));
+                fo4_dx11_shim_get_stats_v2(&ds);
+                assert(ds.shader_pack_attached == 1u);
+                assert(ds.shader_matches == 2u && ds.shader_misses == 0u);
+                assert(ds.vs_sets == 2u && ds.ps_sets == 1u);
+                assert(ds.layout_sets == 1u && ds.topology_sets == 1u);
+                assert(ds.vs_cb_binds == 1u && ds.srv_sets == 1u && ds.sampler_sets == 1u);
+                fo4_dx11_shim_set_shader_pack(NULL);
+                free(vdx); free(pdx);
+                printf("P108_DXBC_MATCH_OK vs_hash=0x%08x ps_hash=0x%08x\n", vh, ph);
+            } else {
+                printf("P108_DXBC_SKIP fxp missing\n");
+            }
+        }
         assert(fo4_dx11_shim_shutdown() == 0);
     }
 
@@ -310,7 +400,9 @@ static void test_dx11_shim(void) {
         fn_flush_t f_flush = NULL;
         fn_get_data_t f_get_data = NULL;
         fn_set_res_t f_ps_samp = NULL;
+        fn_set_res_t f_vs_cbs = NULL;
         fn_set_sh_t f_vs_sh = NULL;
+        fn_set_sh_t f_ps_sh = NULL;
         fn_draw_idx_t f_di = NULL;
         fn_draw_t f_d = NULL;
         fn_set_ptr_t f_set_il = NULL;
@@ -322,21 +414,23 @@ static void test_dx11_shim(void) {
         fn_clear_dsv_t f_clear_dsv = NULL;
         fn_clear_state_t f_clear_state = NULL;
         fn_present_t f_present = NULL;
-        /* p099: compiled Renderer::Begin/DrawTriShape ABI (minimal d3d11.h): slots 3..9. */
-        assert(get_vtable_slot(context, 3u, &f_di, sizeof(f_di)) == 0);
-        assert(get_vtable_slot(context, 4u, &f_d, sizeof(f_d)) == 0);
-        assert(get_vtable_slot(context, 5u, &f_set_vbs, sizeof(f_set_vbs)) == 0);
-        assert(get_vtable_slot(context, 6u, &f_set_ib, sizeof(f_set_ib)) == 0);
-        assert(get_vtable_slot(context, 7u, &f_clear_rtv, sizeof(f_clear_rtv)) == 0);
-        assert(get_vtable_slot(context, 8u, &f_clear_dsv, sizeof(f_clear_dsv)) == 0);
-        assert(get_vtable_slot(context, 9u, &f_clear_state, sizeof(f_clear_state)) == 0);
-        assert(get_vtable_slot(context, 10u, &f_flush, sizeof(f_flush)) == 0);
-        assert(get_vtable_slot(context, 11u, &f_get_data, sizeof(f_get_data)) == 0);
-        assert(get_vtable_slot(context, 22u, &f_ps_samp, sizeof(f_ps_samp)) == 0);
-        assert(get_vtable_slot(context, 23u, &f_vs_sh, sizeof(f_vs_sh)) == 0);
+        /* p108: real D3D11 ID3D11DeviceContext vtable order (platform/include/d3d11.h). */
+        assert(get_vtable_slot(context, 7u, &f_vs_cbs, sizeof(f_vs_cbs)) == 0);
+        assert(get_vtable_slot(context, 9u, &f_ps_sh, sizeof(f_ps_sh)) == 0);
+        assert(get_vtable_slot(context, 10u, &f_ps_samp, sizeof(f_ps_samp)) == 0);
+        assert(get_vtable_slot(context, 11u, &f_vs_sh, sizeof(f_vs_sh)) == 0);
+        assert(get_vtable_slot(context, 12u, &f_di, sizeof(f_di)) == 0);
+        assert(get_vtable_slot(context, 13u, &f_d, sizeof(f_d)) == 0);
         assert(get_vtable_slot(context, 17u, &f_set_il, sizeof(f_set_il)) == 0);
+        assert(get_vtable_slot(context, 18u, &f_set_vbs, sizeof(f_set_vbs)) == 0);
+        assert(get_vtable_slot(context, 19u, &f_set_ib, sizeof(f_set_ib)) == 0);
         assert(get_vtable_slot(context, 24u, &f_set_topo, sizeof(f_set_topo)) == 0);
+        assert(get_vtable_slot(context, 29u, &f_get_data, sizeof(f_get_data)) == 0);
         assert(get_vtable_slot(context, 33u, &f_om_rts, sizeof(f_om_rts)) == 0);
+        assert(get_vtable_slot(context, 50u, &f_clear_rtv, sizeof(f_clear_rtv)) == 0);
+        assert(get_vtable_slot(context, 53u, &f_clear_dsv, sizeof(f_clear_dsv)) == 0);
+        assert(get_vtable_slot(context, 110u, &f_clear_state, sizeof(f_clear_state)) == 0);
+        assert(get_vtable_slot(context, 111u, &f_flush, sizeof(f_flush)) == 0);
         assert(get_vtable_slot(swapchain, 8u, &f_present, sizeof(f_present)) == 0);
 
         const float clear_col[4] = { 0.0f, 0.2f, 0.1f, 1.0f };
@@ -349,6 +443,8 @@ static void test_dx11_shim(void) {
         f_set_vbs(context, 0u, 1u, &vb, &stride, &offset);
         f_set_ib(context, ib, 57u, 0u);
         f_vs_sh(context, vs, NULL, 0u);
+        f_ps_sh(context, ps, NULL, 0u);
+        f_vs_cbs(context, 0u, 1u, &vb);
         f_ps_samp(context, 0u, 1u, &samp);
         f_d(context, 6u, 0u);
         f_di(context, 6u, 0u, 0);
@@ -372,6 +468,8 @@ static void test_dx11_shim(void) {
         assert(ds.shaders == 2u && ds.samplers == 1u && ds.input_layouts == 1u);
         assert(ds.draws == 1u && ds.draws_indexed == 1u);
         assert(ds.clears == 1u && ds.presents == 1u);
+        assert(ds.vs_sets == 1u && ds.ps_sets == 1u && ds.vs_cb_binds == 1u);
+        assert(ds.layout_sets == 1u && ds.topology_sets == 1u && ds.sampler_sets == 1u);
 
         /* p079 Stage 3: test swapchain GetBuffer/ResizeBuffers, states, queries, CBs, Map/Unmap, RS/OM */
         typedef int32_t (FO4_DX11_API *fn_get_buf_t)(void*, uint32_t, const void*, void**);
@@ -452,7 +550,8 @@ static void test_dx11_shim(void) {
         fo4_dx11_shim_get_stats_v2(&ds);
         assert(ds.get_buffers == 1u && ds.resizes == 1u);
         assert(ds.blend_states == 1u && ds.ds_states == 1u && ds.rast_states == 1u && ds.queries == 1u);
-        assert(ds.maps == 1u && ds.cb_binds == 1u && ds.viewports == 1u && ds.scissors == 1u);
+        /* cb_binds: 1 VSSetConstantBuffers (p108, p060 block) + 1 PSSetConstantBuffers (p079). */
+        assert(ds.maps == 1u && ds.cb_binds == 2u && ds.viewports == 1u && ds.scissors == 1u);
         assert(ds.draws == 2u && ds.draws_indexed == 2u && ds.presents == 2u);
     }
 

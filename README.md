@@ -2,7 +2,7 @@
 
 Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `1.10.163.0`**, built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction and a custom Switch platform layer (`libnx` + `deko3d`).
 
-> **Status: `p106-p107-begin-swapchain` (HW-verified on Switch: `begin=629`, `present=629`, `present_fail=0`, `frames_presented=629`, no crash)** — Not a playable game yet. The compiled game's `BSGraphics::Renderer::Begin`, `Renderer::CreateSwapChain` (+ real `CreateSwapChainRenderTarget`) and `FUN_141d0b670` (`IDXGISwapChain::Present`) now run live per frame through the DX11 shim into `deko3d`. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
+> **Status: `p108-real-dx11-abi-shader-hash` (built locally; `p106-p107` HW-verified on Switch: `begin=629`, `present=629`, `present_fail=0`, `frames_presented=629`, no crash)** — Not a playable game yet. The compiled game's `BSGraphics::Renderer::Begin`, `Renderer::CreateSwapChain` (+ real `CreateSwapChainRenderTarget`) and `FUN_141d0b670` (`IDXGISwapChain::Present`) run live per frame through the DX11 shim into `deko3d`; the D3D11 context now uses the real vtable order and game DXBC bytecode resolves to precompiled Maxwell `.dksh` via F4SH v2 hash lookup. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
 
 ## Current Highlights
 
@@ -10,20 +10,21 @@ Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `
 - **Live game draw path (`p105`, HW-verified)**: compiled `BSGraphics::Renderer::DrawTriShape` (`0x180231550`) is called live every frame through the DX11 shim and draws a textured quad with `dkCmdBufDrawIndexed` on `deko3d` (screenshot `build/p105_game_draw_hw.jpg`, live frames `F:1180 -> F:4618`).
 - **Compiled `Renderer::Begin` (`p106`)**: called every frame via the fixed-`x18` MSVC trampoline with a fake TEB/TLS, `Renderer` + `BSD3DResourceCreator` allocations, a real `0x800 B` `PerFrameConstantBuffer` (`rd+0x1b38`), and 5 trap callees overridden in the shim (`UpdatePendingBufferStatus`, `RendererShadowState::Invalidate`, `SetFrameBufferProperties`, `FlushCommands`, `ProcessDeferredTextureCopies`).
 - **Real swapchain/present bridge (`p107`)**: compiled `Renderer::CreateSwapChain` calls the real compiled `CreateSwapChainRenderTarget` (`f4blk_141d10000_7_o2.cpp.obj`) over a DXGI device/adapter/factory + swapchain shim (fullscreen state, `GetDesc`, `ResizeTarget`, `GetBuffer`, `Present`, `CreateUnorderedAccessView`, `Texture2D::GetDesc`), and every frame ends with compiled `FUN_141d0b670` → `IDXGISwapChain::Present` → `fo4_rhi_end_frame` (direct call kept as fallback).
+- **Real D3D11 context ABI + DXBC hash shader binding (`p108`, built locally)**: `ID3D11DeviceContext` rewritten to the real D3D11 vtable order (slots 0..114); F4SH pack v2 stores FNV-1a 32 of the source DXBC so shim `CreateVertexShader`/`CreatePixelShader` resolve game bytecode (`Shaders011.fxp` from `Fallout4 - Shaders.ba2`) to precompiled `.dksh` (3,893 entries, `P108_DXBC_MATCH_OK`); compiled `DrawTriShape`/`SetDirtyStates` now call the real slots (VS/PS shader, CB, layout, topology, SRV, sampler) and `main.c` binds the game draw pair through them.
 - **Win32/CRT/D3D11 -> `deko3d` runtime**: `Fallout4.exe` mapped (`59.13 MiB`, `260,313 / 260,313` `DIR64` relocations), live `DAT_<va>` population, `XINPUT1_3` menu, real Maxwell `.dksh` shaders from `fo4_shaders.pack`, and `deko3d` presentation on physical Tegra X1 hardware.
 
-## Current Engineering Metrics (`p106-p107`)
+## Current Engineering Metrics (`p108`)
 
 | Area | Verified Metric |
 |---|---|
 | **Locked ABI** | `clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64` (`0` `static_assert` fails, exact `LLP64`, `30/30` MSVC symbol match) |
 | **Game C++ COFF compilation** | **`25,555 / 27,045` (`94.5%`)** units compiled (`1,490` remaining) |
-| **Boot PE slice (`fo4_boot_slice.dll`)** | **`5,443,072` B**, `0` undef, **`168`** IAT trampolines, **`5,525`** canonical `DAT_<va>` slots (**`5,382 / 5,525 = 97.41%`** live from `Fallout4.exe`), `DIR64=4,832`, SHA-256 `315EEB762FF5AC64DF4CAEBB03602E0C2C90C8E17DFE4061462210F3E093E211` |
-| **Switch NRO (`fo4-nx.nro`)** | **`843,832` B**, SHA-256 `55472B7F278FE7B3C4580796C982E943C4114242FA96F660C5ABCB7FC2EC8D91` |
+| **Boot PE slice (`fo4_boot_slice.dll`)** | **`5,445,632` B**, `0` undef, **`171`** IAT trampolines, **`5,525`** canonical `DAT_<va>` slots (**`5,382 / 5,525 = 97.41%`** live from `Fallout4.exe`), `DIR64=4,835`, SHA-256 `cc6549969635fd31ebb0426780cb2f3744a85b60a614db7fcf2502914ee54ea0` |
+| **Switch NRO (`fo4-nx.nro`)** | **`852,024` B**, SHA-256 `83d7d3a90e2df712b58327f12adcd48e87333d71e09d1b348eafebdddaf58da9` |
 | **L1 boot-chain audit** | **100%** — all 9 groups `0` L1 traps (`WinMain 3/3`, `GameInit 129/129`, `FUN_140d3ee20 2/2`, `SpecifyMemoryLayout 5/5`, `BSResource::InitSDM 8/8`, `Main_InitRenderer 5/5`, `Main_InitGameData 25/25`, `Main_InitStartCell 21/21`, `MainLoop 11/11`) |
 | **L2 trap surface** | **`95`** remaining, all `no_definition` (no definition in `f4_decomp` units) |
-| **Host tests** | `RHI_CORE_TEST_OK`, `PAIR_OK`, `DX11_SHIM_TEST_OK`, `RHI_HOST_TEST_OK` |
-| **Offline Maxwell `.dksh` shaders** | **`3,893 / 3,932` (`99.01%`)** compiled (`DXBC -> vkd3d -> spirv-cross -> uam`), packed into **`12.27 MiB`** `fo4_shaders.pack` |
+| **Host tests** | `P108_DXBC_MATCH_OK` (`vs_hash=0xad21af0f`, `ps_hash=0xed864f52`), `RHI_CORE_TEST_OK`, `PAIR_OK`, `DX11_SHIM_TEST_OK`, `RHI_HOST_TEST_OK` |
+| **Offline Maxwell `.dksh` shaders** | **`3,893 / 3,932` (`99.01%`)** compiled (`DXBC -> vkd3d -> spirv-cross -> uam`), packed into **`12.27 MiB`** `fo4_shaders.pack` (**v2**, `reserved` = FNV-1a 32 of source DXBC, 3,893 hashed, 1,866 identical duplicates, 15 benign 1–2-byte dksh variants; SHA-256 `8805b4a15383c3a0e0a575eb2f572d683b61a92a7f4fc5a2ff82ee5a09d3943e`) |
 | **Canonical data verification (full game)** | **`60,176 / 60,236` (`99.90%`)** `DAT_<va>` addresses verified live inside `Fallout4.exe` |
 
 ## Roadmap `p106 -> p116` (to original Fallout 4 main menu)
@@ -32,8 +33,8 @@ Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `
 |---|---|---|
 | `p106` | Compiled `Renderer::Begin` + `SetPerFrameConstants` CB | HW-verified |
 | `p107` | Real `CreateSwapChain` / backbuffer / `Present` bridge | HW-verified (629 frames, `present_fail=0`) |
-| `p108` | Shaders / input layouts / constant buffers | Next |
-| `p109` | Real render targets / clear / depth | Planned |
+| `p108` | Shaders / input layouts / constant buffers | Built locally (real D3D11 ABI + DXBC hash) |
+| `p109` | Real render targets / clear / depth | Next |
 | `p110` | Scaleform / GFx initialization | Planned |
 | `p111` | `OpenMenu("MainMenu")` | Planned |
 | `p112` | Original `MainMenu.swf` GFx -> shim -> `deko3d` | Planned |
