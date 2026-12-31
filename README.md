@@ -2,7 +2,7 @@
 
 Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `1.10.163.0`**, built around the public-domain [f4_decomp](https://github.com/momusdigital/f4_decomp) C++ reconstruction and a custom Switch platform layer (`libnx` + `deko3d`).
 
-> **Status: `p106-p107-begin-swapchain` (built & uploaded to Switch, HW run pending)** — Not a playable game yet. The compiled game's `BSGraphics::Renderer::Begin`, `Renderer::CreateSwapChain` (+ real `CreateSwapChainRenderTarget`) and `FUN_141d0b670` (`IDXGISwapChain::Present`) now run live per frame through the DX11 shim into `deko3d`. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
+> **Status: `p106-p107-begin-swapchain` (HW-verified on Switch: `begin=629`, `present=629`, `present_fail=0`, `frames_presented=629`, no crash)** — Not a playable game yet. The compiled game's `BSGraphics::Renderer::Begin`, `Renderer::CreateSwapChain` (+ real `CreateSwapChainRenderTarget`) and `FUN_141d0b670` (`IDXGISwapChain::Present`) now run live per frame through the DX11 shim into `deko3d`. This repository holds only Switch-side compatibility headers, PE/shader loaders, Win32/CRT/D3D11 shims, build/audit scripts, and engineering docs.
 
 ## Current Highlights
 
@@ -30,8 +30,8 @@ Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `
 
 | Step | Goal | Status |
 |---|---|---|
-| `p106` | Compiled `Renderer::Begin` + `SetPerFrameConstants` CB | Built & uploaded (HW run pending) |
-| `p107` | Real `CreateSwapChain` / backbuffer / `Present` bridge | Built & uploaded (HW run pending) |
+| `p106` | Compiled `Renderer::Begin` + `SetPerFrameConstants` CB | HW-verified |
+| `p107` | Real `CreateSwapChain` / backbuffer / `Present` bridge | HW-verified (629 frames, `present_fail=0`) |
 | `p108` | Shaders / input layouts / constant buffers | Next |
 | `p109` | Real render targets / clear / depth | Planned |
 | `p110` | Scaleform / GFx initialization | Planned |
