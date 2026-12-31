@@ -104,6 +104,7 @@ struct IDXGIFactory : public IDXGIObject {
     virtual HRESULT CreateSwapChain(void* pDevice, DXGI_SWAP_CHAIN_DESC* pDesc, struct IDXGISwapChain** ppSwapChain) = 0;
 };
 struct IDXGISwapChain : public IDXGIObject {
+    virtual HRESULT GetDevice(struct IDXGIDevice** ppDevice) = 0;
     virtual HRESULT Present(UINT sync, UINT flags) = 0;
     virtual HRESULT GetBuffer(UINT buf, FO4_REFIID riid, void** ppSurface) = 0;
     virtual HRESULT SetFullscreenState(BOOL full, IDXGIOutput* target) = 0;

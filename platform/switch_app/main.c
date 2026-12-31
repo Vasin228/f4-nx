@@ -667,8 +667,8 @@ int main(int argc, char** argv) {
                 typedef int32_t (*pfn_create_st_t)(void*, const void*, void**);
                 void* dx_bb = NULL; void* dx_bs = NULL; void* dx_dss = NULL; void* dx_rs = NULL; void* dx_q = NULL;
                 if (dx_sc) {
-                    /* IDXGISwapChain::GetBuffer = slot 8 in dxgi.h ABI. */
-                    pfn_get_buf_t fn_gb = (pfn_get_buf_t)(uintptr_t)(*(void***)dx_sc)[8];
+                    /* IDXGISwapChain::GetBuffer = slot 9 in real DXGI ABI (GetDevice=7, Present=8). */
+                    pfn_get_buf_t fn_gb = (pfn_get_buf_t)(uintptr_t)(*(void***)dx_sc)[9];
                     (void)fn_gb(dx_sc, 0u, NULL, &dx_bb);
                 }
                 pfn_create_st_t fn_bs = (pfn_create_st_t)(uintptr_t)vtbl[20];

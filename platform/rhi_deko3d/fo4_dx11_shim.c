@@ -217,7 +217,16 @@ static int32_t FO4_DX11_API fo4_dx11_stub(void* self) {
     return FO4_DX11_E_NOTIMPL;
 }
 
-/* IDXGISwapChain::Present (vtable slot 8 -> stubs[5]) */
+/* IDXGISwapChain::GetDevice (slot 7 -> stubs[4]) */
+static int32_t FO4_DX11_API fo4_dx11_swapchain_get_device(void* self, void** out_device) {
+    (void)self;
+    if (!out_device) return FO4_DX11_E_POINTER;
+    g_dxgi_device_obj.refcount++;
+    *out_device = &g_dxgi_device_obj;
+    return FO4_DX11_S_OK;
+}
+
+/* IDXGISwapChain::Present (slot 8 -> stubs[5]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_present(void* self, uint32_t sync_interval, uint32_t flags) {
     (void)self;
     (void)sync_interval;
@@ -228,7 +237,7 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_present(void* self, uint32_t sync
     return (rc == 0) ? FO4_DX11_S_OK : FO4_DX11_E_FAIL;
 }
 
-/* IDXGISwapChain::GetBuffer (vtable slot 9 -> stubs[6]) */
+/* IDXGISwapChain::GetBuffer (slot 9 -> stubs[6]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_get_buffer(
     void* self, uint32_t buffer_idx, const void* riid, void** out_surface) {
     (void)self; (void)riid;
@@ -246,13 +255,13 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_get_buffer(
     return FO4_DX11_S_OK;
 }
 
-/* IDXGISwapChain::SetFullscreenState (slot 9 -> stubs[6]) */
+/* IDXGISwapChain::SetFullscreenState (slot 10 -> stubs[7]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_set_fullscreen_state(void* self, int32_t full, void* target) {
     (void)self; (void)full; (void)target;
     return FO4_DX11_S_OK;
 }
 
-/* IDXGISwapChain::GetFullscreenState (slot 10 -> stubs[7]) */
+/* IDXGISwapChain::GetFullscreenState (slot 11 -> stubs[8]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_get_fullscreen_state(
     void* self, int32_t* fullscreen, void** target) {
     (void)self;
@@ -261,7 +270,7 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_get_fullscreen_state(
     return FO4_DX11_S_OK;
 }
 
-/* IDXGISwapChain::GetDesc (slot 11 -> stubs[8]) */
+/* IDXGISwapChain::GetDesc (slot 12 -> stubs[9]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_get_desc(void* self, void* out_desc) {
     (void)self;
     if (out_desc) {
@@ -274,7 +283,7 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_get_desc(void* self, void* out_de
     return FO4_DX11_S_OK;
 }
 
-/* IDXGISwapChain::ResizeBuffers (slot 12 -> stubs[9]) */
+/* IDXGISwapChain::ResizeBuffers (slot 13 -> stubs[10]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_resize_buffers(
     void* self, uint32_t buf_count, uint32_t width, uint32_t height, uint32_t format, uint32_t flags) {
     (void)self; (void)buf_count; (void)format; (void)flags;
@@ -284,7 +293,7 @@ static int32_t FO4_DX11_API fo4_dx11_swapchain_resize_buffers(
     return FO4_DX11_S_OK;
 }
 
-/* IDXGISwapChain::ResizeTarget (slot 13 -> stubs[10]) */
+/* IDXGISwapChain::ResizeTarget (slot 14 -> stubs[11]) */
 static int32_t FO4_DX11_API fo4_dx11_swapchain_resize_target(void* self, const void* mode_desc) {
     (void)self; (void)mode_desc;
     return FO4_DX11_S_OK;
@@ -912,16 +921,17 @@ static void fo4_dx11_objects_init(void) {
     fo4_dx11_copy_bytes(&g_dxgi_adapter_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
     fo4_dx11_copy_bytes(&g_dxgi_factory_vtable, &g_shim_vtable, (uint32_t)sizeof(g_shim_vtable));
 
-    /* IDXGISwapChain ABI (dxgi.h): Present=slot7/stubs[4], GetBuffer=slot8/stubs[5],
-     * SetFullscreenState=slot9/stubs[6], GetFullscreenState=slot10/stubs[7],
-     * GetDesc=slot11/stubs[8], ResizeBuffers=slot12/stubs[9], ResizeTarget=slot13/stubs[10]. */
-    g_swapchain_vtable.stubs[4] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
-    g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_buffer;
-    g_swapchain_vtable.stubs[6] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_set_fullscreen_state;
-    g_swapchain_vtable.stubs[7] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_fullscreen_state;
-    g_swapchain_vtable.stubs[8] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_desc;
-    g_swapchain_vtable.stubs[9] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_buffers;
-    g_swapchain_vtable.stubs[10] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_target;
+    /* IDXGISwapChain ABI (dxgi.h / real DXGI): GetDevice=slot7/stubs[4], Present=slot8/stubs[5],
+     * GetBuffer=slot9/stubs[6], SetFullscreenState=slot10/stubs[7], GetFullscreenState=slot11/stubs[8],
+     * GetDesc=slot12/stubs[9], ResizeBuffers=slot13/stubs[10], ResizeTarget=slot14/stubs[11]. */
+    g_swapchain_vtable.stubs[4] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_device;
+    g_swapchain_vtable.stubs[5] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_present;
+    g_swapchain_vtable.stubs[6] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_buffer;
+    g_swapchain_vtable.stubs[7] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_set_fullscreen_state;
+    g_swapchain_vtable.stubs[8] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_fullscreen_state;
+    g_swapchain_vtable.stubs[9] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_get_desc;
+    g_swapchain_vtable.stubs[10] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_buffers;
+    g_swapchain_vtable.stubs[11] = (fo4_dx11_stub_fn)(uintptr_t)&fo4_dx11_swapchain_resize_target;
 
     /* DXGI device/adapter/factory (IDXGIObject::GetParent = slot6/stubs[3],
      * IDXGIFactory::MakeWindowAssociation = slot8/stubs[5],

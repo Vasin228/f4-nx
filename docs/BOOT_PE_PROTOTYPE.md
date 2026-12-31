@@ -1,6 +1,6 @@
 # Fallout 4 Boot-Chain AArch64 PE32+ Link Prototype (`p032b`)
 
-- Built in **`11.0 s`** via `tools/build_boot_pe.py`
+- Built in **`8.4 s`** via `tools/build_boot_pe.py`
 - Output: `build/p032/fo4_boot_slice.dll` (`5,443,072` B, gitignored)
 - `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`29636`**)
 - Aliases: **`570,417`** (`186783` overrides from `aliases_overrides.rsp`)
@@ -17,13 +17,13 @@
 
 | Name | RVA | Virtual Size | Raw Size | Flags |
 |---|---:|---:|---:|---:|
-| `.text` | `0x1000` | `3,281,208` | `3,281,408` | `0x60000020` |
+| `.text` | `0x1000` | `3,281,272` | `3,281,408` | `0x60000020` |
 | `.rdata` | `0x323000` | `355,836` | `355,840` | `0x40000040` |
 | `.data` | `0x37a000` | `1,678,080` | `1,653,248` | `0xc0000040` |
 | `.pdata` | `0x514000` | `137,544` | `137,728` | `0x40000040` |
 | `.CRT` | `0x536000` | `16` | `512` | `0x40000040` |
 | `.tls` | `0x537000` | `2,500` | `2,560` | `0xc0000040` |
-| `.reloc` | `0x538000` | `10,380` | `10,752` | `0x42000040` |
+| `.reloc` | `0x538000` | `10,388` | `10,752` | `0x42000040` |
 
 ## Switch ELF NRO Execution Path
 

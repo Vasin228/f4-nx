@@ -154,7 +154,7 @@ static void test_shader_pack_pair(const char* path) {
         fn_sh_t f_cps = (fn_sh_t)(uintptr_t)dvt[15];
         fn_set_sh_t f_svs = (fn_set_sh_t)(uintptr_t)cvt[11];
         fn_clear_t f_clr = (fn_clear_t)(uintptr_t)cvt[7];
-        fn_pres_t f_pre = (fn_pres_t)(uintptr_t)(*(void***)sc)[7];
+        fn_pres_t f_pre = (fn_pres_t)(uintptr_t)(*(void***)sc)[8];
         void* dx_vs = NULL; void* dx_ps = NULL;
         assert(f_cvs(dev, vs_blob, vs->data_size, NULL, &dx_vs) == FO4_DX11_S_OK && dx_vs != NULL);
         assert(f_cps(dev, ps_blob, ps->data_size, NULL, &dx_ps) == FO4_DX11_S_OK && dx_ps != NULL);
@@ -337,7 +337,7 @@ static void test_dx11_shim(void) {
         assert(get_vtable_slot(context, 17u, &f_set_il, sizeof(f_set_il)) == 0);
         assert(get_vtable_slot(context, 24u, &f_set_topo, sizeof(f_set_topo)) == 0);
         assert(get_vtable_slot(context, 33u, &f_om_rts, sizeof(f_om_rts)) == 0);
-        assert(get_vtable_slot(swapchain, 7u, &f_present, sizeof(f_present)) == 0);
+        assert(get_vtable_slot(swapchain, 8u, &f_present, sizeof(f_present)) == 0);
 
         const float clear_col[4] = { 0.0f, 0.2f, 0.1f, 1.0f };
         const uint32_t stride = 24u, offset = 0u;
@@ -398,8 +398,8 @@ static void test_dx11_shim(void) {
         fn_copy_t f_cpy = NULL; fn_upd_t f_upd = NULL;
         fn_di_inst_t f_di_inst = NULL; fn_d_inst_t f_d_inst = NULL;
 
-        assert(get_vtable_slot(swapchain, 8u, &f_gb, sizeof(f_gb)) == 0);
-        assert(get_vtable_slot(swapchain, 12u, &f_rz, sizeof(f_rz)) == 0);
+        assert(get_vtable_slot(swapchain, 9u, &f_gb, sizeof(f_gb)) == 0);
+        assert(get_vtable_slot(swapchain, 13u, &f_rz, sizeof(f_rz)) == 0);
         assert(get_vtable_slot(device, 20u, &f_bs, sizeof(f_bs)) == 0);
         assert(get_vtable_slot(device, 21u, &f_dss, sizeof(f_dss)) == 0);
         assert(get_vtable_slot(device, 22u, &f_rs, sizeof(f_rs)) == 0);
