@@ -248,6 +248,22 @@ static void test_shader_pack_pair(const char* path) {
                 assert(ds.vs_sets == 2u && ds.ps_sets == 1u);
                 assert(ds.layout_sets == 1u && ds.topology_sets == 1u);
                 assert(ds.vs_cb_binds == 1u && ds.srv_sets == 1u && ds.sampler_sets == 1u);
+
+                /* p109: real depth-stencil view + color/depth clears inside the open frame. */
+                typedef void (FO4_DX11_API *fn_clear_dsv_t)(void*, void*, uint32_t, float, uint8_t);
+                fn_clear_dsv_t f_clr_dsv = (fn_clear_dsv_t)(uintptr_t)cvt[53];
+                void* dsv = NULL;
+                assert(((fn_view_t)(uintptr_t)dvt[10])(dev, tex, NULL, &dsv) == FO4_DX11_S_OK && dsv != NULL);
+                f_clr(ctx, NULL, col);
+                f_clr_dsv(ctx, dsv, 3u, 1.0f, 0u);
+                memset(&ds, 0, sizeof(ds));
+                fo4_dx11_shim_get_stats_v2(&ds);
+                assert(ds.clears == 2u && ds.dsv_clears == 1u);
+                fo4_rhi_stats rst;
+                fo4_rhi_get_stats(fo4_dx11_shim_get_rhi(), &rst);
+                assert(rst.color_clears == 1u && rst.depth_clears == 1u);
+                printf("P109_CLEAR_OK color_clears=%llu depth_clears=%llu\n",
+                       (unsigned long long)rst.color_clears, (unsigned long long)rst.depth_clears);
                 fo4_dx11_shim_set_shader_pack(NULL);
                 free(vdx); free(pdx);
                 printf("P108_DXBC_MATCH_OK vs_hash=0x%08x ps_hash=0x%08x\n", vh, ph);

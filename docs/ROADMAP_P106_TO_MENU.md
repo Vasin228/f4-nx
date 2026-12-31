@@ -121,9 +121,36 @@ dump the game shader objects that `Main::DrawWorld_And_UI` actually asks for.
 
 ---
 
-## 4. `p109` — Real render targets, clears, depth
+## 4. `p109` — Real render targets, clears, depth (DONE locally)
 
-Goal: `Renderer::ClearColor` / `ClearDepthStencil` (`0x180230ed0` / `0x180230f50`) and
+Status: implemented + built (`fo4-nx (p109-rt-clear-depth)`), HW verification pending until the
+Switch is online.
+- RHI: 1280x720 `DkImageFormat_Z24S8` depth image (`DkImageFlags_UsageRender`), bound with the
+  swapchain color image in `fo4_rhi_begin_frame`; depth test+write enabled (`DkCompareOp_Less`),
+  depth auto-cleared to 1.0 in `begin_frame`; `fo4_rhi_clear_color`,
+  `fo4_rhi_clear_depth_stencil(flags, depth, stencil)`, `fo4_rhi_set_viewport`,
+  `fo4_rhi_set_scissor`; stats `color_clears`, `depth_clears`, `depth_target_ready`.
+- Shim: `ClearRenderTargetView` -> `fo4_rhi_clear_color` (opens a frame if called outside one),
+  `ClearDepthStencilView` -> `fo4_rhi_clear_depth_stencil`, `RSSetViewports`/`RSSetScissorRects`
+  -> deko3d viewport/scissor, counters `dsv_clears`/`rt_sets`; overrides
+  `f4nx_current_render_target`/`f4nx_current_depth_target` (return 0) for the L2 traps
+  `RenderTargetManager::QCurrentPlatformRenderTarget` (`@f4m_141d0b8b0`) and
+  `QCurrentPlatformDepthStencilTarget` (`@f4m_141d0b970`).
+- Compiled `Renderer::ClearColor` (`RVA 0x230ed0`) and `Renderer::ClearDepthStencil`
+  (`RVA 0x230f50`) are called every frame after `Renderer::Begin`: `ClearColor` reads shadow
+  `ClearColor[4]` at `game_rd+0x2450` and `rtView` at `game_renderer+0xa78`; `ClearDepthStencil`
+  reads `bReadOnlyDepth` `+0x1b98`, `ClearStencil` `+0x2470`, `iDepthStencilSlice` `+0x1bc0`
+  and `dsView[slice]` at `game_renderer + index*0x98 + slice*8 + 0x1d60` (main.c stores the
+  shim DSV there; flags 3 = DEPTH|STENCIL).
+- TLS fix: compiled `__declspec(thread)` `DAT_146a8cb18/20` access uses `TLS_block + <placeholder
+  offset in .data>`, which shifts on every relink (`0x17b740/0x17b840` -> `0x17b760/0x17b860` ->
+  `0x17b780/0x17b880`); exported from the map as `FO4_BOOT_TLS_146A8CB18_OFF` /
+  `FO4_BOOT_TLS_146A8CB20_OFF` (70 TLS symbols `DAT_146a8c*` in `tls_offsets` JSON).
+- Remaining follow-up (p109b/p110): `OMSetDepthStencilState`/`OMSetBlendState`/`RSSetState`
+  still only store the object (deko3d depth/blend/rast states stay defaults); synthetic fallback
+  quad still used when game shaders are unavailable.
+
+Original p109 goal: `Renderer::ClearColor` / `ClearDepthStencil` (`0x180230ed0` / `0x180230f50`) and
 `RenderTargetManager` bindings work on real deko3d targets.
 
 Work:

@@ -2116,6 +2116,9 @@ def build_aliases() -> tuple[int, int]:
     overrides["?CreateSwapChainRenderTarget@BSGraphics@f4m_141d0b1b0@@YAXI@Z"] = "?CreateSwapChainRenderTarget@BSGraphics@f4m_141d17be0@@YAXI@Z"
     overrides["?CreateSwapChainRenderTarget@BSGraphics@f4m_141d0ac00@@YAXI@Z"] = "?CreateSwapChainRenderTarget@BSGraphics@f4m_141d17be0@@YAXI@Z"
     overrides["?SetFrameBufferProperties@RenderTargetManager@BSGraphics@f4m_141d17be0@@QEAAXAEBURenderTargetProperties@23@@Z"] = "f4nx_rt_set_framebuffer_props"
+    # p109: RenderTargetManager current platform target index (0 = main swapchain color / depth target)
+    overrides["?QCurrentPlatformRenderTarget@RenderTargetManager@BSGraphics@f4m_141d0b8b0@@QEBAHXZ"] = "f4nx_current_render_target"
+    overrides["?QCurrentPlatformDepthStencilTarget@RenderTargetManager@BSGraphics@f4m_141d0b970@@QEBAHXZ"] = "f4nx_current_depth_target"
     seen = {"??1BSPathingSolution@@QEAA@XZ"}
     kept: list[str] = []
     ov_used = 0
@@ -2384,6 +2387,10 @@ def main() -> int:
     iat_rvas: dict[str, int] = {}
     dat_rvas: dict[str, int] = {}
     entry_rvas: dict[str, int] = {}
+    # p108b/p109: compiled code accesses __declspec(thread) DAT_146a8cxxx placeholders as
+    # TLS_block + <section offset of the placeholder in .data>. That offset shifts whenever
+    # placeholders are added/reordered, so export it instead of hardcoding in main.c.
+    tls_offsets: dict[str, int] = {}
     dat_va_re = re.compile(r"^DAT_([0-9A-Fa-f]{9})$")
     if MAP_PATH.is_file():
         for mline in MAP_PATH.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -2397,6 +2404,13 @@ def main() -> int:
                 if va < img_base_int:
                     continue
                 rva = va - img_base_int
+                if sym.startswith("DAT_146a8c") and ":" in parts[0]:
+                    sec_no, sec_off = parts[0].split(":", 1)
+                    if sec_no == "0003":
+                        try:
+                            tls_offsets[sym] = int(sec_off, 16)
+                        except ValueError:
+                            pass
                 if sym.startswith("__fo4_iat_fo4_"):
                     iat_rvas[sym[len("__fo4_iat_"):]] = rva
                 elif dat_va_re.match(sym):
@@ -2408,13 +2422,16 @@ def main() -> int:
                         "?KillArchive2ResourceManager@", "?FUN_141b82500@", "?FUN_141b880c0@",
                         "?FUN_1414813f0@", "?FUN_140d0cc00@", "?DrawTriShape@", "?Begin@Renderer@",
                         "?CreateSwapChain@Renderer@", "?FUN_141d0b670@",
+                        "?ClearColor@Renderer@", "?ClearDepthStencil@Renderer@",
                     )
                 ):
                     entry_rvas[sym] = rva
 
     import json as _json
     (WORK / "fo4_boot_iat.json").write_text(
-        _json.dumps({"image_base": hdr["image_base"], "iat_count": len(iat_rvas), "entries": entry_rvas, "iat_rvas": dict(sorted(iat_rvas.items()))}, indent=2),
+        _json.dumps({"image_base": hdr["image_base"], "iat_count": len(iat_rvas), "entries": entry_rvas,
+                     "tls_offsets": dict(sorted(tls_offsets.items())),
+                     "iat_rvas": dict(sorted(iat_rvas.items()))}, indent=2),
         encoding="utf-8",
     )
     (WORK / "fo4_boot_dat.json").write_text(

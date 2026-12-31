@@ -22,6 +22,7 @@ def main() -> int:
     data = json.loads(IN_JSON.read_text(encoding="utf-8"))
     iat_rvas: dict[str, int] = data["iat_rvas"]
     entries: dict[str, int] = data["entries"]
+    tls_offsets: dict[str, int] = data.get("tls_offsets", {})
     dat_rvas: dict[str, int] = {}
     if IN_DAT_JSON.is_file():
         dat_rvas = json.loads(IN_DAT_JSON.read_text(encoding="utf-8")).get("dat_rvas", {})
@@ -44,6 +45,10 @@ def main() -> int:
     renderer_begin_rva = next((v for k, v in entries.items() if "?Begin@Renderer@" in k), 0)
     create_swapchain_rva = next((v for k, v in entries.items() if "?CreateSwapChain@Renderer@" in k), 0)
     swapchain_present_rva = next((v for k, v in entries.items() if "?FUN_141d0b670@" in k), 0)
+    clear_color_rva = next((v for k, v in entries.items() if "?ClearColor@Renderer@" in k), 0)
+    clear_depth_rva = next((v for k, v in entries.items() if "?ClearDepthStencil@Renderer@" in k), 0)
+    tls_146a8cb18_off = tls_offsets.get("DAT_146a8cb18", 0)
+    tls_146a8cb20_off = tls_offsets.get("DAT_146a8cb20", 0)
     dat_14609bf80_rva = dat_rvas.get("DAT_14609bf80", 0)
     dat_14609bf88_rva = dat_rvas.get("DAT_14609bf88", 0)
     dat_14609bf90_rva = dat_rvas.get("DAT_14609bf90", 0)
@@ -74,6 +79,10 @@ def main() -> int:
         f"#define FO4_BOOT_RENDERER_BEGIN_RVA  0x{renderer_begin_rva:08x}u",
         f"#define FO4_BOOT_CREATESWAPCHAIN_RVA 0x{create_swapchain_rva:08x}u",
         f"#define FO4_BOOT_SWAPCHAIN_PRESENT_RVA 0x{swapchain_present_rva:08x}u",
+        f"#define FO4_BOOT_CLEAR_COLOR_RVA     0x{clear_color_rva:08x}u",
+        f"#define FO4_BOOT_CLEAR_DEPTH_STENCIL_RVA 0x{clear_depth_rva:08x}u",
+        f"#define FO4_BOOT_TLS_146A8CB18_OFF   0x{tls_146a8cb18_off:x}u",
+        f"#define FO4_BOOT_TLS_146A8CB20_OFF   0x{tls_146a8cb20_off:x}u",
         f"#define FO4_BOOT_DAT_14609BF80_RVA   0x{dat_14609bf80_rva:08x}u",
         f"#define FO4_BOOT_DAT_14609BF88_RVA   0x{dat_14609bf88_rva:08x}u",
         f"#define FO4_BOOT_DAT_14609BF90_RVA   0x{dat_14609bf90_rva:08x}u",

@@ -28,6 +28,9 @@ struct fo4_rhi_context {
     DkCmdBuf cmd_buf;
     DkImage fb_images[FO4_RHI_MAX_SWAP_IMAGES];
     DkMemBlock fb_mem[FO4_RHI_MAX_SWAP_IMAGES];
+    DkImage depth_image;
+    DkMemBlock depth_mem;
+    int depth_ready;
     DkSwapchain swapchain;
     int active_slot;
 #endif
@@ -663,6 +666,26 @@ int fo4_rhi_init(const fo4_rhi_config* cfg, fo4_rhi_context** out_ctx) {
         fb_ptrs[i] = &ctx->fb_images[i];
     }
 
+    /* p109: 1280x720 Z24S8 depth-stencil target bound together with the swapchain color image.
+     * Failure is non-fatal: frames still render with depth testing disabled. */
+    dkImageLayoutMakerDefaults(&lm, ctx->device);
+    lm.flags = DkImageFlags_UsageRender;
+    lm.format = DkImageFormat_Z24S8;
+    lm.dimensions[0] = ctx->cfg.width;
+    lm.dimensions[1] = ctx->cfg.height;
+    dkImageLayoutInitialize(&layout, &lm);
+    uint64_t depth_size = dkImageLayoutGetSize(&layout);
+    uint32_t depth_align = dkImageLayoutGetAlignment(&layout);
+    uint64_t aligned_depth = (depth_size + depth_align - 1u) & ~(uint64_t)(depth_align - 1u);
+    dkMemBlockMakerDefaults(&mb_maker, ctx->device, (uint32_t)aligned_depth);
+    mb_maker.flags = DkMemBlockFlags_GpuCached | DkMemBlockFlags_Image;
+    ctx->depth_mem = dkMemBlockCreate(&mb_maker);
+    if (ctx->depth_mem) {
+        dkImageInitialize(&ctx->depth_image, &layout, ctx->depth_mem, 0);
+        ctx->depth_ready = 1;
+        ctx->stats.depth_target_ready = 1u;
+    }
+
     DkSwapchainMaker sc_maker;
     dkSwapchainMakerDefaults(&sc_maker, ctx->device, nwindowGetDefault(), fb_ptrs, FO4_RHI_MAX_SWAP_IMAGES);
     ctx->swapchain = dkSwapchainCreate(&sc_maker);
@@ -692,8 +715,12 @@ int fo4_rhi_begin_frame(fo4_rhi_context* ctx, float r, float g, float b, float a
 
     DkImageView color_view;
     dkImageViewDefaults(&color_view, &ctx->fb_images[ctx->active_slot]);
+    DkImageView depth_view;
+    if (ctx->depth_ready) {
+        dkImageViewDefaults(&depth_view, &ctx->depth_image);
+    }
     const DkImageView* color_views[1] = { &color_view };
-    dkCmdBufBindRenderTargets(ctx->cmd_buf, color_views, 1, NULL);
+    dkCmdBufBindRenderTargets(ctx->cmd_buf, color_views, 1, ctx->depth_ready ? &depth_view : NULL);
 
     DkViewport viewport = { 0.0f, 0.0f, (float)ctx->cfg.width, (float)ctx->cfg.height, 0.0f, 1.0f };
     DkScissor scissor = { 0u, 0u, ctx->cfg.width, ctx->cfg.height };
@@ -709,8 +736,10 @@ int fo4_rhi_begin_frame(fo4_rhi_context* ctx, float r, float g, float b, float a
     dkColorWriteStateDefaults(&color_write);
     DkDepthStencilState depth_stencil;
     dkDepthStencilStateDefaults(&depth_stencil);
-    depth_stencil.depthTestEnable = 0u;
-    depth_stencil.depthWriteEnable = 0u;
+    if (!ctx->depth_ready) {
+        depth_stencil.depthTestEnable = 0u;
+        depth_stencil.depthWriteEnable = 0u;
+    }
     dkCmdBufBindRasterizerState(ctx->cmd_buf, &rasterizer);
     dkCmdBufBindColorState(ctx->cmd_buf, &color_state);
     dkCmdBufBindColorWriteState(ctx->cmd_buf, &color_write);
@@ -718,10 +747,75 @@ int fo4_rhi_begin_frame(fo4_rhi_context* ctx, float r, float g, float b, float a
 
     float clear_rgba[4] = { r, g, b, a };
     dkCmdBufClearColor(ctx->cmd_buf, 0, DkColorMask_RGBA, clear_rgba);
+    if (ctx->depth_ready) {
+        /* Deterministic depth=1.0 default; compiled ClearDepthStencilView overrides it. */
+        dkCmdBufClearDepthStencil(ctx->cmd_buf, true, 1.0f, 0xFFu, 0u);
+    }
 #else
     (void)r; (void)g; (void)b; (void)a;
 #endif
     ctx->frame_open = 1;
+    return 0;
+}
+
+int fo4_rhi_clear_color(fo4_rhi_context* ctx, float r, float g, float b, float a) {
+    if (!ctx || !ctx->frame_open) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    float rgba[4] = { r, g, b, a };
+    dkCmdBufClearColor(ctx->cmd_buf, 0u, DkColorMask_RGBA, rgba);
+#else
+    (void)r; (void)g; (void)b; (void)a;
+#endif
+    ctx->stats.color_clears++;
+    return 0;
+}
+
+int fo4_rhi_clear_depth_stencil(fo4_rhi_context* ctx, uint32_t clear_flags, float depth, uint8_t stencil) {
+    if (!ctx || !ctx->frame_open) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    if (ctx->depth_ready) {
+        int clear_depth = (clear_flags & 1u) != 0u ? 1 : 0;
+        uint8_t stencil_mask = (clear_flags & 2u) != 0u ? 0xFFu : 0u;
+        dkCmdBufClearDepthStencil(ctx->cmd_buf, clear_depth != 0, depth, stencil_mask, stencil);
+    }
+#else
+    (void)clear_flags; (void)depth; (void)stencil;
+#endif
+    ctx->stats.depth_clears++;
+    return 0;
+}
+
+int fo4_rhi_set_viewport(fo4_rhi_context* ctx, float x, float y, float w, float h, float near_z, float far_z) {
+    if (!ctx || !ctx->frame_open || w <= 0.0f || h <= 0.0f) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    DkViewport vp = { x, y, w, h, near_z, far_z };
+    dkCmdBufSetViewports(ctx->cmd_buf, 0u, &vp, 1u);
+#else
+    (void)x; (void)y; (void)near_z; (void)far_z;
+#endif
+    return 0;
+}
+
+int fo4_rhi_set_scissor(fo4_rhi_context* ctx, int32_t left, int32_t top, int32_t right, int32_t bottom) {
+    if (!ctx || !ctx->frame_open) {
+        return -1;
+    }
+#if defined(__SWITCH__)
+    int32_t x0 = left < 0 ? 0 : left;
+    int32_t y0 = top < 0 ? 0 : top;
+    int32_t x1 = right < x0 ? x0 : right;
+    int32_t y1 = bottom < y0 ? y0 : bottom;
+    DkScissor sc = { (uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0), (uint32_t)(y1 - y0) };
+    dkCmdBufSetScissors(ctx->cmd_buf, 0u, &sc, 1u);
+#else
+    (void)left; (void)top; (void)right; (void)bottom;
+#endif
     return 0;
 }
 
@@ -766,6 +860,11 @@ void fo4_rhi_shutdown(fo4_rhi_context* ctx) {
         if (ctx->fb_mem[i]) {
             dkMemBlockDestroy(ctx->fb_mem[i]);
         }
+    }
+    if (ctx->depth_mem) {
+        dkMemBlockDestroy(ctx->depth_mem);
+        ctx->depth_mem = NULL;
+        ctx->depth_ready = 0;
     }
     if (ctx->cmd_buf) {
         dkCmdBufDestroy(ctx->cmd_buf);

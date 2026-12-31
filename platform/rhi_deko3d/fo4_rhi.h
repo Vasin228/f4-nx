@@ -45,6 +45,10 @@ typedef struct fo4_rhi_stats {
     uint64_t gpu_pool_capacity;
     uint64_t gpu_pool_used;
     uint64_t cmd_pool_capacity;
+    /* p109: real render-target clear counters (color / depth-stencil) + depth image state */
+    uint64_t color_clears;
+    uint64_t depth_clears;
+    uint32_t depth_target_ready;
 } fo4_rhi_stats;
 
 typedef struct fo4_rhi_context fo4_rhi_context;
@@ -181,6 +185,17 @@ int  fo4_rhi_draw_shader_pair(fo4_rhi_context* ctx, const fo4_rhi_shader* vs, co
 
 /* Acquire next swapchain slot, begin command recording, and bind/clear main color target. */
 int  fo4_rhi_begin_frame(fo4_rhi_context* ctx, float r, float g, float b, float a);
+
+/* p109: clear the currently bound color / depth-stencil render targets inside an open
+ * frame (deko3d dkCmdBufClearColor / dkCmdBufClearDepthStencil). clear_flags follows
+ * D3D11_CLEAR_DEPTH (1) | D3D11_CLEAR_STENCIL (2). */
+int  fo4_rhi_clear_color(fo4_rhi_context* ctx, float r, float g, float b, float a);
+int  fo4_rhi_clear_depth_stencil(fo4_rhi_context* ctx, uint32_t clear_flags, float depth, uint8_t stencil);
+
+/* p109: apply a D3D11 viewport (6 floats: x, y, w, h, minDepth, maxDepth) or a scissor
+ * rectangle (left, top, right, bottom) to the active deko3d command buffer. */
+int  fo4_rhi_set_viewport(fo4_rhi_context* ctx, float x, float y, float w, float h, float near_z, float far_z);
+int  fo4_rhi_set_scissor(fo4_rhi_context* ctx, int32_t left, int32_t top, int32_t right, int32_t bottom);
 
 /* End command recording, submit to queue, and present the acquired swapchain slot. */
 int  fo4_rhi_end_frame(fo4_rhi_context* ctx);

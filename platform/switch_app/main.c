@@ -67,7 +67,7 @@ static const float g_draw_quad[6][6] = {
 };
 
 /* ---- p105: compiled Renderer::DrawTriShape -> DX11 shim -> deko3d ---- */
-#define FO4_TLS_GAME_BLOCK_SIZE 0x180000u
+#define FO4_TLS_GAME_BLOCK_SIZE 0x200000u
 static uint8_t  g_game_teb[0x100] __attribute__((aligned(16)));
 static void*    g_game_tls_array[8];
 static uint8_t  g_game_vb_obj[0x50] __attribute__((aligned(16)));
@@ -136,6 +136,9 @@ int main(int argc, char** argv) {
     fo4_rhi_texture draw_tex = {0};
     fo4_rhi_shader draw_vs = {0};
     fo4_rhi_shader draw_ps = {0};
+    /* p108/p109: shader pack lives until after the frame loop (used by shim shader creation). */
+    fo4_shader_pack pack;
+    int pack_rc = -1;
     int draw_ready = 0;
     uint64_t draw_ok_frames = 0;
     uint64_t draw_fail_frames = 0;
@@ -154,6 +157,7 @@ int main(int argc, char** argv) {
     void* game_dx_il = NULL;
     void* game_dx_srv = NULL;
     void* game_dx_samp = NULL;
+    void* game_dx_dsv = NULL;
     uint8_t* game_vs_dxbc = NULL;
     uint32_t game_vs_dxbc_len = 0u;
     uint8_t* game_ps_dxbc = NULL;
@@ -183,6 +187,11 @@ int main(int argc, char** argv) {
     uint64_t game_present_frames = 0;
     uint64_t game_present_fail_frames = 0;
     int first_present_logged = 0;
+    /* p109: compiled Renderer::ClearColor / ClearDepthStencil over real targets */
+    void* game_clear_color_fn = NULL;
+    void* game_clear_depth_fn = NULL;
+    uint64_t game_clear_frames = 0;
+    int first_clear_logged = 0;
     fo4_game_trishape game_shape;
     memset(&game_shape, 0, sizeof(game_shape));
     fo4_menu_data menu_data;
@@ -626,9 +635,8 @@ int main(int argc, char** argv) {
         uint32_t vs_idx = 0u, ps_idx = 0u, pack_count = 0u;
         long vs_row = -1, ps_row = -1;
         uint64_t vs_sz = 0u, ps_sz = 0u;
-        fo4_shader_pack pack;
         memset(&pack, 0, sizeof(pack));
-        int pack_rc = fo4_shader_pack_load("sdmc:/switch/fo4-nx/fo4_shaders.pack", &pack);
+        pack_rc = fo4_shader_pack_load("sdmc:/switch/fo4-nx/fo4_shaders.pack", &pack);
         pack_count = pack.count;
         if (pack_rc == 0) {
             const fo4_shader_entry* vs_e = fo4_shader_pack_find_by_offset(&pack, FO4_DRAW_VS_FXP_OFFSET);
@@ -756,6 +764,7 @@ int main(int argc, char** argv) {
                  * (F4SH v2 hash -> compiled .dksh -> deko3d) + real input layout object. */
                 game_dx_srv = dx_srv;
                 game_dx_samp = dx_samp;
+                game_dx_dsv = dx_dsv;
                 int32_t gvs_rc = -1, gps_rc = -1, gil_rc = -1;
                 if (pack_rc == 0 && game_vs_dxbc && game_ps_dxbc) {
                     gvs_rc = fn_cvs(dx_dev, game_vs_dxbc, game_vs_dxbc_len, NULL, &game_dx_vs);
@@ -813,6 +822,9 @@ int main(int argc, char** argv) {
         /* p107: compiled Renderer::CreateSwapChain + present (FUN_141d0b670). */
         game_create_swapchain_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_CREATESWAPCHAIN_RVA) : NULL;
         game_present_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_SWAPCHAIN_PRESENT_RVA) : NULL;
+        /* p109: compiled Renderer::ClearColor / ClearDepthStencil. */
+        game_clear_color_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_CLEAR_COLOR_RVA) : NULL;
+        game_clear_depth_fn = boot_slice_live ? fo4_pe_exec_rva(&boot_img, FO4_BOOT_CLEAR_DEPTH_STENCIL_RVA) : NULL;
         if (boot_slice_live && game_draw_fn && game_begin_fn && game_create_swapchain_fn &&
             game_dx_dev && game_dx_sc && game_dx_ctx && game_vb && game_ib) {
             game_tls_block = (uint8_t*)calloc(1u, FO4_TLS_GAME_BLOCK_SIZE);
@@ -820,11 +832,12 @@ int main(int argc, char** argv) {
             game_renderer = calloc(1u, 0x10000u);
             game_rc = calloc(1u, 0x99200u);
             if (game_tls_block && game_rd && game_renderer && game_rc) {
-                /* Compiled Renderer::Begin / DrawTriShape / SetPerFrameConstants read
-                 * ID3D11DeviceContext* at TLS+0x17b740 (DAT_146a8cb18) and
-                 * RenderContext* at TLS+0x17b840 (DAT_146a8cb20; fallback DAT_1461ddc68). */
-                fo4_put_u64(game_tls_block, 0x17b740u, (uint64_t)(uintptr_t)game_dx_ctx);
-                fo4_put_u64(game_tls_block, 0x17b840u, (uint64_t)(uintptr_t)game_rd);
+                /* Compiled code reads __declspec(thread) DAT_146a8cb18 (ID3D11DeviceContext*)
+                 * and DAT_146a8cb20 (RenderContext*; fallback DAT_1461ddc68) at TLS_block +
+                 * <placeholder offset in .data>. That offset shifts with every relink, so it is
+                 * exported from the map into fo4_boot_iat_bind.h (p108b). */
+                fo4_put_u64(game_tls_block, (size_t)FO4_BOOT_TLS_146A8CB18_OFF, (uint64_t)(uintptr_t)game_dx_ctx);
+                fo4_put_u64(game_tls_block, (size_t)FO4_BOOT_TLS_146A8CB20_OFF, (uint64_t)(uintptr_t)game_rd);
                 g_game_tls_array[0] = game_tls_block;
                 memset(g_game_teb, 0, sizeof(g_game_teb));
                 fo4_put_u64(g_game_teb, 0x58u, (uint64_t)(uintptr_t)g_game_tls_array);
@@ -859,6 +872,19 @@ int main(int argc, char** argv) {
                  * SetPerFrameConstants' Map returns a real pData instead of garbage. */
                 if (game_perframe_cb) {
                     fo4_put_u64(game_rd, 0x1b38u, (uint64_t)(uintptr_t)game_perframe_cb);
+                }
+                /* p109: shadow-state clear values for compiled Renderer::ClearColor
+                 * (state.ClearColor at game_rd+0x2450) and ClearDepthStencil
+                 * (ClearStencil at +0x2470, iDepthStencilSlice at +0x1bc0).
+                 * Renderer.Data.depthStencilTargets[0].dsView[0] at game_renderer+0x1d60. */
+                {
+                    const float clear_rgba[4] = { 0.05f, 0.09f, 0.16f, 1.0f };
+                    memcpy(game_rd + 0x2450u, clear_rgba, sizeof(clear_rgba));
+                    game_rd[0x2470u] = 0u;
+                    fo4_put_u32(game_rd, 0x1bc0u, 0u);
+                }
+                if (game_dx_dsv) {
+                    fo4_put_u64(game_renderer, 0x1d60u, (uint64_t)(uintptr_t)game_dx_dsv);
                 }
                 fo4_put_u64(g_game_vb_obj, 0u, (uint64_t)(uintptr_t)game_vb);
                 fo4_put_u64(g_game_ib_obj, 0u, (uint64_t)(uintptr_t)game_ib);
@@ -928,10 +954,6 @@ int main(int argc, char** argv) {
                      upload_rc, imgdesc_rc, sampdesc_rc, draw_ready);
             log_line(logh, dline);
         }
-        if (pack_rc == 0) {
-            fo4_dx11_shim_set_shader_pack(NULL);
-            fo4_shader_pack_free(&pack);
-        }
     } else {
         snprintf(line, sizeof(line), "[RHI] init rc=%d\n", rhi_rc);
         log_line(logh, line);
@@ -970,6 +992,22 @@ int main(int argc, char** argv) {
                         snprintf(line, sizeof(line), "[RHI-GAME] begin ok=1 fn=%p\n", game_begin_fn);
                         log_line(logh, line);
                         first_begin_logged = 1;
+                    }
+                }
+                /* p109: compiled Renderer::ClearColor + ClearDepthStencil(flags=3 DEPTH|STENCIL)
+                 * over the real deko3d color + Z24S8 depth targets. */
+                if (game_clear_color_fn && game_clear_depth_fn && game_swapchain_ready) {
+                    fo4_call_msvc_x18((uint64_t)(uintptr_t)game_clear_color_fn,
+                                      (uint64_t)(uintptr_t)g_game_teb,
+                                      (uint64_t)(uintptr_t)game_renderer, 0u, 0u, 0u);
+                    fo4_call_msvc_x18((uint64_t)(uintptr_t)game_clear_depth_fn,
+                                      (uint64_t)(uintptr_t)g_game_teb,
+                                      (uint64_t)(uintptr_t)game_renderer, 3u, 0u, 0u);
+                    game_clear_frames++;
+                    if (!first_clear_logged) {
+                        snprintf(line, sizeof(line), "[RHI-GAME] p109 clear_color ok=1 clear_depth flags=3\n");
+                        log_line(logh, line);
+                        first_clear_logged = 1;
                     }
                 }
                 {
@@ -1082,11 +1120,15 @@ int main(int argc, char** argv) {
             fo4_rhi_stats dst;
             fo4_rhi_get_stats(rhi, &dst);
             snprintf(dline, sizeof(dline),
-                     "[RHI-DRAW] frames_presented=%llu draw_ok_frames=%llu draw_fail_frames=%llu ready=%d\n",
+                     "[RHI-DRAW] frames_presented=%llu draw_ok_frames=%llu draw_fail_frames=%llu ready=%d "
+                     "color_clears=%llu depth_clears=%llu depth_ready=%u\n",
                      (unsigned long long)dst.frames_presented,
                      (unsigned long long)draw_ok_frames,
                      (unsigned long long)draw_fail_frames,
-                     draw_ready);
+                     draw_ready,
+                     (unsigned long long)dst.color_clears,
+                     (unsigned long long)dst.depth_clears,
+                     dst.depth_target_ready);
             log_line(logh, dline);
         }
         {
@@ -1096,14 +1138,22 @@ int main(int argc, char** argv) {
             game_present_fail_frames = game_present_frames > (uint64_t)gs2.presents
                                        ? game_present_frames - (uint64_t)gs2.presents : 0u;
             snprintf(line, sizeof(line),
-                     "[RHI-GAME] summary frames=%llu fail=%llu begin=%llu present=%llu present_fail=%llu presents=%u ready=%d swap=%d draws_indexed=%u maps=%u buffers=%u\n",
+                     "[RHI-GAME] summary frames=%llu fail=%llu begin=%llu present=%llu present_fail=%llu presents=%u ready=%d swap=%d draws_indexed=%u maps=%u buffers=%u clears=%u dsv_clears=%u rt_sets=%u\n",
                      (unsigned long long)game_draw_frames,
                      (unsigned long long)game_draw_fail_frames,
                      (unsigned long long)game_begin_frames,
                      (unsigned long long)game_present_frames,
                      (unsigned long long)game_present_fail_frames,
                      gs2.presents, game_draw_ready, game_swapchain_ready,
-                     gs2.draws_indexed, gs2.maps, gs2.buffers);
+                     gs2.draws_indexed, gs2.maps, gs2.buffers,
+                     gs2.clears, gs2.dsv_clears, gs2.rt_sets);
+            log_line(logh, line);
+            fo4_rhi_stats rst;
+            fo4_rhi_get_stats(rhi, &rst);
+            snprintf(line, sizeof(line),
+                     "[RHI-GAME] p109 clear_frames=%llu depth_ready=%u rhi_color_clears=%llu rhi_depth_clears=%llu\n",
+                     (unsigned long long)game_clear_frames, rst.depth_target_ready,
+                     (unsigned long long)rst.color_clears, (unsigned long long)rst.depth_clears);
             log_line(logh, line);
             snprintf(line, sizeof(line),
                      "[RHI-GAME] shaders ready=%d vs_sets=%u ps_sets=%u layout_sets=%u topo_sets=%u vs_cb=%u "
@@ -1112,6 +1162,10 @@ int main(int argc, char** argv) {
                      gs2.vs_cb_binds, gs2.srv_sets, gs2.sampler_sets,
                      gs2.shader_matches, gs2.shader_misses, gs2.shader_pack_attached);
             log_line(logh, line);
+        }
+        if (pack_rc == 0) {
+            fo4_dx11_shim_set_shader_pack(NULL);
+            fo4_shader_pack_free(&pack);
         }
         fo4_rhi_stats st;
         fo4_rhi_get_stats(rhi, &st);

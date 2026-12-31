@@ -80,6 +80,9 @@ typedef struct fo4_dx11_stats {
     uint32_t draws_indexed;
     uint32_t clears;
     uint32_t presents;
+    /* p109: real depth-stencil clears + OMSetRenderTargets calls */
+    uint32_t dsv_clears;
+    uint32_t rt_sets;
     /* p108: real shader/CB/input-layout binding counters */
     uint32_t shader_pack_attached;
     uint32_t shader_matches;

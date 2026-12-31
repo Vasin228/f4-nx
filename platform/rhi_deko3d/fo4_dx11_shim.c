@@ -89,6 +89,9 @@ static uint32_t g_stat_draws;
 static uint32_t g_stat_draws_indexed;
 static uint32_t g_stat_clears;
 static uint32_t g_stat_presents;
+/* p109: real depth-stencil clears + OMSetRenderTargets calls */
+static uint32_t g_stat_dsv_clears;
+static uint32_t g_stat_rt_sets;
 /* p108: real device-object binding counters */
 static uint32_t g_stat_shader_matches;
 static uint32_t g_stat_shader_misses;
@@ -491,12 +494,24 @@ static void FO4_DX11_API fo4_dx11_ctx_rs_set_state(void* self, void* state) {
     g_bound_rast = (const fo4_dx11_object*)state;
 }
 static void FO4_DX11_API fo4_dx11_ctx_rs_set_viewports(void* self, uint32_t count, const void* viewports) {
-    (void)self; (void)viewports;
+    (void)self;
     if (count > 0u) g_stat_viewports++;
+    if (count > 0u && viewports && g_shim_rhi) {
+        /* D3D11_VIEWPORT = 6 floats: TopLeftX, TopLeftY, Width, Height, MinDepth, MaxDepth */
+        float vp[6];
+        fo4_dx11_copy_bytes(vp, viewports, (uint32_t)sizeof(vp));
+        (void)fo4_rhi_set_viewport(g_shim_rhi, vp[0], vp[1], vp[2], vp[3], vp[4], vp[5]);
+    }
 }
 static void FO4_DX11_API fo4_dx11_ctx_rs_set_scissors(void* self, uint32_t count, const void* rects) {
-    (void)self; (void)rects;
+    (void)self;
     if (count > 0u) g_stat_scissors++;
+    if (count > 0u && rects && g_shim_rhi) {
+        /* D3D11_RECT = 4 int32: left, top, right, bottom */
+        int32_t r[4];
+        fo4_dx11_copy_bytes(r, rects, (uint32_t)sizeof(r));
+        (void)fo4_rhi_set_scissor(g_shim_rhi, r[0], r[1], r[2], r[3]);
+    }
 }
 static void FO4_DX11_API fo4_dx11_ctx_copy_resource(void* self, void* dst_res, void* src_res) {
     (void)self;
@@ -948,12 +963,17 @@ static void FO4_DX11_API fo4_dx11_ctx_om_set_rts(
                   ? (const fo4_dx11_view_obj*)rtvs[0] : NULL;
     g_bound_dsv = (dsv && ((const fo4_dx11_object*)dsv)->kind == FO4_DX11_OBJ_DSV)
                   ? (const fo4_dx11_view_obj*)dsv : NULL;
+    g_stat_rt_sets++;
 }
 
 /* ID3D11DeviceContext::ClearDepthStencilView (vtable slot 53 -> stubs[50]) */
 static void FO4_DX11_API fo4_dx11_ctx_clear_dsv(
     void* self, void* dsv, uint32_t clear_flags, float depth, uint8_t stencil) {
-    (void)self; (void)dsv; (void)clear_flags; (void)depth; (void)stencil;
+    (void)self; (void)dsv;
+    if (!g_shim_rhi) return;
+    if (fo4_rhi_clear_depth_stencil(g_shim_rhi, clear_flags, depth, stencil) == 0) {
+        g_stat_dsv_clears++;
+    }
 }
 
 /* ID3D11DeviceContext::ClearState (compiled game ABI slot 9 -> stubs[6]) */
@@ -1002,12 +1022,18 @@ static void FO4_DX11_API fo4_dx11_ctx_end(void* self, void* async_obj) {
     (void)self; (void)async_obj;
 }
 
-/* ID3D11DeviceContext::ClearRenderTargetView (vtable slot 50 -> stubs[47]) */
+/* ID3D11DeviceContext::ClearRenderTargetView (vtable slot 50 -> stubs[47]).
+ * p109: inside an open frame this clears the bound deko3d color target; if called
+ * outside a frame (p031/p064 contract) it opens one with the given clear color. */
 static void FO4_DX11_API fo4_dx11_ctx_clear_rtv(void* self, void* rtv, const float color_rgba[4]) {
     (void)self;
     (void)rtv;
     if (!g_shim_rhi || !color_rgba) return;
-    if (fo4_rhi_begin_frame(g_shim_rhi, color_rgba[0], color_rgba[1], color_rgba[2], color_rgba[3]) == 0) {
+    int rc = fo4_rhi_clear_color(g_shim_rhi, color_rgba[0], color_rgba[1], color_rgba[2], color_rgba[3]);
+    if (rc != 0) {
+        rc = fo4_rhi_begin_frame(g_shim_rhi, color_rgba[0], color_rgba[1], color_rgba[2], color_rgba[3]);
+    }
+    if (rc == 0) {
         g_stat_clears++;
     }
 }
@@ -1242,6 +1268,19 @@ void f4nx_process_deferred_texture_copies(void* self, void* context) {
     (void)context;
 }
 
+/* p109: RenderTargetManager::QCurrentPlatformRenderTarget / QCurrentPlatformDepthStencilTarget
+ * overrides (L2 no_definition traps). The slice binds the swapchain color + Z24S8 depth
+ * images as the single platform target, index 0. */
+int32_t f4nx_current_render_target(void* self) {
+    (void)self;
+    return 0;
+}
+
+int32_t f4nx_current_depth_target(void* self) {
+    (void)self;
+    return 0;
+}
+
 fo4_rhi_context* fo4_dx11_shim_get_rhi(void) {
     return g_shim_rhi;
 }
@@ -1297,6 +1336,8 @@ void fo4_dx11_shim_get_stats_v2(fo4_dx11_stats* out_stats) {
     out_stats->draws_indexed = g_stat_draws_indexed;
     out_stats->clears = g_stat_clears;
     out_stats->presents = g_stat_presents;
+    out_stats->dsv_clears = g_stat_dsv_clears;
+    out_stats->rt_sets = g_stat_rt_sets;
     out_stats->shader_pack_attached = (g_shader_pack != NULL) ? 1u : 0u;
     out_stats->shader_matches = g_stat_shader_matches;
     out_stats->shader_misses = g_stat_shader_misses;
@@ -1349,6 +1390,8 @@ int fo4_dx11_shim_shutdown(void) {
     g_stat_draws_indexed = 0u;
     g_stat_clears = 0u;
     g_stat_presents = 0u;
+    g_stat_dsv_clears = 0u;
+    g_stat_rt_sets = 0u;
     g_stat_shader_matches = 0u;
     g_stat_shader_misses = 0u;
     g_stat_vs_sets = 0u;
