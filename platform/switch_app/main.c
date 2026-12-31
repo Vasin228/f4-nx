@@ -727,10 +727,11 @@ int main(int argc, char** argv) {
             game_renderer = calloc(1u, 0x10000u);
             game_rc = calloc(1u, 0x99200u);
             if (game_tls_block && game_rd && game_renderer && game_rc) {
-                /* Compiled DrawTriShape reads RendererData* at TLS+0x17b740 and
-                 * ID3D11DeviceContext* at TLS+0x17b640 (_tls_index == 0). */
-                fo4_put_u64(game_tls_block, 0x17b740u, (uint64_t)(uintptr_t)game_rd);
-                fo4_put_u64(game_tls_block, 0x17b640u, (uint64_t)(uintptr_t)game_dx_ctx);
+                /* Compiled Renderer::Begin / DrawTriShape / SetPerFrameConstants read
+                 * ID3D11DeviceContext* at TLS+0x17b740 (DAT_146a8cb18) and
+                 * RenderContext* at TLS+0x17b840 (DAT_146a8cb20; fallback DAT_1461ddc68). */
+                fo4_put_u64(game_tls_block, 0x17b740u, (uint64_t)(uintptr_t)game_dx_ctx);
+                fo4_put_u64(game_tls_block, 0x17b840u, (uint64_t)(uintptr_t)game_rd);
                 g_game_tls_array[0] = game_tls_block;
                 memset(g_game_teb, 0, sizeof(g_game_teb));
                 fo4_put_u64(g_game_teb, 0x58u, (uint64_t)(uintptr_t)g_game_tls_array);

@@ -1,6 +1,6 @@
 # Fallout 4 Boot-Chain AArch64 PE32+ Link Prototype (`p032b`)
 
-- Built in **`10.0 s`** via `tools/build_boot_pe.py`
+- Built in **`11.0 s`** via `tools/build_boot_pe.py`
 - Output: `build/p032/fo4_boot_slice.dll` (`5,443,072` B, gitignored)
 - `lld-link-18` exit: **`0`**, undefined symbols: **`0`** (down from **`29636`**)
 - Aliases: **`570,417`** (`186783` overrides from `aliases_overrides.rsp`)

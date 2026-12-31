@@ -18,8 +18,8 @@ Experimental native AArch64 (`aarch64`) Nintendo Switch port of **Fallout 4 PC `
 |---|---|
 | **Locked ABI** | `clang++ -target aarch64-pc-windows-msvc -mcpu=cortex-a57 -ffixed-x18` + `lld-link-18 /machine:arm64` (`0` `static_assert` fails, exact `LLP64`, `30/30` MSVC symbol match) |
 | **Game C++ COFF compilation** | **`25,555 / 27,045` (`94.5%`)** units compiled (`1,490` remaining) |
-| **Boot PE slice (`fo4_boot_slice.dll`)** | **`5,443,072` B**, `0` undef, **`168`** IAT trampolines, **`5,525`** canonical `DAT_<va>` slots (**`5,382 / 5,525 = 97.41%`** live from `Fallout4.exe`), `DIR64=4,832`, SHA-256 `9CD6FAD9CA375B61B499AB2665C8A56815A8A798E86510AEA34DC76E7F159E70` |
-| **Switch NRO (`fo4-nx.nro`)** | **`843,832` B**, SHA-256 `D78BC3EA1B9F002852455DFFA31789120CE353C38622684E5493166CFC401110` |
+| **Boot PE slice (`fo4_boot_slice.dll`)** | **`5,443,072` B**, `0` undef, **`168`** IAT trampolines, **`5,525`** canonical `DAT_<va>` slots (**`5,382 / 5,525 = 97.41%`** live from `Fallout4.exe`), `DIR64=4,832`, SHA-256 `A48BB6E71C09DFCE1860F6403BD677C0A33539F62ADEA02FCE92010FECADAD32` |
+| **Switch NRO (`fo4-nx.nro`)** | **`843,832` B**, SHA-256 `232B18256849DDE12EFAD3AAED6837A8E4378F40EC117A664FD471F9D97CDB32` |
 | **L1 boot-chain audit** | **100%** — all 9 groups `0` L1 traps (`WinMain 3/3`, `GameInit 129/129`, `FUN_140d3ee20 2/2`, `SpecifyMemoryLayout 5/5`, `BSResource::InitSDM 8/8`, `Main_InitRenderer 5/5`, `Main_InitGameData 25/25`, `Main_InitStartCell 21/21`, `MainLoop 11/11`) |
 | **L2 trap surface** | **`95`** remaining, all `no_definition` (no definition in `f4_decomp` units) |
 | **Host tests** | `RHI_CORE_TEST_OK`, `PAIR_OK`, `DX11_SHIM_TEST_OK`, `RHI_HOST_TEST_OK` |
